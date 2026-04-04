@@ -44,6 +44,11 @@ export default function Register() {
 
   return (
     <AppLayout>
+      <ReadinessDialog
+        open={showReadiness && !started}
+        onConfirm={() => { setShowReadiness(false); setStarted(true); }}
+        onCancel={() => { setShowReadiness(false); setStarted(true); }}
+      />
       <div className="mx-auto max-w-2xl">
         <h2 className="mb-4 text-xl font-bold text-foreground">Register New Maid</h2>
         <StepIndicator steps={STEPS} currentStep={step} />
