@@ -54,9 +54,16 @@ export default function BasicInfoStep({ data, onChange, phoneError }: BasicInfoS
         </div>
         <div className="space-y-1.5">
           <Label>Religion</Label>
-          <ComboboxInput
-            options={RELIGIONS}
-            value={data.religion || ""}
+          <Select value={data.religion || ""} onValueChange={(v) => onChange("religion", v)}>
+            <SelectTrigger><SelectValue placeholder="Select religion" /></SelectTrigger>
+            <SelectContent>
+              {allReligions.map((r) => (
+                <SelectItem key={r} value={r}>{r}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="flex gap-2 mt-1">
+            <Input placeholder="Or type religion..." value={customReligion} onChange={(e) => setCustomReligion(e.target.value)} className="text-xs h-8" />
             onChange={(v) => onChange("religion", v)}
             placeholder="Select or type religion"
           />
