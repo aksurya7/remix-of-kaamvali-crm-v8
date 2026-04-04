@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { mockMaids } from "@/data/mockData";
 import { SERVICE_LABELS, ServiceType, SERVICE_ICONS } from "@/types/maid";
@@ -6,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Phone, Download, FileText } from "lucide-react";
+import { Search, Phone, Download, FileText, Eye } from "lucide-react";
 import { exportMaidsToExcel } from "@/lib/exportUtils";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
 
@@ -53,41 +54,43 @@ export default function MaidList() {
 
       <div className="space-y-3">
         {filtered.map((maid) => (
-          <Card key={maid.id}>
-            <CardContent className="flex items-center gap-4 p-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary">
-                {maid.name.charAt(0)}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <p className="font-medium text-foreground">{maid.name}</p>
-                  <Badge variant={maid.status === "active" ? "default" : "secondary"} className="text-[10px]">
-                    {maid.status}
-                  </Badge>
+          <Link key={maid.id} to={`/maid/${maid.id}`} className="block">
+            <Card className="transition-shadow hover:shadow-md cursor-pointer">
+              <CardContent className="flex items-center gap-4 p-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary">
+                  {maid.name.charAt(0)}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {maid.work_area} · {maid.work_type.replace("_", " ")} · {maid.work_hours}hrs
-                </p>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {maid.services.map((s) => (
-                    <span key={s} className="text-[10px] text-muted-foreground">{SERVICE_ICONS[s]} {SERVICE_LABELS[s]}</span>
-                  ))}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="font-medium text-foreground">{maid.name}</p>
+                    <Badge variant={maid.status === "active" ? "default" : "secondary"} className="text-[10px]">
+                      {maid.status}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {maid.work_area} · {maid.work_type.replace("_", " ")} · {maid.work_hours}hrs
+                  </p>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {maid.services.map((s) => (
+                      <span key={s} className="text-[10px] text-muted-foreground">{SERVICE_ICONS[s]} {SERVICE_LABELS[s]}</span>
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <div className="flex flex-col items-end gap-1">
-                <p className="text-sm font-bold text-foreground">₹{maid.salary_expectation?.toLocaleString()}</p>
-                <p className="text-[10px] text-muted-foreground">{maid.experience_years}y exp</p>
-                <div className="flex gap-2">
-                  <a href={`tel:${maid.phone}`} className="inline-flex items-center gap-1 text-xs text-primary">
-                    <Phone className="h-3 w-3" /> Call
-                  </a>
-                  <button onClick={() => generateMaidPDF(maid, getTemplate())} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-                    <FileText className="h-3 w-3" /> PDF
-                  </button>
+                <div className="flex flex-col items-end gap-1">
+                  <p className="text-sm font-bold text-foreground">₹{maid.salary_expectation?.toLocaleString()}</p>
+                  <p className="text-[10px] text-muted-foreground">{maid.experience_years}y exp</p>
+                  <div className="flex gap-2" onClick={(e) => e.preventDefault()}>
+                    <a href={`tel:${maid.phone}`} className="inline-flex items-center gap-1 text-xs text-primary">
+                      <Phone className="h-3 w-3" /> Call
+                    </a>
+                    <button onClick={(e) => { e.preventDefault(); generateMaidPDF(maid, getTemplate()); }} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                      <FileText className="h-3 w-3" /> PDF
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </Link>
         ))}
       </div>
     </AppLayout>

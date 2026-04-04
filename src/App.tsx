@@ -8,6 +8,7 @@ import FloatingChatButton from "@/components/layout/FloatingChatButton";
 import Dashboard from "./pages/Dashboard";
 import Register from "./pages/Register";
 import MaidList from "./pages/MaidList";
+import MaidProfile from "./pages/MaidProfile";
 import Clients from "./pages/Clients";
 import ChatAssistant from "./pages/ChatAssistant";
 import BulkUpload from "./pages/BulkUpload";
@@ -27,6 +28,7 @@ const App = () => (
             <Route path="/" element={<Dashboard />} />
             <Route path="/register" element={<Register />} />
             <Route path="/maids" element={<MaidList />} />
+            <Route path="/maid/:id" element={<MaidProfile />} />
             <Route path="/clients" element={<Clients />} />
             <Route path="/chat" element={<ChatAssistant />} />
             <Route path="/upload" element={<BulkUpload />} />
