@@ -2,7 +2,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RELIGIONS } from "@/data/serviceSkills";
-import ComboboxInput from "@/components/ui/combobox-input";
+import { useState } from "react";
 
 interface BasicInfoStepProps {
   data: Record<string, any>;
