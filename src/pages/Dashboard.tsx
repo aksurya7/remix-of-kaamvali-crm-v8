@@ -3,7 +3,10 @@ import StatCard from "@/components/dashboard/StatCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { mockMaids } from "@/data/mockData";
 import { SERVICE_LABELS, ServiceType } from "@/types/maid";
-import { Users, UserCheck, UserX, UserPlus, IndianRupee, TrendingUp } from "lucide-react";
+import { Users, UserCheck, UserX, UserPlus, IndianRupee, TrendingUp, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { exportAllToExcel } from "@/lib/exportUtils";
+import { mockClients } from "@/data/mockData";
 import {
   ChartContainer,
   ChartTooltip,
@@ -77,7 +80,12 @@ export default function Dashboard() {
 
   return (
     <AppLayout>
-      <h2 className="mb-4 text-xl font-bold text-foreground">Dashboard</h2>
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-xl font-bold text-foreground">Dashboard</h2>
+        <Button variant="outline" size="sm" onClick={() => exportAllToExcel(mockMaids, mockClients)}>
+          <Download className="mr-1 h-3 w-3" /> Export All
+        </Button>
+      </div>
 
       {/* Stats Row */}
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
