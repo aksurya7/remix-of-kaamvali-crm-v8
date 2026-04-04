@@ -25,6 +25,7 @@ export default function AdminSettings() {
   const [newContent, setNewContent] = useState("");
   const [newCategory, setNewCategory] = useState("general");
   const { toast } = useToast();
+  const { setPrimaryColor: setThemeColor } = useTheme();
 
   useEffect(() => {
     loadSettings();
