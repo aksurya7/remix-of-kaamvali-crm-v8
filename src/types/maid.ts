@@ -56,7 +56,7 @@ export interface MaidProfile {
   work_type: WorkType;
   work_hours: WorkHours;
 
-  skills: Record<ServiceType, string[]>;
+  skills: Partial<Record<ServiceType, string[]>>;
   cook_details?: {
     diet_type: "veg" | "non_veg" | "both";
     cuisines: string[];
