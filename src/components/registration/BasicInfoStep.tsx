@@ -8,9 +8,10 @@ import { RELIGIONS } from "@/data/serviceSkills";
 interface BasicInfoStepProps {
   data: Record<string, any>;
   onChange: (key: string, value: any) => void;
+  phoneError?: string;
 }
 
-export default function BasicInfoStep({ data, onChange }: BasicInfoStepProps) {
+export default function BasicInfoStep({ data, onChange, phoneError }: BasicInfoStepProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [customReligion, setCustomReligion] = useState("");
 
@@ -54,7 +55,15 @@ export default function BasicInfoStep({ data, onChange }: BasicInfoStepProps) {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="phone">Phone Number *</Label>
-          <Input id="phone" type="tel" placeholder="10-digit number" value={data.phone || ""} onChange={(e) => onChange("phone", e.target.value)} />
+          <Input
+            id="phone"
+            type="tel"
+            placeholder="10-digit number"
+            value={data.phone || ""}
+            onChange={(e) => onChange("phone", e.target.value)}
+            className={phoneError ? "border-destructive" : ""}
+          />
+          {phoneError && <p className="text-xs text-destructive">{phoneError}</p>}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="alt_phone">Alt Phone</Label>
@@ -77,10 +86,7 @@ export default function BasicInfoStep({ data, onChange }: BasicInfoStepProps) {
         </div>
         <div className="space-y-1.5">
           <Label>Religion</Label>
-          <Select value={data.religion || ""} onValueChange={(v) => {
-            if (v === "__custom__") return;
-            onChange("religion", v);
-          }}>
+          <Select value={data.religion || ""} onValueChange={(v) => onChange("religion", v)}>
             <SelectTrigger><SelectValue placeholder="Select religion" /></SelectTrigger>
             <SelectContent>
               {allReligions.map((r) => (
@@ -99,10 +105,7 @@ export default function BasicInfoStep({ data, onChange }: BasicInfoStepProps) {
               <button
                 type="button"
                 className="text-xs text-primary font-medium whitespace-nowrap"
-                onClick={() => {
-                  onChange("religion", customReligion.trim());
-                  setCustomReligion("");
-                }}
+                onClick={() => { onChange("religion", customReligion.trim()); setCustomReligion(""); }}
               >
                 + Add
               </button>

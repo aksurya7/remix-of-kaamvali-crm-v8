@@ -3,6 +3,7 @@ import AppLayout from "@/components/layout/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { Send, Bot, User, Loader2 } from "lucide-react";
 import { parseMessage, generateMatchResponse } from "@/lib/chatParser";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,18 +14,35 @@ import { useToast } from "@/hooks/use-toast";
 interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+  actions?: { label: string; action: string }[];
 }
 
 const WELCOME_MSG = `👋 **Welcome to KaamCRM Assistant!**
 
 I can help you with:
-- 📝 **Add a maid** — Just paste or type maid details
-- 👤 **Add a client requirement** — Paste requirement text
-- 🔍 **Search & match** — Ask "how many maids in Andheri?" or paste a requirement to see matches
-- 📚 **Company info** — Ask about policies, terms, etc.
+- 📝 **Add a maid** — Type "add maid" or paste maid details
+- 👤 **Add a client** — Type "add client" or paste requirement
+- 🔍 **Find/Match** — "find cook in Andheri" or "match requirement"
+- ✏️ **Update details** — "update maid Sunita phone 9876543210"
+- 📊 **Reports** — "how many maids?", "show cooks"
+- 📚 **Company info** — Ask about policies
 
-**Try pasting a message like:**
-> Requirement – Household + cooking, Location: Dindoshi, Salary: 16-17K, Timing: 9 AM to 6 PM, 2BHK`;
+**Quick actions:** Just tell me what you want to do!`;
+
+const INTENT_KEYWORDS = {
+  add_maid: ["add maid", "register maid", "new maid", "maid register", "maid add"],
+  add_client: ["add client", "new client", "client requirement", "new requirement", "add requirement"],
+  find_match: ["find", "match", "search", "show me", "how many", "list", "suggest"],
+  update: ["update", "edit", "change", "modify", "correct"],
+};
+
+function detectIntent(text: string): "add_maid" | "add_client" | "find_match" | "update" | "auto" {
+  const lower = text.toLowerCase();
+  for (const [intent, keywords] of Object.entries(INTENT_KEYWORDS)) {
+    if (keywords.some((k) => lower.includes(k))) return intent as any;
+  }
+  return "auto";
+}
 
 export default function ChatAssistant() {
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -48,23 +66,23 @@ export default function ChatAssistant() {
     setLoading(true);
 
     try {
+      const intent = detectIntent(text);
       const parsed = parseMessage(text);
       let response = "";
 
-      if (parsed.type === "maid" && parsed.data && parsed.confidence >= 0.3) {
+      if (intent === "add_maid" || (intent === "auto" && parsed.type === "maid" && parsed.confidence >= 0.3)) {
         const maidData = parsed.data as any;
-        response = `## 📝 Maid Profile Detected\n\n`;
-        response += `I extracted the following details:\n\n`;
-        if (maidData.name) response += `- **Name:** ${maidData.name}\n`;
-        if (maidData.phone) response += `- **Phone:** ${maidData.phone}\n`;
-        if (maidData.age) response += `- **Age:** ${maidData.age}\n`;
-        if (maidData.services?.length) response += `- **Services:** ${maidData.services.map((s: ServiceType) => SERVICE_LABELS[s]).join(", ")}\n`;
-        if (maidData.work_area) response += `- **Work Area:** ${maidData.work_area}\n`;
-        if (maidData.salary_expectation) response += `- **Salary:** ₹${maidData.salary_expectation.toLocaleString()}\n`;
-        if (maidData.experience_years) response += `- **Experience:** ${maidData.experience_years} years\n`;
+        response = `## 📝 Adding Maid\n\n`;
 
-        // Try to save to database
-        if (maidData.name && maidData.phone) {
+        if (maidData?.name && maidData?.phone) {
+          response += `I extracted:\n`;
+          if (maidData.name) response += `- **Name:** ${maidData.name}\n`;
+          if (maidData.phone) response += `- **Phone:** ${maidData.phone}\n`;
+          if (maidData.age) response += `- **Age:** ${maidData.age}\n`;
+          if (maidData.services?.length) response += `- **Services:** ${maidData.services.map((s: ServiceType) => SERVICE_LABELS[s]).join(", ")}\n`;
+          if (maidData.work_area) response += `- **Area:** ${maidData.work_area}\n`;
+          if (maidData.salary_expectation) response += `- **Salary:** ₹${maidData.salary_expectation.toLocaleString()}\n`;
+
           const { error } = await supabase.from("maids").insert({
             name: maidData.name,
             phone: maidData.phone,
@@ -77,45 +95,34 @@ export default function ChatAssistant() {
           });
 
           if (error) {
-            response += `\n⚠️ Could not save to database (${error.message}). Please complete registration manually.`;
+            response += `\n⚠️ Error: ${error.message}`;
           } else {
-            response += `\n✅ **Saved to database!** You can edit the full profile from Maid Directory.`;
+            response += `\n✅ **Saved!** View in [Maid Directory](/maids).`;
             toast({ title: "Maid Added", description: `${maidData.name} saved via chat` });
           }
         } else {
-          response += `\n⚠️ Need at least **name** and **phone** to save. Please provide missing details.`;
+          response += `Please provide maid details in this format:\n\n`;
+          response += `> **Name:** Sunita, **Phone:** 9876543210, **cook**, **Andheri**, **Salary:** 15000\n\n`;
+          response += `Or type naturally: "Register maid Sunita, phone 9876543210, cook in Andheri, salary 15k"`;
         }
 
-      } else if (parsed.type === "client" && parsed.data && parsed.confidence >= 0.3) {
+      } else if (intent === "add_client" || (intent === "auto" && parsed.type === "client" && parsed.confidence >= 0.3)) {
         const clientData = parsed.data as any;
-        response = `## 👤 Client Requirement Detected\n\n`;
-        if (clientData.client_name) response += `- **Client:** ${clientData.client_name}\n`;
-        if (clientData.location) response += `- **Location:** ${clientData.location}\n`;
-        if (clientData.services_needed?.length) response += `- **Services:** ${clientData.services_needed.map((s: ServiceType) => SERVICE_LABELS[s]).join(", ")}\n`;
-        if (clientData.budget_min || clientData.budget_max) response += `- **Budget:** ₹${(clientData.budget_min || 0).toLocaleString()} - ₹${(clientData.budget_max || 0).toLocaleString()}\n`;
-        if (clientData.timing) response += `- **Timing:** ${clientData.timing}\n`;
-        if (clientData.bhk) response += `- **BHK:** ${clientData.bhk}\n`;
-        if (clientData.hours_needed) response += `- **Hours:** ${clientData.hours_needed}\n`;
+        response = `## 👤 Adding Client Requirement\n\n`;
 
-        // Fetch maids and show match analysis
-        const { data: maids } = await supabase.from("maids").select("*");
-        if (maids && maids.length > 0) {
-          response += `\n---\n\n`;
-          response += generateMatchResponse(
-            clientData.services_needed || [],
-            clientData.location,
-            clientData.budget_max,
-            maids
-          );
-        }
+        if (clientData?.location || clientData?.services_needed?.length) {
+          if (clientData.client_name) response += `- **Client:** ${clientData.client_name}\n`;
+          if (clientData.location) response += `- **Location:** ${clientData.location}\n`;
+          if (clientData.services_needed?.length) response += `- **Services:** ${clientData.services_needed.map((s: ServiceType) => SERVICE_LABELS[s]).join(", ")}\n`;
+          if (clientData.budget_min || clientData.budget_max) response += `- **Budget:** ₹${(clientData.budget_min || 0).toLocaleString()} - ₹${(clientData.budget_max || 0).toLocaleString()}\n`;
+          if (clientData.timing) response += `- **Timing:** ${clientData.timing}\n`;
+          if (clientData.bhk) response += `- **BHK:** ${clientData.bhk}\n`;
 
-        // Save client
-        if (clientData.location && clientData.services_needed?.length) {
           const { error } = await supabase.from("clients").insert({
             client_name: clientData.client_name || "Unknown Client",
             phone: clientData.phone || "0000000000",
-            location: clientData.location,
-            services_needed: clientData.services_needed,
+            location: clientData.location || "Not specified",
+            services_needed: clientData.services_needed || [],
             budget_min: clientData.budget_min || 0,
             budget_max: clientData.budget_max || 0,
             hours_needed: clientData.hours_needed || "8",
@@ -124,17 +131,68 @@ export default function ChatAssistant() {
           });
 
           if (!error) {
-            response += `\n\n✅ **Client requirement saved!**`;
+            response += `\n✅ **Client requirement saved!**\n\n`;
             toast({ title: "Client Added", description: "Requirement saved via chat" });
+          }
+
+          // Show matching analysis
+          const { data: maids } = await supabase.from("maids").select("*");
+          if (maids && maids.length > 0) {
+            response += `---\n\n`;
+            response += generateMatchResponse(clientData.services_needed || [], clientData.location, clientData.budget_max, maids);
+          }
+        } else {
+          response += `Please provide requirement details like:\n\n`;
+          response += `> Requirement – Household + cooking, Location: Dindoshi, Salary: 16-17K, 9 AM to 6 PM, 2BHK`;
+        }
+
+      } else if (intent === "update") {
+        response = `## ✏️ Update Details\n\n`;
+        response += `To update a maid or client, please specify:\n\n`;
+        response += `- **"Update maid [name] phone [new number]"**\n`;
+        response += `- **"Update maid [name] salary [amount]"**\n`;
+        response += `- **"Update maid [name] area [location]"**\n\n`;
+
+        // Try to find the entity to update
+        const nameMatch = text.match(/(?:maid|client)\s+([A-Za-z\s]+?)(?:\s+phone|\s+salary|\s+area|\s*$)/i);
+        if (nameMatch) {
+          const searchName = nameMatch[1].trim().toLowerCase();
+          const { data: foundMaids } = await supabase.from("maids").select("id, name, phone").ilike("name", `%${searchName}%`);
+
+          if (foundMaids && foundMaids.length > 0) {
+            const maid = foundMaids[0];
+            const updates: Record<string, any> = {};
+            const phoneMatch = text.match(/phone\s*:?\s*(\d{10})/i);
+            const salaryMatch = text.match(/salary\s*:?\s*(\d+)/i);
+            const areaMatch = text.match(/area\s*:?\s*([A-Za-z\s]+)/i);
+
+            if (phoneMatch) updates.phone = phoneMatch[1];
+            if (salaryMatch) updates.salary_expectation = parseInt(salaryMatch[1]);
+            if (areaMatch) updates.work_area = areaMatch[1].trim();
+
+            if (Object.keys(updates).length > 0) {
+              const { error } = await supabase.from("maids").update(updates).eq("id", maid.id);
+              if (!error) {
+                response = `## ✅ Updated ${maid.name}\n\n`;
+                Object.entries(updates).forEach(([k, v]) => {
+                  response += `- **${k.replace("_", " ")}:** ${v}\n`;
+                });
+              } else {
+                response += `⚠️ Error: ${error.message}`;
+              }
+            } else {
+              response += `Found **${maid.name}** (${maid.phone}). What would you like to update?`;
+            }
+          } else {
+            response += `❌ No maid found with name "${nameMatch[1].trim()}". Please check the name.`;
           }
         }
 
-      } else if (parsed.type === "query") {
-        // Handle queries
+      } else if (intent === "find_match" || parsed.type === "query") {
         const { data: maids } = await supabase.from("maids").select("*");
         const allMaids = maids || [];
-
         const lower = text.toLowerCase();
+
         const services = Object.entries(SERVICE_LABELS).filter(([, label]) =>
           lower.includes(label.toLowerCase().split(" ")[0].toLowerCase())
         ).map(([k]) => k as ServiceType);
@@ -148,20 +206,22 @@ export default function ChatAssistant() {
             qualifier = services.map(s => SERVICE_LABELS[s]).join(", ");
           }
 
-          const areas = (await import("@/data/serviceSkills")).MUMBAI_AREAS;
-          const area = areas.find(a => lower.includes(a.toLowerCase()));
+          const { MUMBAI_AREAS } = await import("@/data/serviceSkills");
+          const area = MUMBAI_AREAS.find(a => lower.includes(a.toLowerCase()));
           if (area) {
-            count = allMaids.filter(m => m.work_area?.toLowerCase() === area.toLowerCase()).length;
+            count = allMaids.filter(m => m.work_area?.toLowerCase().includes(area.toLowerCase())).length;
             qualifier += ` in ${area}`;
           }
 
           response = `📊 You have **${count}** maids for ${qualifier}.`;
         } else {
-          response = generateMatchResponse(services, undefined, undefined, allMaids);
+          const { MUMBAI_AREAS } = await import("@/data/serviceSkills");
+          const area = MUMBAI_AREAS.find(a => lower.includes(a.toLowerCase()));
+          response = generateMatchResponse(services, area, undefined, allMaids);
         }
 
       } else {
-        // Check knowledge base
+        // Knowledge base or unknown
         const { data: kbArticles } = await supabase.from("knowledge_base").select("*");
         const lower = text.toLowerCase();
         const matched = kbArticles?.filter(a =>
@@ -174,11 +234,13 @@ export default function ChatAssistant() {
             response += `### ${a.title}\n${a.content}\n\n`;
           });
         } else {
-          response = `I'm not sure what you're looking for. Try:\n\n` +
-            `- **"Register maid: Name Sunita, phone 9876543210, cook, Andheri"**\n` +
-            `- **"Requirement – Household, Location: Dindoshi, Salary: 16-17K, 2BHK"**\n` +
-            `- **"How many maids in Thane?"**\n` +
-            `- **"Show me cooks"**`;
+          response = `🤔 I'm not sure what you'd like to do. Here are some things I can help with:\n\n`;
+          response += `| Command | Example |\n|---|---|\n`;
+          response += `| **Add maid** | "Add maid Sunita, phone 9876543210, cook, Andheri" |\n`;
+          response += `| **Add client** | "Add client requirement - Household, Dindoshi, 16-17K" |\n`;
+          response += `| **Find maids** | "Find cooks in Thane" or "How many maids in Andheri?" |\n`;
+          response += `| **Update** | "Update maid Sunita phone 9999999999" |\n`;
+          response += `| **Match** | Paste a requirement to see matching maids |\n`;
         }
       }
 
@@ -205,9 +267,7 @@ export default function ChatAssistant() {
                   </div>
                 )}
                 <div className={`max-w-[85%] rounded-xl px-4 py-3 text-sm ${
-                  msg.role === "user"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-foreground"
+                  msg.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
                 }`}>
                   {msg.role === "assistant" ? (
                     <div className="prose prose-sm max-w-none dark:prose-invert">
@@ -229,18 +289,27 @@ export default function ChatAssistant() {
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
                   <Loader2 className="h-4 w-4 animate-spin text-primary" />
                 </div>
-                <div className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-                  Thinking...
-                </div>
+                <div className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">Thinking...</div>
               </div>
             )}
           </div>
 
+          {/* Quick action badges */}
+          <div className="border-t border-border px-3 pt-2 flex flex-wrap gap-1.5">
+            {["Add maid", "Add client", "Find cooks", "How many maids?", "Match requirement"].map((q) => (
+              <Badge
+                key={q}
+                variant="outline"
+                className="cursor-pointer text-[10px] hover:bg-accent"
+                onClick={() => { setInput(q); }}
+              >
+                {q}
+              </Badge>
+            ))}
+          </div>
+
           <div className="border-t border-border p-3">
-            <form
-              onSubmit={(e) => { e.preventDefault(); handleSend(); }}
-              className="flex gap-2"
-            >
+            <form onSubmit={(e) => { e.preventDefault(); handleSend(); }} className="flex gap-2">
               <Input
                 placeholder="Type a message or paste lead details..."
                 value={input}
