@@ -11,6 +11,9 @@ interface BasicInfoStepProps {
 }
 
 export default function BasicInfoStep({ data, onChange, phoneError }: BasicInfoStepProps) {
+  const [customReligion, setCustomReligion] = useState("");
+  const allReligions = [...RELIGIONS];
+  if (data.religion && !allReligions.includes(data.religion)) allReligions.push(data.religion);
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
