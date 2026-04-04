@@ -1,17 +1,35 @@
 import { useParams, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
-import { mockMaids } from "@/data/mockData";
-import { SERVICE_LABELS, SERVICE_ICONS, ServiceType } from "@/types/maid";
+import { SERVICE_LABELS, SERVICE_ICONS, ServiceType, MaidProfile as MaidProfileType } from "@/types/maid";
 import { SERVICE_SKILLS } from "@/data/serviceSkills";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
-import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle } from "lucide-react";
+import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function MaidProfile() {
   const { id } = useParams();
-  const maid = mockMaids.find((m) => m.id === id);
+  const [maid, setMaid] = useState<MaidProfileType | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetch = async () => {
+      const { data } = await supabase.from("maids").select("*").eq("id", id!).maybeSingle();
+      if (data) setMaid(data as unknown as MaidProfileType);
+      setLoading(false);
+    };
+    fetch();
+  }, [id]);
+
+  const getTemplate = (): ProfileTemplate => {
+    const saved = localStorage.getItem("profile_template");
+    return saved ? JSON.parse(saved) : DEFAULT_TEMPLATE;
+  };
+
+  if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
 
   if (!maid) {
     return (
@@ -24,15 +42,15 @@ export default function MaidProfile() {
     );
   }
 
-  const getTemplate = (): ProfileTemplate => {
-    const saved = localStorage.getItem("profile_template");
-    return saved ? JSON.parse(saved) : DEFAULT_TEMPLATE;
-  };
+  const services = (maid.services || []) as ServiceType[];
+  const skills = (maid.skills || {}) as Record<string, string[]>;
+  const documents = (maid.documents || []) as any[];
+  const languages = (maid.languages || []) as string[];
+  const cookDetails = maid.cook_details as any;
 
   return (
     <AppLayout>
       <div className="mx-auto max-w-3xl">
-        {/* Header */}
         <div className="mb-4 flex items-center gap-2">
           <Link to="/maids"><Button variant="ghost" size="sm"><ArrowLeft className="mr-1 h-4 w-4" /> Back</Button></Link>
           <div className="flex-1" />
@@ -41,7 +59,6 @@ export default function MaidProfile() {
           </Button>
         </div>
 
-        {/* Profile Header Card */}
         <Card className="mb-4 overflow-hidden">
           <div className="bg-gradient-to-r from-primary/10 to-primary/5 p-6">
             <div className="flex gap-5">
@@ -58,7 +75,7 @@ export default function MaidProfile() {
                   <Badge variant={maid.status === "active" ? "default" : "secondary"}>{maid.status}</Badge>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {maid.services.map((s) => (
+                  {services.map((s) => (
                     <Badge key={s} className="text-xs">{SERVICE_ICONS[s]} {SERVICE_LABELS[s]}</Badge>
                   ))}
                 </div>
@@ -72,7 +89,6 @@ export default function MaidProfile() {
             </div>
           </div>
 
-          {/* Basic details table */}
           <CardContent className="p-4">
             <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
               <Detail label="Phone" value={maid.phone} />
@@ -80,19 +96,18 @@ export default function MaidProfile() {
               {maid.age && <Detail label="Age" value={`${maid.age} years`} />}
               <Detail label="Gender" value={maid.gender.charAt(0).toUpperCase() + maid.gender.slice(1)} />
               {maid.religion && <Detail label="Religion" value={maid.religion} />}
-              {maid.languages.length > 0 && <Detail label="Languages" value={maid.languages.join(", ")} />}
+              {languages.length > 0 && <Detail label="Languages" value={languages.join(", ")} />}
               <Detail label="Work Type" value={maid.work_type.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())} />
               <Detail label="Current Address" value={maid.current_address} />
               {maid.native_place && <Detail label="Native Place" value={maid.native_place} />}
               {maid.lead_source && <Detail label="Lead Source" value={maid.lead_source.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())} />}
             </div>
 
-            {/* Documents */}
-            {maid.documents.length > 0 && (
+            {documents.length > 0 && (
               <div className="mt-3">
                 <p className="text-xs font-semibold text-muted-foreground mb-1">Documents</p>
                 <div className="flex flex-wrap gap-1.5">
-                  {(maid.documents as any[]).map((doc: any, i: number) => (
+                  {documents.map((doc: any, i: number) => (
                     <Badge key={i} variant="outline" className="text-[10px] gap-1">
                       <CheckCircle2 className="h-3 w-3 text-green-500" /> {doc.name || doc.type}
                     </Badge>
@@ -103,17 +118,14 @@ export default function MaidProfile() {
           </CardContent>
         </Card>
 
-        {/* Skills per service */}
-        {maid.services.map((service) => {
+        {services.map((service) => {
           const allSkills = SERVICE_SKILLS[service] || [];
-          const maidSkills: string[] = (maid.skills as any)?.[service] || [];
+          const maidSkills: string[] = skills[service] || [];
 
           return (
             <Card key={service} className="mb-3">
               <CardContent className="p-4">
-                <h3 className="mb-3 text-sm font-semibold text-primary">
-                  Can help in {SERVICE_LABELS[service]}
-                </h3>
+                <h3 className="mb-3 text-sm font-semibold text-primary">Can help in {SERVICE_LABELS[service]}</h3>
                 <div className="grid grid-cols-2 gap-2">
                   {allSkills.map((skill) => {
                     const has = maidSkills.includes(skill);
@@ -130,21 +142,19 @@ export default function MaidProfile() {
           );
         })}
 
-        {/* Cook details */}
-        {maid.cook_details && (
+        {cookDetails && (
           <Card className="mb-3">
             <CardContent className="p-4">
               <h3 className="mb-2 text-sm font-semibold text-primary">Cooking Details</h3>
               <div className="grid grid-cols-2 gap-2 text-sm">
-                <Detail label="Diet Type" value={(maid.cook_details as any).diet_type === "both" ? "Veg & Non-Veg" : (maid.cook_details as any).diet_type === "veg" ? "Vegetarian" : "Non-Vegetarian"} />
-                <Detail label="Cuisines" value={((maid.cook_details as any).cuisines || []).join(", ")} />
-                {(maid.cook_details as any).best_dishes && <Detail label="Best Dishes" value={(maid.cook_details as any).best_dishes} />}
+                <Detail label="Diet Type" value={cookDetails.diet_type === "both" ? "Veg & Non-Veg" : cookDetails.diet_type === "veg" ? "Vegetarian" : "Non-Vegetarian"} />
+                <Detail label="Cuisines" value={(cookDetails.cuisines || []).join(", ")} />
+                {cookDetails.best_dishes && <Detail label="Best Dishes" value={cookDetails.best_dishes} />}
               </div>
             </CardContent>
           </Card>
         )}
 
-        {/* Performance */}
         <Card className="mb-3">
           <CardContent className="p-4">
             <h3 className="mb-2 text-sm font-semibold text-primary">Performance</h3>
@@ -165,7 +175,6 @@ export default function MaidProfile() {
           </CardContent>
         </Card>
 
-        {/* Actions */}
         <div className="flex gap-3 pb-6">
           <a href={`tel:${maid.phone}`} className="flex-1">
             <Button variant="outline" className="w-full"><Phone className="mr-1 h-4 w-4" /> Call</Button>
