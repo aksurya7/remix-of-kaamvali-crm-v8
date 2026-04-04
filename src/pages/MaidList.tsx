@@ -25,18 +25,7 @@ export default function MaidList() {
     setLoading(true);
     const { data, error } = await supabase.from("maids").select("*").order("created_at", { ascending: false });
     if (!error && data) {
-      setMaids(data.map((m) => ({
-        ...m,
-        services: (m.services || []) as ServiceType[],
-        skills: (m.skills || {}) as any,
-        documents: (m.documents || []) as any,
-        languages: (m.languages || []) as string[],
-        gender: m.gender as "female" | "male" | "other",
-        work_type: m.work_type as any,
-        work_hours: m.work_hours as any,
-        status: m.status as any,
-        lead_source: m.lead_source as any,
-      })));
+      setMaids(data as unknown as MaidProfile[]);
     }
     setLoading(false);
   };

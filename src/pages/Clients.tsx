@@ -103,8 +103,8 @@ export default function Clients() {
       supabase.from("clients").select("*").order("created_at", { ascending: false }),
       supabase.from("maids").select("*"),
     ]);
-    if (cd) setClients(cd.map((c) => ({ ...c, services_needed: c.services_needed as ServiceType[] })) as any);
-    if (md) setMaids(md.map((m) => ({ ...m, services: m.services as ServiceType[], skills: m.skills as any, documents: m.documents as any, languages: m.languages as string[], gender: m.gender as any, work_type: m.work_type as any, work_hours: m.work_hours as any, status: m.status as any, lead_source: m.lead_source as any })));
+    if (cd) setClients(cd as any[]);
+    if (md) setMaids(md as unknown as MaidProfile[]);
     setLoading(false);
   };
 
