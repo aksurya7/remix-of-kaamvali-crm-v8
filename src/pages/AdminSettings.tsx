@@ -59,6 +59,7 @@ export default function AdminSettings() {
         knowledge_base_text: kbText || null,
       }).eq("id", existing.id);
     }
+    setThemeColor(primaryColor);
     toast({ title: "Settings Saved", description: "Company settings updated" });
   };
 
