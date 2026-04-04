@@ -4,9 +4,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LANGUAGES, LANGUAGE_PROFICIENCY } from "@/data/serviceSkills";
-import { Upload, Plus, X } from "lucide-react";
+import { Upload, Plus, X, Camera } from "lucide-react";
 import { useRef, useState } from "react";
-import ComboboxInput from "@/components/ui/combobox-input";
 
 interface DocumentsStepProps {
   data: Record<string, any>;
@@ -17,11 +16,11 @@ interface DocumentsStepProps {
 export default function DocumentsStep({ data, onChange, existingReferrers = [] }: DocumentsStepProps) {
   const [customLang, setCustomLang] = useState("");
   const selectedLangs: { lang: string; level: string }[] = data.languages_detailed || [];
+  const photoRef = useRef<HTMLInputElement>(null);
 
   const addLang = (lang: string) => {
     if (selectedLangs.some((l) => l.lang === lang)) return;
     onChange("languages_detailed", [...selectedLangs, { lang, level: "Basic" }]);
-    // Also keep flat array for compatibility
     onChange("languages", [...(data.languages || []), lang]);
   };
 
@@ -34,70 +33,32 @@ export default function DocumentsStep({ data, onChange, existingReferrers = [] }
     onChange("languages_detailed", selectedLangs.map((l) => l.lang === lang ? { ...l, level } : l));
   };
 
-  // Extra document uploads
   const extraDocs: { file: File; preview: string; name: string }[] = data.extra_documents || [];
-
   const addExtraDoc = (file: File) => {
     const preview = URL.createObjectURL(file);
     onChange("extra_documents", [...extraDocs, { file, preview, name: file.name }]);
   };
-
   const removeExtraDoc = (idx: number) => {
     onChange("extra_documents", extraDocs.filter((_, i) => i !== idx));
   };
-
   const extraDocRef = useRef<HTMLInputElement>(null);
 
-  // Referral matching
   const [refSearch, setRefSearch] = useState("");
   const filteredRefs = existingReferrers.filter(
     (r) => r.name.toLowerCase().includes(refSearch.toLowerCase()) || r.phone.includes(refSearch)
   );
 
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      onChange("photo_file", file);
+      onChange("photo_preview", URL.createObjectURL(file));
+    }
+  };
+
   return (
     <div className="space-y-5">
-      {/* Document uploads */}
-      <div className="space-y-3">
-        <Label>Upload Documents</Label>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <DocUpload docKey="maid_photo" label="Maid Photo" data={data} onChange={onChange} />
-          <DocUpload docKey="aadhaar_front" label="Aadhaar Front" data={data} onChange={onChange} />
-          <DocUpload docKey="aadhaar_back" label="Aadhaar Back" data={data} onChange={onChange} />
-        </div>
-
-        {/* Extra documents */}
-        <Label className="text-xs text-muted-foreground">Additional Documents (optional)</Label>
-        <div className="flex flex-wrap gap-2">
-          {extraDocs.map((doc, i) => (
-            <div key={i} className="relative h-20 w-20 rounded-lg border border-border overflow-hidden">
-              <img src={doc.preview} alt={doc.name} className="h-full w-full object-cover" />
-              <button
-                type="button"
-                onClick={() => removeExtraDoc(i)}
-                className="absolute -right-1 -top-1 rounded-full bg-destructive p-0.5 text-destructive-foreground"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          ))}
-          <button
-            type="button"
-            onClick={() => extraDocRef.current?.click()}
-            className="flex h-20 w-20 flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/50 hover:border-primary"
-          >
-            <Plus className="h-4 w-4 text-muted-foreground" />
-            <span className="text-[9px] text-muted-foreground">Add More</span>
-          </button>
-          <input
-            ref={extraDocRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) addExtraDoc(f); }}
-          />
-        </div>
-      </div>
-
+      {/* Salary & Experience */}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="salary">Salary Expectation (₹)</Label>
@@ -140,12 +101,7 @@ export default function DocumentsStep({ data, onChange, existingReferrers = [] }
           ))}
         </div>
         <div className="flex gap-2">
-          <Input
-            placeholder="Add language..."
-            value={customLang}
-            onChange={(e) => setCustomLang(e.target.value)}
-            className="text-xs h-8"
-          />
+          <Input placeholder="Add language..." value={customLang} onChange={(e) => setCustomLang(e.target.value)} className="text-xs h-8" />
           {customLang.trim() && (
             <button type="button" className="text-xs text-primary font-medium whitespace-nowrap" onClick={() => { addLang(customLang.trim()); setCustomLang(""); }}>+ Add</button>
           )}
@@ -176,17 +132,11 @@ export default function DocumentsStep({ data, onChange, existingReferrers = [] }
           </div>
         </div>
 
-        {/* Referral select with search */}
         <div className="space-y-1.5">
           <Label>Referred By</Label>
           {existingReferrers.length > 0 && (
             <div className="relative">
-              <Input
-                placeholder="Search existing referrers..."
-                value={refSearch}
-                onChange={(e) => setRefSearch(e.target.value)}
-                className="text-xs"
-              />
+              <Input placeholder="Search existing referrers..." value={refSearch} onChange={(e) => setRefSearch(e.target.value)} className="text-xs" />
               {refSearch && filteredRefs.length > 0 && (
                 <div className="absolute z-50 mt-1 max-h-32 w-full overflow-y-auto rounded-md border border-border bg-popover shadow-lg">
                   {filteredRefs.map((r, i) => (
@@ -194,11 +144,7 @@ export default function DocumentsStep({ data, onChange, existingReferrers = [] }
                       key={i}
                       type="button"
                       className="w-full px-3 py-2 text-left text-xs hover:bg-accent"
-                      onClick={() => {
-                        onChange("referred_by_name", r.name);
-                        onChange("referred_by_phone", r.phone);
-                        setRefSearch("");
-                      }}
+                      onClick={() => { onChange("referred_by_name", r.name); onChange("referred_by_phone", r.phone); setRefSearch(""); }}
                     >
                       <span className="font-medium">{r.name}</span> — <span className="text-muted-foreground">{r.phone}</span>
                     </button>
@@ -217,6 +163,60 @@ export default function DocumentsStep({ data, onChange, existingReferrers = [] }
       <div className="space-y-1.5">
         <Label htmlFor="notes">Caller Notes</Label>
         <Textarea id="notes" placeholder="Any additional notes about this maid..." value={data.caller_notes || ""} onChange={(e) => onChange("caller_notes", e.target.value)} rows={3} />
+      </div>
+
+      {/* Photo & Document uploads — kept last */}
+      <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
+        <Label className="text-sm font-semibold">Photo & Documents</Label>
+
+        {/* Maid photo */}
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => photoRef.current?.click()}
+            className="flex h-20 w-20 flex-col items-center justify-center rounded-full border-2 border-dashed border-primary/40 bg-muted transition-colors hover:border-primary shrink-0"
+          >
+            {data.photo_preview ? (
+              <img src={data.photo_preview} alt="Photo" className="h-full w-full rounded-full object-cover" />
+            ) : (
+              <>
+                <Camera className="h-5 w-5 text-primary" />
+                <span className="mt-0.5 text-[9px] text-muted-foreground">Photo</span>
+              </>
+            )}
+          </button>
+          <input ref={photoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoChange} />
+          <p className="text-xs text-muted-foreground">Maid's profile photo (optional)</p>
+        </div>
+
+        {/* Aadhaar & other docs */}
+        <div className="grid gap-3 sm:grid-cols-3">
+          <DocUpload docKey="aadhaar_front" label="Aadhaar Front" data={data} onChange={onChange} />
+          <DocUpload docKey="aadhaar_back" label="Aadhaar Back" data={data} onChange={onChange} />
+          <DocUpload docKey="maid_photo" label="ID Photo" data={data} onChange={onChange} />
+        </div>
+
+        {/* Extra documents */}
+        <Label className="text-xs text-muted-foreground">Additional Documents (optional)</Label>
+        <div className="flex flex-wrap gap-2">
+          {extraDocs.map((doc, i) => (
+            <div key={i} className="relative h-20 w-20 rounded-lg border border-border overflow-hidden">
+              <img src={doc.preview} alt={doc.name} className="h-full w-full object-cover" />
+              <button type="button" onClick={() => removeExtraDoc(i)} className="absolute -right-1 -top-1 rounded-full bg-destructive p-0.5 text-destructive-foreground">
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => extraDocRef.current?.click()}
+            className="flex h-20 w-20 flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/50 hover:border-primary"
+          >
+            <Plus className="h-4 w-4 text-muted-foreground" />
+            <span className="text-[9px] text-muted-foreground">Add More</span>
+          </button>
+          <input ref={extraDocRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) addExtraDoc(f); }} />
+        </div>
       </div>
     </div>
   );
