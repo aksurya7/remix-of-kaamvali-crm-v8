@@ -1,36 +1,211 @@
+import { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SERVICE_LABELS, ServiceType } from "@/types/maid";
 import { SERVICE_SKILLS } from "@/data/serviceSkills";
-import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { Building2, Palette, BookOpen, Plus, Trash2, Save } from "lucide-react";
 
 export default function AdminSettings() {
+  const [companyName, setCompanyName] = useState("KaamCRM");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [primaryColor, setPrimaryColor] = useState("#f97316");
+  const [maxEmployees, setMaxEmployees] = useState(10);
+  const [kbText, setKbText] = useState("");
+  const [kbArticles, setKbArticles] = useState<any[]>([]);
+  const [newTitle, setNewTitle] = useState("");
+  const [newContent, setNewContent] = useState("");
+  const [newCategory, setNewCategory] = useState("general");
+  const { toast } = useToast();
+
+  useEffect(() => {
+    loadSettings();
+    loadKnowledgeBase();
+  }, []);
+
+  const loadSettings = async () => {
+    const { data } = await supabase.from("company_settings").select("*").limit(1).single();
+    if (data) {
+      setCompanyName(data.company_name);
+      setLogoUrl(data.logo_url || "");
+      setPrimaryColor(data.primary_color || "#f97316");
+      setMaxEmployees(data.max_employees || 10);
+      setKbText(data.knowledge_base_text || "");
+    }
+  };
+
+  const loadKnowledgeBase = async () => {
+    const { data } = await supabase.from("knowledge_base").select("*").order("created_at", { ascending: false });
+    if (data) setKbArticles(data);
+  };
+
+  const saveSettings = async () => {
+    const { data: existing } = await supabase.from("company_settings").select("id").limit(1).single();
+    if (existing) {
+      await supabase.from("company_settings").update({
+        company_name: companyName,
+        logo_url: logoUrl || null,
+        primary_color: primaryColor,
+        max_employees: maxEmployees,
+        knowledge_base_text: kbText || null,
+      }).eq("id", existing.id);
+    }
+    toast({ title: "Settings Saved", description: "Company settings updated" });
+  };
+
+  const addKbArticle = async () => {
+    if (!newTitle || !newContent) return;
+    const { error } = await supabase.from("knowledge_base").insert({
+      title: newTitle,
+      content: newContent,
+      category: newCategory,
+    });
+    if (!error) {
+      toast({ title: "Article Added", description: "Knowledge base updated" });
+      setNewTitle("");
+      setNewContent("");
+      loadKnowledgeBase();
+    }
+  };
+
+  const deleteKbArticle = async (id: string) => {
+    await supabase.from("knowledge_base").delete().eq("id", id);
+    loadKnowledgeBase();
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const ext = file.name.split(".").pop();
+    const path = `logos/company_logo.${ext}`;
+    const { error } = await supabase.storage.from("maid-documents").upload(path, file, { upsert: true });
+    if (!error) {
+      const { data } = supabase.storage.from("maid-documents").getPublicUrl(path);
+      setLogoUrl(data.publicUrl);
+      toast({ title: "Logo Uploaded" });
+    }
+  };
+
   return (
     <AppLayout>
       <h2 className="mb-4 text-xl font-bold text-foreground">Admin Settings</h2>
-      <p className="mb-4 text-sm text-muted-foreground">
-        Manage skill fields for each service type. In the full version, you can add/remove/reorder fields here.
-      </p>
 
-      <div className="space-y-4">
-        {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((service) => (
-          <Card key={service}>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm">{SERVICE_LABELS[service]} — Skill Fields</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap gap-2">
-                {SERVICE_SKILLS[service].map((skill) => (
-                  <Badge key={skill} variant="outline" className="text-xs">{skill}</Badge>
-                ))}
+      <Tabs defaultValue="branding">
+        <TabsList className="mb-4">
+          <TabsTrigger value="branding"><Building2 className="mr-1 h-3 w-3" /> Branding</TabsTrigger>
+          <TabsTrigger value="skills"><Palette className="mr-1 h-3 w-3" /> Skill Fields</TabsTrigger>
+          <TabsTrigger value="knowledge"><BookOpen className="mr-1 h-3 w-3" /> Knowledge Base</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="branding">
+          <Card>
+            <CardHeader><CardTitle className="text-sm">Company Branding & Access</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>Company Name</Label>
+                  <Input value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Primary Color</Label>
+                  <div className="flex gap-2">
+                    <input type="color" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="h-10 w-14 cursor-pointer rounded border border-input" />
+                    <Input value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="flex-1" />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Company Logo</Label>
+                  <Input type="file" accept="image/*" onChange={handleLogoUpload} />
+                  {logoUrl && <img src={logoUrl} alt="Logo" className="mt-2 h-12 rounded" />}
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Max Employees (for access control)</Label>
+                  <Input type="number" value={maxEmployees} onChange={(e) => setMaxEmployees(parseInt(e.target.value) || 1)} />
+                </div>
               </div>
-              <p className="mt-3 text-xs text-muted-foreground italic">
-                Admin field management will be enabled with database integration.
-              </p>
+              <Button onClick={saveSettings}><Save className="mr-2 h-4 w-4" /> Save Settings</Button>
             </CardContent>
           </Card>
-        ))}
-      </div>
+        </TabsContent>
+
+        <TabsContent value="skills">
+          <div className="space-y-4">
+            {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((service) => (
+              <Card key={service}>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm">{SERVICE_LABELS[service]} — Skill Fields</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap gap-2">
+                    {SERVICE_SKILLS[service].map((skill) => (
+                      <Badge key={skill} variant="outline" className="text-xs">{skill}</Badge>
+                    ))}
+                  </div>
+                  <p className="mt-3 text-xs text-muted-foreground italic">
+                    Custom field management will be available with full admin roles.
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="knowledge">
+          <div className="space-y-4">
+            <Card>
+              <CardHeader><CardTitle className="text-sm">Add Knowledge Base Article</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>Title</Label>
+                    <Input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="e.g. Working Hours Policy" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Category</Label>
+                    <Input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="e.g. policy, terms, faq" />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Content</Label>
+                  <Textarea value={newContent} onChange={(e) => setNewContent(e.target.value)} rows={4} placeholder="Article content..." />
+                </div>
+                <Button onClick={addKbArticle} disabled={!newTitle || !newContent} size="sm">
+                  <Plus className="mr-1 h-3 w-3" /> Add Article
+                </Button>
+              </CardContent>
+            </Card>
+
+            <div className="space-y-3">
+              {kbArticles.map((article) => (
+                <Card key={article.id}>
+                  <CardContent className="flex items-start justify-between p-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium text-foreground text-sm">{article.title}</p>
+                        <Badge variant="outline" className="text-[10px]">{article.category}</Badge>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{article.content}</p>
+                    </div>
+                    <Button variant="ghost" size="icon" className="shrink-0" onClick={() => deleteKbArticle(article.id)}>
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+              {kbArticles.length === 0 && (
+                <p className="text-center text-sm text-muted-foreground py-8">No articles yet. Add articles above to train the AI chatbot.</p>
+              )}
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
     </AppLayout>
   );
 }

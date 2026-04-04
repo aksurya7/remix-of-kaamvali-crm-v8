@@ -1,12 +1,14 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, UserPlus, Search, Users, Settings } from "lucide-react";
+import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload } from "lucide-react";
 
 const navItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
   { path: "/register", label: "Add Maid", icon: UserPlus },
   { path: "/maids", label: "Maids", icon: Search },
   { path: "/clients", label: "Clients", icon: Users },
+  { path: "/chat", label: "AI Chat", icon: MessageSquare },
+  { path: "/upload", label: "Upload", icon: Upload },
   { path: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
@@ -41,7 +43,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
       {/* Mobile bottom nav */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-border bg-card md:hidden">
-        {navItems.map((item) => (
+        {navItems.slice(0, 5).map((item) => (
           <Link
             key={item.path}
             to={item.path}

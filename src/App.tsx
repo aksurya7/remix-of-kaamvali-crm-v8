@@ -7,6 +7,8 @@ import Dashboard from "./pages/Dashboard";
 import Register from "./pages/Register";
 import MaidList from "./pages/MaidList";
 import Clients from "./pages/Clients";
+import ChatAssistant from "./pages/ChatAssistant";
+import BulkUpload from "./pages/BulkUpload";
 import AdminSettings from "./pages/AdminSettings";
 import NotFound from "./pages/NotFound";
 
@@ -23,6 +25,8 @@ const App = () => (
           <Route path="/register" element={<Register />} />
           <Route path="/maids" element={<MaidList />} />
           <Route path="/clients" element={<Clients />} />
+          <Route path="/chat" element={<ChatAssistant />} />
+          <Route path="/upload" element={<BulkUpload />} />
           <Route path="/admin/settings" element={<AdminSettings />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
