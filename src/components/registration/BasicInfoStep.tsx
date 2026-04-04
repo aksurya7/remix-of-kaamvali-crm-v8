@@ -14,6 +14,7 @@ export default function BasicInfoStep({ data, onChange, phoneError }: BasicInfoS
   const [customReligion, setCustomReligion] = useState("");
   const allReligions = [...RELIGIONS];
   if (data.religion && !allReligions.includes(data.religion)) allReligions.push(data.religion);
+
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -64,9 +65,16 @@ export default function BasicInfoStep({ data, onChange, phoneError }: BasicInfoS
           </Select>
           <div className="flex gap-2 mt-1">
             <Input placeholder="Or type religion..." value={customReligion} onChange={(e) => setCustomReligion(e.target.value)} className="text-xs h-8" />
-            onChange={(v) => onChange("religion", v)}
-            placeholder="Select or type religion"
-          />
+            {customReligion.trim() && (
+              <button
+                type="button"
+                className="text-xs text-primary font-medium whitespace-nowrap"
+                onClick={() => { onChange("religion", customReligion.trim()); setCustomReligion(""); }}
+              >
+                + Add
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
