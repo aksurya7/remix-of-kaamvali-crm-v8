@@ -1,5 +1,5 @@
 import jsPDF from "jspdf";
-import "jspdf-autotable";
+import autoTable from "jspdf-autotable";
 import { MaidProfile, SERVICE_LABELS } from "@/types/maid";
 
 export interface ProfileTemplate {
