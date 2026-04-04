@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
-import { mockClients, mockMaids } from "@/data/mockData";
 import { SERVICE_LABELS, ServiceType, ClientRequirement, MaidProfile, SERVICE_ICONS } from "@/types/maid";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,55 +10,77 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
-import { Plus, Target, MapPin, Clock, IndianRupee } from "lucide-react";
+import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
-function matchScore(client: ClientRequirement, maid: MaidProfile): { total: number; breakdown: string[] } {
-  let score = 0;
-  const reasons: string[] = [];
+interface MatchWeights {
+  service: number;
+  location: number;
+  salary: number;
+  hours: number;
+  experience: number;
+  language: number;
+}
 
-  // Service match (30 pts)
+const DEFAULT_WEIGHTS: MatchWeights = {
+  service: 30,
+  location: 25,
+  salary: 20,
+  hours: 15,
+  experience: 5,
+  language: 5,
+};
+
+function matchScore(client: ClientRequirement, maid: MaidProfile, weights: MatchWeights): { total: number; breakdown: { param: string; score: number; maxScore: number; detail: string }[] } {
+  const breakdown: { param: string; score: number; maxScore: number; detail: string }[] = [];
+  let total = 0;
+  const maxTotal = Object.values(weights).reduce((a, b) => a + b, 0);
+
+  // Service
   const serviceOverlap = client.services_needed.filter((s) => maid.services.includes(s));
-  const serviceScore = Math.round((serviceOverlap.length / client.services_needed.length) * 30);
-  score += serviceScore;
-  reasons.push(`Services: ${serviceScore}/30 (${serviceOverlap.length}/${client.services_needed.length} match)`);
+  const serviceScore = client.services_needed.length > 0 ? Math.round((serviceOverlap.length / client.services_needed.length) * weights.service) : 0;
+  total += serviceScore;
+  breakdown.push({ param: "Services", score: serviceScore, maxScore: weights.service, detail: `${serviceOverlap.length}/${client.services_needed.length} match` });
 
-  // Location (25 pts)
-  const locMatch = maid.work_area.toLowerCase() === client.location.toLowerCase();
-  const locScore = locMatch ? 25 : 0;
-  score += locScore;
-  reasons.push(`Location: ${locScore}/25 ${locMatch ? "(exact)" : "(different)"}`);
+  // Location
+  const locMatch = maid.work_area.toLowerCase().includes(client.location.toLowerCase()) || client.location.toLowerCase().includes(maid.work_area.toLowerCase());
+  const locScore = locMatch ? weights.location : 0;
+  total += locScore;
+  breakdown.push({ param: "Location", score: locScore, maxScore: weights.location, detail: locMatch ? "match" : "different" });
 
-  // Salary (20 pts)
+  // Salary
+  let salScore = 0;
   if (maid.salary_expectation) {
-    if (maid.salary_expectation <= client.budget_max) {
-      score += 20;
-      reasons.push("Salary: 20/20 (within budget)");
-    } else if (maid.salary_expectation <= client.budget_max * 1.2) {
-      score += 10;
-      reasons.push("Salary: 10/20 (slightly over)");
-    } else {
-      reasons.push("Salary: 0/20 (over budget)");
-    }
+    if (maid.salary_expectation <= client.budget_max) salScore = weights.salary;
+    else if (maid.salary_expectation <= client.budget_max * 1.2) salScore = Math.round(weights.salary * 0.5);
   }
+  total += salScore;
+  breakdown.push({ param: "Salary", score: salScore, maxScore: weights.salary, detail: maid.salary_expectation ? `₹${maid.salary_expectation.toLocaleString()}` : "N/A" });
 
-  // Hours (15 pts)
+  // Hours
   const maidHours = parseInt(maid.work_hours);
   const clientHours = parseInt(client.hours_needed);
-  if (maidHours >= clientHours) {
-    score += 15;
-    reasons.push("Hours: 15/15 (available)");
-  } else {
-    reasons.push("Hours: 0/15 (insufficient)");
-  }
+  const hoursScore = maidHours >= clientHours ? weights.hours : 0;
+  total += hoursScore;
+  breakdown.push({ param: "Hours", score: hoursScore, maxScore: weights.hours, detail: `${maidHours}h vs ${clientHours}h needed` });
 
-  // Experience (10 pts)
+  // Experience
   const exp = maid.experience_years || 0;
-  const expScore = Math.min(10, exp);
-  score += expScore;
-  reasons.push(`Experience: ${expScore}/10 (${exp}y)`);
+  const expScore = Math.min(weights.experience, Math.round((exp / 10) * weights.experience));
+  total += expScore;
+  breakdown.push({ param: "Experience", score: expScore, maxScore: weights.experience, detail: `${exp} years` });
 
-  return { total: score, breakdown: reasons };
+  // Language
+  const langScore = maid.languages?.length > 0 ? weights.language : 0;
+  total += langScore;
+  breakdown.push({ param: "Language", score: langScore, maxScore: weights.language, detail: maid.languages?.join(", ") || "N/A" });
+
+  const pct = maxTotal > 0 ? Math.round((total / maxTotal) * 100) : 0;
+  return { total: pct, breakdown };
 }
 
 export default function Clients() {
@@ -67,14 +88,67 @@ export default function Clients() {
   const [selectedClient, setSelectedClient] = useState<ClientRequirement | null>(null);
   const [newReq, setNewReq] = useState<Record<string, any>>({});
   const [selectedServices, setSelectedServices] = useState<ServiceType[]>([]);
+  const [clients, setClients] = useState<ClientRequirement[]>([]);
+  const [maids, setMaids] = useState<MaidProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showWeights, setShowWeights] = useState(false);
+  const [weights, setWeights] = useState<MatchWeights>(DEFAULT_WEIGHTS);
+  const { toast } = useToast();
+
+  useEffect(() => { fetchData(); }, []);
+
+  const fetchData = async () => {
+    setLoading(true);
+    const [{ data: cd }, { data: md }] = await Promise.all([
+      supabase.from("clients").select("*").order("created_at", { ascending: false }),
+      supabase.from("maids").select("*"),
+    ]);
+    if (cd) setClients(cd as any[]);
+    if (md) setMaids(md as unknown as MaidProfile[]);
+    setLoading(false);
+  };
 
   const matchResults = selectedClient
-    ? mockMaids
-        .map((maid) => ({ maid, ...matchScore(selectedClient, maid) }))
+    ? maids
+        .map((maid) => ({ maid, ...matchScore(selectedClient, maid, weights) }))
         .sort((a, b) => b.total - a.total)
     : [];
 
+  const fulfillmentPct = matchResults.length > 0
+    ? Math.round(matchResults.filter((r) => r.total >= 60).length / matchResults.length * 100)
+    : 0;
+
   const update = (k: string, v: any) => setNewReq((p) => ({ ...p, [k]: v }));
+
+  const saveClient = async () => {
+    const { error } = await supabase.from("clients").insert({
+      client_name: newReq.client_name || "Unknown",
+      phone: newReq.phone || "0000000000",
+      location: newReq.location || "",
+      services_needed: selectedServices,
+      budget_min: parseInt(newReq.budget_min) || 0,
+      budget_max: parseInt(newReq.budget_max) || 0,
+      hours_needed: newReq.hours_needed || "8",
+      timing: newReq.timing,
+      bhk: newReq.bhk,
+      special_requirements: newReq.special,
+    });
+    if (!error) {
+      toast({ title: "Client Saved ✅" });
+      setNewReq({});
+      setSelectedServices([]);
+      fetchData();
+      setTab("list");
+    } else {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  };
+
+  const updateWeight = (key: keyof MatchWeights, value: number) => {
+    setWeights((prev) => ({ ...prev, [key]: value }));
+  };
+
+  if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
 
   return (
     <AppLayout>
@@ -88,33 +162,37 @@ export default function Clients() {
         </TabsList>
 
         <TabsContent value="list">
-          <div className="space-y-3">
-            {mockClients.map((client) => (
-              <Card key={client.id}>
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="font-medium text-foreground">{client.client_name}</p>
-                      <div className="mt-1 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {client.location}</span>
-                        <span className="flex items-center gap-1"><IndianRupee className="h-3 w-3" /> {client.budget_min/1000}-{client.budget_max/1000}K</span>
-                        <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {client.timing}</span>
+          {clients.length === 0 ? (
+            <Card><CardContent className="p-8 text-center"><p className="text-muted-foreground">No client requirements yet.</p></CardContent></Card>
+          ) : (
+            <div className="space-y-3">
+              {clients.map((client) => (
+                <Card key={client.id}>
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <p className="font-medium text-foreground">{client.client_name}</p>
+                        <div className="mt-1 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {client.location}</span>
+                          <span className="flex items-center gap-1"><IndianRupee className="h-3 w-3" /> {client.budget_min/1000}-{client.budget_max/1000}K</span>
+                          {client.timing && <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {client.timing}</span>}
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {client.services_needed.map((s) => (
+                            <Badge key={s} variant="outline" className="text-[10px]">{SERVICE_ICONS[s as ServiceType]} {SERVICE_LABELS[s as ServiceType]}</Badge>
+                          ))}
+                        </div>
+                        {client.bhk && <p className="mt-1 text-xs text-muted-foreground">{client.bhk} · {client.num_persons} person(s)</p>}
                       </div>
-                      <div className="mt-1.5 flex flex-wrap gap-1">
-                        {client.services_needed.map((s) => (
-                          <Badge key={s} variant="outline" className="text-[10px]">{SERVICE_ICONS[s]} {SERVICE_LABELS[s]}</Badge>
-                        ))}
-                      </div>
-                      <p className="mt-1 text-xs text-muted-foreground">{client.bhk} · {client.num_persons} person(s)</p>
+                      <Button size="sm" variant="outline" onClick={() => { setSelectedClient(client as any); setTab("match"); }}>
+                        <Target className="mr-1 h-3 w-3" /> Match
+                      </Button>
                     </div>
-                    <Button size="sm" variant="outline" onClick={() => { setSelectedClient(client); setTab("match"); }}>
-                      <Target className="mr-1 h-3 w-3" /> Match
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="add">
@@ -158,10 +236,9 @@ export default function Clients() {
                   <Select value={newReq.hours_needed || ""} onValueChange={(v) => update("hours_needed", v)}>
                     <SelectTrigger><SelectValue placeholder="Hours" /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="8">8 Hours</SelectItem>
-                      <SelectItem value="10">10 Hours</SelectItem>
-                      <SelectItem value="12">12 Hours</SelectItem>
-                      <SelectItem value="24">24 Hours</SelectItem>
+                      {["1","2","3","4","5","6","7","8","9","10","11","12","13","24"].map((h) => (
+                        <SelectItem key={h} value={h}>{h === "24" ? "24 Hours (Live-in)" : `${h} Hours`}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -180,7 +257,7 @@ export default function Clients() {
                 <Label>Special Requirements</Label>
                 <Textarea placeholder="Any special needs..." value={newReq.special || ""} onChange={(e) => update("special", e.target.value)} rows={2} />
               </div>
-              <Button className="w-full">Save Requirement</Button>
+              <Button className="w-full" onClick={saveClient}>Save Requirement</Button>
             </CardContent>
           </Card>
         </TabsContent>
@@ -190,12 +267,64 @@ export default function Clients() {
             <div>
               <Card className="mb-4">
                 <CardContent className="p-4">
-                  <p className="text-sm font-semibold text-foreground">{selectedClient.client_name}'s Requirement</p>
-                  <p className="text-xs text-muted-foreground">
-                    {selectedClient.services_needed.map((s) => SERVICE_LABELS[s]).join(" + ")} · {selectedClient.location} · ₹{selectedClient.budget_min/1000}-{selectedClient.budget_max/1000}K · {selectedClient.timing}
-                  </p>
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">{selectedClient.client_name}'s Requirement</p>
+                      <p className="text-xs text-muted-foreground">
+                        {selectedClient.services_needed.map((s) => SERVICE_LABELS[s as ServiceType]).join(" + ")} · {selectedClient.location} · ₹{selectedClient.budget_min/1000}-{selectedClient.budget_max/1000}K{selectedClient.timing ? ` · ${selectedClient.timing}` : ""}
+                      </p>
+                    </div>
+                    <Button size="sm" variant="ghost" onClick={() => setShowWeights(!showWeights)}>
+                      <Settings2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+
+                  {/* Fulfillment probability */}
+                  <div className="mt-3 rounded-md bg-muted p-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium">Fulfillment Probability</span>
+                      <span className={`text-sm font-bold ${fulfillmentPct >= 60 ? "text-green-600" : fulfillmentPct >= 30 ? "text-yellow-600" : "text-red-600"}`}>
+                        {fulfillmentPct}%
+                      </span>
+                    </div>
+                    <div className="mt-1 h-2 rounded-full bg-muted-foreground/20">
+                      <div
+                        className={`h-full rounded-full transition-all ${fulfillmentPct >= 60 ? "bg-green-500" : fulfillmentPct >= 30 ? "bg-yellow-500" : "bg-red-500"}`}
+                        style={{ width: `${fulfillmentPct}%` }}
+                      />
+                    </div>
+                    <p className="mt-1 text-[10px] text-muted-foreground">
+                      {matchResults.filter((r) => r.total >= 60).length} of {matchResults.length} maids score 60%+
+                    </p>
+                  </div>
                 </CardContent>
               </Card>
+
+              {/* Configurable weights */}
+              {showWeights && (
+                <Card className="mb-4">
+                  <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><Settings2 className="h-4 w-4" /> Match Parameters</CardTitle></CardHeader>
+                  <CardContent className="space-y-3">
+                    {(Object.entries(weights) as [keyof MatchWeights, number][]).map(([key, val]) => (
+                      <div key={key} className="flex items-center gap-3">
+                        <span className="w-24 text-xs font-medium capitalize">{key}</span>
+                        <Slider
+                          value={[val]}
+                          min={0}
+                          max={50}
+                          step={5}
+                          onValueChange={([v]) => updateWeight(key, v)}
+                          className="flex-1"
+                        />
+                        <span className="w-8 text-right text-xs font-bold">{val}</span>
+                      </div>
+                    ))}
+                    <Button size="sm" variant="outline" onClick={() => setWeights(DEFAULT_WEIGHTS)} className="w-full text-xs">
+                      Reset to Default
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
 
               <p className="mb-3 text-sm text-muted-foreground">{matchResults.length} profiles ranked by match score</p>
 
@@ -204,15 +333,27 @@ export default function Clients() {
                   <Card key={maid.id}>
                     <CardContent className="p-4">
                       <div className="flex items-start gap-3">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary">
+                        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-bold ${
+                          total >= 70 ? "bg-green-100 text-green-700" : total >= 40 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"
+                        }`}>
                           {total}%
                         </div>
                         <div className="min-w-0 flex-1">
                           <Link to={`/maid/${maid.id}`} className="font-medium text-primary hover:underline">{maid.name}</Link>
-                          <p className="text-xs text-muted-foreground">{maid.work_area} · ₹{maid.salary_expectation?.toLocaleString()} · {maid.work_hours}hrs</p>
-                          <div className="mt-2 space-y-0.5">
-                            {breakdown.map((r, i) => (
-                              <p key={i} className="text-[10px] text-muted-foreground">{r}</p>
+                          <p className="text-xs text-muted-foreground">{maid.work_area} · ₹{maid.salary_expectation?.toLocaleString() || "N/A"} · {maid.work_hours}hrs</p>
+                          <div className="mt-2 space-y-1">
+                            {breakdown.map((b, i) => (
+                              <div key={i} className="flex items-center gap-2 text-[10px]">
+                                <span className="w-16 text-muted-foreground">{b.param}:</span>
+                                <div className="flex-1 h-1.5 rounded-full bg-muted-foreground/20">
+                                  <div
+                                    className="h-full rounded-full bg-primary transition-all"
+                                    style={{ width: b.maxScore > 0 ? `${(b.score / b.maxScore) * 100}%` : "0%" }}
+                                  />
+                                </div>
+                                <span className="w-12 text-right font-medium">{b.score}/{b.maxScore}</span>
+                                <span className="text-muted-foreground">({b.detail})</span>
+                              </div>
                             ))}
                           </div>
                         </div>

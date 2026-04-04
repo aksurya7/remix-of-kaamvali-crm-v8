@@ -10,10 +10,15 @@ import SkillsStep from "@/components/registration/SkillsStep";
 import DocumentsStep from "@/components/registration/DocumentsStep";
 import ReadinessDialog from "@/components/registration/ReadinessDialog";
 import { ServiceType } from "@/types/maid";
-import { ArrowLeft, ArrowRight, Save } from "lucide-react";
+import { ArrowLeft, ArrowRight, Save, Loader2 } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
+import { supabase } from "@/integrations/supabase/client";
 
 const STEPS = ["Basic Info", "Location", "Services", "Skills", "Documents"];
+
+function isValidPhone(phone: string): boolean {
+  return /^\d{10}$/.test(phone.replace(/\s/g, ""));
+}
 
 export default function Register() {
   const [showReadiness, setShowReadiness] = useState(true);
@@ -21,13 +26,20 @@ export default function Register() {
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState<Record<string, any>>({});
   const [selectedServices, setSelectedServices] = useState<ServiceType[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [phoneError, setPhoneError] = useState("");
   const { toast } = useToast();
 
-  const update = (key: string, value: any) => setFormData((prev) => ({ ...prev, [key]: value }));
+  const update = (key: string, value: any) => {
+    setFormData((prev) => ({ ...prev, [key]: value }));
+    if (key === "phone") {
+      setPhoneError(value && !isValidPhone(value) ? "Enter valid 10-digit number" : "");
+    }
+  };
 
   const canNext = () => {
     switch (step) {
-      case 0: return formData.name && formData.phone;
+      case 0: return formData.name?.trim() && formData.phone && isValidPhone(formData.phone);
       case 1: return (formData.work_areas?.length > 0 || formData.work_area_other) && formData.current_address;
       case 2: return selectedServices.length > 0;
       case 3: return formData.work_type && formData.work_hours;
@@ -35,11 +47,111 @@ export default function Register() {
     }
   };
 
-  const handleSubmit = () => {
-    toast({ title: "Maid Registered!", description: `${formData.name} has been saved successfully.` });
-    setStep(0);
-    setFormData({});
-    setSelectedServices([]);
+  const handleSubmit = async () => {
+    setSaving(true);
+    try {
+      // Build skills object
+      const skills: Record<string, string[]> = {};
+      selectedServices.forEach((s) => {
+        const sk = formData[`skills_${s}`];
+        if (sk?.length) skills[s] = sk;
+      });
+
+      // Build cook_details
+      let cook_details = null;
+      if (selectedServices.includes("cook")) {
+        cook_details = {
+          diet_type: formData.diet_type || "both",
+          cuisines: formData.cuisines || [],
+          best_dishes: formData.best_dishes || "",
+          selected_dishes: formData.selected_dishes || [],
+        };
+      }
+
+      // Work area string from selected areas
+      const workAreas = [...(formData.work_areas || [])];
+      if (formData.work_area_other?.trim()) workAreas.push(formData.work_area_other.trim());
+      const work_area = workAreas.join(", ");
+
+      // Upload photo if present
+      let photo_url = null;
+      if (formData.photo_file) {
+        const ext = formData.photo_file.name.split(".").pop();
+        const path = `photos/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+        const { error: upErr } = await supabase.storage.from("maid-documents").upload(path, formData.photo_file);
+        if (!upErr) {
+          const { data: urlData } = supabase.storage.from("maid-documents").getPublicUrl(path);
+          photo_url = urlData.publicUrl;
+        }
+      }
+
+      // Upload documents
+      const documents: { type: string; url: string; name: string }[] = [];
+      for (const docKey of ["maid_photo", "aadhaar_front", "aadhaar_back"]) {
+        if (formData[`${docKey}_file`]) {
+          const file = formData[`${docKey}_file`];
+          const ext = file.name.split(".").pop();
+          const path = `docs/${Date.now()}_${docKey}.${ext}`;
+          const { error: upErr } = await supabase.storage.from("maid-documents").upload(path, file);
+          if (!upErr) {
+            const { data: urlData } = supabase.storage.from("maid-documents").getPublicUrl(path);
+            documents.push({ type: docKey, url: urlData.publicUrl, name: docKey.replace("_", " ") });
+          }
+        }
+      }
+      // Extra documents
+      if (formData.extra_documents?.length) {
+        for (const doc of formData.extra_documents) {
+          const ext = doc.name.split(".").pop();
+          const path = `docs/${Date.now()}_extra_${Math.random().toString(36).slice(2)}.${ext}`;
+          const { error: upErr } = await supabase.storage.from("maid-documents").upload(path, doc.file);
+          if (!upErr) {
+            const { data: urlData } = supabase.storage.from("maid-documents").getPublicUrl(path);
+            documents.push({ type: "other", url: urlData.publicUrl, name: doc.name });
+          }
+        }
+      }
+
+      const { error } = await supabase.from("maids").insert({
+        name: formData.name.trim(),
+        phone: formData.phone.trim(),
+        alt_phone: formData.alt_phone || null,
+        age: formData.age ? parseInt(formData.age) : null,
+        gender: formData.gender || "female",
+        religion: formData.religion || null,
+        photo_url,
+        work_area,
+        current_address: formData.current_address,
+        native_place: formData.native_place || null,
+        services: selectedServices,
+        work_type: formData.work_type || "full_time",
+        work_hours: formData.work_hours || "8",
+        skills,
+        cook_details,
+        salary_expectation: formData.salary_expectation ? parseInt(formData.salary_expectation) : null,
+        experience_years: formData.experience_years ? parseInt(formData.experience_years) : null,
+        languages: formData.languages || [],
+        caller_notes: formData.caller_notes || null,
+        referred_by_name: formData.referred_by_name || null,
+        referred_by_phone: formData.referred_by_phone || null,
+        lead_source: formData.lead_source || "other",
+        acquisition_cost: formData.acquisition_cost ? parseInt(formData.acquisition_cost) : 0,
+        documents,
+      });
+
+      if (error) {
+        toast({ title: "Error", description: error.message, variant: "destructive" });
+      } else {
+        toast({ title: "Maid Registered! ✅", description: `${formData.name} has been saved to the database.` });
+        setStep(0);
+        setFormData({});
+        setSelectedServices([]);
+      }
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -55,7 +167,7 @@ export default function Register() {
 
         <Card>
           <CardContent className="p-4 sm:p-6">
-            {step === 0 && <BasicInfoStep data={formData} onChange={update} />}
+            {step === 0 && <BasicInfoStep data={formData} onChange={update} phoneError={phoneError} />}
             {step === 1 && <LocationStep data={formData} onChange={update} />}
             {step === 2 && <ServiceSelectionStep selected={selectedServices} onChange={setSelectedServices} />}
             {step === 3 && <SkillsStep services={selectedServices} data={formData} onChange={update} />}
@@ -63,7 +175,7 @@ export default function Register() {
 
             <div className="mt-6 flex gap-3">
               {step > 0 && (
-                <Button variant="outline" onClick={() => setStep(step - 1)} className="flex-1">
+                <Button variant="outline" onClick={() => setStep(step - 1)} className="flex-1" disabled={saving}>
                   <ArrowLeft className="mr-1 h-4 w-4" /> Back
                 </Button>
               )}
@@ -72,8 +184,9 @@ export default function Register() {
                   Next <ArrowRight className="ml-1 h-4 w-4" />
                 </Button>
               ) : (
-                <Button onClick={handleSubmit} className="flex-1">
-                  <Save className="mr-1 h-4 w-4" /> Save Maid
+                <Button onClick={handleSubmit} className="flex-1" disabled={saving}>
+                  {saving ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}
+                  {saving ? "Saving..." : "Save Maid"}
                 </Button>
               )}
             </div>
