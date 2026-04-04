@@ -12,6 +12,7 @@ import { SERVICE_SKILLS } from "@/data/serviceSkills";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Building2, Palette, BookOpen, Plus, Trash2, Save } from "lucide-react";
+import { useTheme } from "@/components/ThemeProvider";
 
 export default function AdminSettings() {
   const [companyName, setCompanyName] = useState("KaamCRM");
@@ -24,6 +25,7 @@ export default function AdminSettings() {
   const [newContent, setNewContent] = useState("");
   const [newCategory, setNewCategory] = useState("general");
   const { toast } = useToast();
+  const { setPrimaryColor: setThemeColor } = useTheme();
 
   useEffect(() => {
     loadSettings();
@@ -57,6 +59,7 @@ export default function AdminSettings() {
         knowledge_base_text: kbText || null,
       }).eq("id", existing.id);
     }
+    setThemeColor(primaryColor);
     toast({ title: "Settings Saved", description: "Company settings updated" });
   };
 

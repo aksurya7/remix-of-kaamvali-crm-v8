@@ -8,6 +8,7 @@ import LocationStep from "@/components/registration/LocationStep";
 import ServiceSelectionStep from "@/components/registration/ServiceSelectionStep";
 import SkillsStep from "@/components/registration/SkillsStep";
 import DocumentsStep from "@/components/registration/DocumentsStep";
+import ReadinessDialog from "@/components/registration/ReadinessDialog";
 import { ServiceType } from "@/types/maid";
 import { ArrowLeft, ArrowRight, Save } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
@@ -15,6 +16,8 @@ import AppLayout from "@/components/layout/AppLayout";
 const STEPS = ["Basic Info", "Location", "Services", "Skills", "Documents"];
 
 export default function Register() {
+  const [showReadiness, setShowReadiness] = useState(true);
+  const [started, setStarted] = useState(false);
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState<Record<string, any>>({});
   const [selectedServices, setSelectedServices] = useState<ServiceType[]>([]);
@@ -41,6 +44,11 @@ export default function Register() {
 
   return (
     <AppLayout>
+      <ReadinessDialog
+        open={showReadiness && !started}
+        onConfirm={() => { setShowReadiness(false); setStarted(true); }}
+        onCancel={() => { setShowReadiness(false); setStarted(true); }}
+      />
       <div className="mx-auto max-w-2xl">
         <h2 className="mb-4 text-xl font-bold text-foreground">Register New Maid</h2>
         <StepIndicator steps={STEPS} currentStep={step} />
