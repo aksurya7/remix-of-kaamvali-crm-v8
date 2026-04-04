@@ -11,8 +11,11 @@ import { SERVICE_LABELS, ServiceType } from "@/types/maid";
 import { SERVICE_SKILLS } from "@/data/serviceSkills";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Building2, Palette, BookOpen, Plus, Trash2, Save } from "lucide-react";
+import { Building2, Palette, BookOpen, Plus, Trash2, Save, FileText, Download } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
+import ProfileTemplateSettings from "@/components/admin/ProfileTemplateSettings";
+import { exportAllToExcel } from "@/lib/exportUtils";
+import { mockMaids, mockClients } from "@/data/mockData";
 
 export default function AdminSettings() {
   const [companyName, setCompanyName] = useState("KaamCRM");
@@ -66,14 +69,11 @@ export default function AdminSettings() {
   const addKbArticle = async () => {
     if (!newTitle || !newContent) return;
     const { error } = await supabase.from("knowledge_base").insert({
-      title: newTitle,
-      content: newContent,
-      category: newCategory,
+      title: newTitle, content: newContent, category: newCategory,
     });
     if (!error) {
-      toast({ title: "Article Added", description: "Knowledge base updated" });
-      setNewTitle("");
-      setNewContent("");
+      toast({ title: "Article Added" });
+      setNewTitle(""); setNewContent("");
       loadKnowledgeBase();
     }
   };
@@ -98,12 +98,18 @@ export default function AdminSettings() {
 
   return (
     <AppLayout>
-      <h2 className="mb-4 text-xl font-bold text-foreground">Admin Settings</h2>
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-xl font-bold text-foreground">Admin Settings</h2>
+        <Button variant="outline" size="sm" onClick={() => exportAllToExcel(mockMaids, mockClients)}>
+          <Download className="mr-1 h-3 w-3" /> Export All Data
+        </Button>
+      </div>
 
       <Tabs defaultValue="branding">
-        <TabsList className="mb-4">
+        <TabsList className="mb-4 flex-wrap">
           <TabsTrigger value="branding"><Building2 className="mr-1 h-3 w-3" /> Branding</TabsTrigger>
           <TabsTrigger value="skills"><Palette className="mr-1 h-3 w-3" /> Skill Fields</TabsTrigger>
+          <TabsTrigger value="template"><FileText className="mr-1 h-3 w-3" /> PDF Template</TabsTrigger>
           <TabsTrigger value="knowledge"><BookOpen className="mr-1 h-3 w-3" /> Knowledge Base</TabsTrigger>
         </TabsList>
 
@@ -160,6 +166,10 @@ export default function AdminSettings() {
           </div>
         </TabsContent>
 
+        <TabsContent value="template">
+          <ProfileTemplateSettings />
+        </TabsContent>
+
         <TabsContent value="knowledge">
           <div className="space-y-4">
             <Card>
@@ -184,7 +194,6 @@ export default function AdminSettings() {
                 </Button>
               </CardContent>
             </Card>
-
             <div className="space-y-3">
               {kbArticles.map((article) => (
                 <Card key={article.id}>

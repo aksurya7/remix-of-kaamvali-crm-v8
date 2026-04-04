@@ -5,7 +5,10 @@ import { SERVICE_LABELS, ServiceType, SERVICE_ICONS } from "@/types/maid";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Search, Phone } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Search, Phone, Download, FileText } from "lucide-react";
+import { exportMaidsToExcel } from "@/lib/exportUtils";
+import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
 
 export default function MaidList() {
   const [search, setSearch] = useState("");
@@ -17,9 +20,19 @@ export default function MaidList() {
     return matchSearch && matchService;
   });
 
+  const getTemplate = (): ProfileTemplate => {
+    const saved = localStorage.getItem("profile_template");
+    return saved ? JSON.parse(saved) : DEFAULT_TEMPLATE;
+  };
+
   return (
     <AppLayout>
-      <h2 className="mb-4 text-xl font-bold text-foreground">Maid Directory</h2>
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-xl font-bold text-foreground">Maid Directory</h2>
+        <Button variant="outline" size="sm" onClick={() => exportMaidsToExcel(filtered)}>
+          <Download className="mr-1 h-3 w-3" /> Export Excel
+        </Button>
+      </div>
 
       <div className="mb-4 space-y-3">
         <div className="relative">
@@ -61,12 +74,17 @@ export default function MaidList() {
                   ))}
                 </div>
               </div>
-              <div className="text-right">
+              <div className="flex flex-col items-end gap-1">
                 <p className="text-sm font-bold text-foreground">₹{maid.salary_expectation?.toLocaleString()}</p>
                 <p className="text-[10px] text-muted-foreground">{maid.experience_years}y exp</p>
-                <a href={`tel:${maid.phone}`} className="mt-1 inline-flex items-center gap-1 text-xs text-primary">
-                  <Phone className="h-3 w-3" /> Call
-                </a>
+                <div className="flex gap-2">
+                  <a href={`tel:${maid.phone}`} className="inline-flex items-center gap-1 text-xs text-primary">
+                    <Phone className="h-3 w-3" /> Call
+                  </a>
+                  <button onClick={() => generateMaidPDF(maid, getTemplate())} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                    <FileText className="h-3 w-3" /> PDF
+                  </button>
+                </div>
               </div>
             </CardContent>
           </Card>
