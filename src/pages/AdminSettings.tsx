@@ -52,7 +52,7 @@ export default function AdminSettings() {
   };
 
   const saveSettings = async () => {
-    const { data: existing } = await supabase.from("company_settings").select("id").limit(1).single();
+    const { data: existing } = await supabase.from("company_settings").select("id").limit(1).maybeSingle();
     if (existing) {
       await supabase.from("company_settings").update({
         company_name: companyName,

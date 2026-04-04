@@ -34,7 +34,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [primaryColor, setPrimaryColor] = useState("#f97316");
 
   useEffect(() => {
-    supabase.from("company_settings").select("primary_color").limit(1).single().then(({ data }) => {
+    supabase.from("company_settings").select("primary_color").limit(1).maybeSingle().then(({ data }) => {
       if (data?.primary_color) {
         setPrimaryColor(data.primary_color);
       }
