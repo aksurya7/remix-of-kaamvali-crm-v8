@@ -36,7 +36,7 @@ export default function AdminSettings() {
   }, []);
 
   const loadSettings = async () => {
-    const { data } = await supabase.from("company_settings").select("*").limit(1).single();
+    const { data } = await supabase.from("company_settings").select("*").limit(1).maybeSingle();
     if (data) {
       setCompanyName(data.company_name);
       setLogoUrl(data.logo_url || "");
