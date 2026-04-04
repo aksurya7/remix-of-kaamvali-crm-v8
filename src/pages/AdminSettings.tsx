@@ -12,6 +12,7 @@ import { SERVICE_SKILLS } from "@/data/serviceSkills";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Building2, Palette, BookOpen, Plus, Trash2, Save } from "lucide-react";
+import { useTheme } from "@/components/ThemeProvider";
 
 export default function AdminSettings() {
   const [companyName, setCompanyName] = useState("KaamCRM");
