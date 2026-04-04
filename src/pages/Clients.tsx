@@ -208,7 +208,7 @@ export default function Clients() {
                           {total}%
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="font-medium text-foreground">{maid.name}</p>
+                          <Link to={`/maid/${maid.id}`} className="font-medium text-primary hover:underline">{maid.name}</Link>
                           <p className="text-xs text-muted-foreground">{maid.work_area} · ₹{maid.salary_expectation?.toLocaleString()} · {maid.work_hours}hrs</p>
                           <div className="mt-2 space-y-0.5">
                             {breakdown.map((r, i) => (
