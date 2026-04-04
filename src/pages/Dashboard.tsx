@@ -3,7 +3,10 @@ import StatCard from "@/components/dashboard/StatCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { mockMaids } from "@/data/mockData";
 import { SERVICE_LABELS, ServiceType } from "@/types/maid";
-import { Users, UserCheck, UserX, UserPlus, IndianRupee, TrendingUp } from "lucide-react";
+import { Users, UserCheck, UserX, UserPlus, IndianRupee, TrendingUp, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { exportAllToExcel } from "@/lib/exportUtils";
+import { mockClients } from "@/data/mockData";
 import {
   ChartContainer,
   ChartTooltip,
