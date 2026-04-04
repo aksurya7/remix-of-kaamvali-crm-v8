@@ -14,7 +14,225 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      clients: {
+        Row: {
+          bhk: string | null
+          budget_max: number
+          budget_min: number
+          client_name: string
+          created_at: string
+          hours_needed: string
+          id: string
+          live_in: boolean | null
+          location: string
+          num_persons: number | null
+          phone: string
+          services_needed: string[]
+          special_requirements: string | null
+          status: string
+          timing: string | null
+          updated_at: string
+        }
+        Insert: {
+          bhk?: string | null
+          budget_max?: number
+          budget_min?: number
+          client_name: string
+          created_at?: string
+          hours_needed?: string
+          id?: string
+          live_in?: boolean | null
+          location: string
+          num_persons?: number | null
+          phone: string
+          services_needed?: string[]
+          special_requirements?: string | null
+          status?: string
+          timing?: string | null
+          updated_at?: string
+        }
+        Update: {
+          bhk?: string | null
+          budget_max?: number
+          budget_min?: number
+          client_name?: string
+          created_at?: string
+          hours_needed?: string
+          id?: string
+          live_in?: boolean | null
+          location?: string
+          num_persons?: number | null
+          phone?: string
+          services_needed?: string[]
+          special_requirements?: string | null
+          status?: string
+          timing?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      company_settings: {
+        Row: {
+          company_name: string
+          created_at: string
+          id: string
+          knowledge_base_text: string | null
+          logo_url: string | null
+          max_employees: number | null
+          primary_color: string | null
+          updated_at: string
+        }
+        Insert: {
+          company_name?: string
+          created_at?: string
+          id?: string
+          knowledge_base_text?: string | null
+          logo_url?: string | null
+          max_employees?: number | null
+          primary_color?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_name?: string
+          created_at?: string
+          id?: string
+          knowledge_base_text?: string | null
+          logo_url?: string | null
+          max_employees?: number | null
+          primary_color?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      knowledge_base: {
+        Row: {
+          category: string
+          content: string
+          created_at: string
+          id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          content: string
+          created_at?: string
+          id?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          content?: string
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      maids: {
+        Row: {
+          acquisition_cost: number | null
+          age: number | null
+          alt_phone: string | null
+          caller_notes: string | null
+          cook_details: Json | null
+          created_at: string
+          current_address: string
+          documents: Json
+          experience_years: number | null
+          gender: string
+          id: string
+          languages: string[]
+          lead_source: string
+          name: string
+          native_place: string | null
+          phone: string
+          photo_url: string | null
+          referred_by_name: string | null
+          referred_by_phone: string | null
+          religion: string | null
+          salary_expectation: number | null
+          services: string[]
+          skills: Json
+          status: string
+          times_hired: number
+          times_shared: number
+          times_shortlisted: number
+          updated_at: string
+          work_area: string
+          work_hours: string
+          work_type: string
+        }
+        Insert: {
+          acquisition_cost?: number | null
+          age?: number | null
+          alt_phone?: string | null
+          caller_notes?: string | null
+          cook_details?: Json | null
+          created_at?: string
+          current_address: string
+          documents?: Json
+          experience_years?: number | null
+          gender?: string
+          id?: string
+          languages?: string[]
+          lead_source?: string
+          name: string
+          native_place?: string | null
+          phone: string
+          photo_url?: string | null
+          referred_by_name?: string | null
+          referred_by_phone?: string | null
+          religion?: string | null
+          salary_expectation?: number | null
+          services?: string[]
+          skills?: Json
+          status?: string
+          times_hired?: number
+          times_shared?: number
+          times_shortlisted?: number
+          updated_at?: string
+          work_area: string
+          work_hours?: string
+          work_type?: string
+        }
+        Update: {
+          acquisition_cost?: number | null
+          age?: number | null
+          alt_phone?: string | null
+          caller_notes?: string | null
+          cook_details?: Json | null
+          created_at?: string
+          current_address?: string
+          documents?: Json
+          experience_years?: number | null
+          gender?: string
+          id?: string
+          languages?: string[]
+          lead_source?: string
+          name?: string
+          native_place?: string | null
+          phone?: string
+          photo_url?: string | null
+          referred_by_name?: string | null
+          referred_by_phone?: string | null
+          religion?: string | null
+          salary_expectation?: number | null
+          services?: string[]
+          skills?: Json
+          status?: string
+          times_hired?: number
+          times_shared?: number
+          times_shortlisted?: number
+          updated_at?: string
+          work_area?: string
+          work_hours?: string
+          work_type?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
