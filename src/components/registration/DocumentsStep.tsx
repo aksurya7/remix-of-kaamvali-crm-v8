@@ -3,30 +3,56 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { LANGUAGES } from "@/data/serviceSkills";
-import { Upload } from "lucide-react";
-import { useRef } from "react";
+import { LANGUAGES, LANGUAGE_PROFICIENCY } from "@/data/serviceSkills";
+import { Upload, Plus, X } from "lucide-react";
+import { useRef, useState } from "react";
+import ComboboxInput from "@/components/ui/combobox-input";
 
 interface DocumentsStepProps {
   data: Record<string, any>;
   onChange: (key: string, value: any) => void;
+  existingReferrers?: { name: string; phone: string }[];
 }
 
-const DOC_TYPES = [
-  { key: "aadhaar_front", label: "Aadhaar Front" },
-  { key: "aadhaar_back", label: "Aadhaar Back" },
-  { key: "other_doc", label: "Other Document" },
-];
+export default function DocumentsStep({ data, onChange, existingReferrers = [] }: DocumentsStepProps) {
+  const [customLang, setCustomLang] = useState("");
+  const selectedLangs: { lang: string; level: string }[] = data.languages_detailed || [];
 
-export default function DocumentsStep({ data, onChange }: DocumentsStepProps) {
-  const selectedLangs: string[] = data.languages || [];
-
-  const toggleLang = (lang: string) => {
-    const updated = selectedLangs.includes(lang)
-      ? selectedLangs.filter((l) => l !== lang)
-      : [...selectedLangs, lang];
-    onChange("languages", updated);
+  const addLang = (lang: string) => {
+    if (selectedLangs.some((l) => l.lang === lang)) return;
+    onChange("languages_detailed", [...selectedLangs, { lang, level: "Basic" }]);
+    // Also keep flat array for compatibility
+    onChange("languages", [...(data.languages || []), lang]);
   };
+
+  const removeLang = (lang: string) => {
+    onChange("languages_detailed", selectedLangs.filter((l) => l.lang !== lang));
+    onChange("languages", (data.languages || []).filter((l: string) => l !== lang));
+  };
+
+  const setLangLevel = (lang: string, level: string) => {
+    onChange("languages_detailed", selectedLangs.map((l) => l.lang === lang ? { ...l, level } : l));
+  };
+
+  // Extra document uploads
+  const extraDocs: { file: File; preview: string; name: string }[] = data.extra_documents || [];
+
+  const addExtraDoc = (file: File) => {
+    const preview = URL.createObjectURL(file);
+    onChange("extra_documents", [...extraDocs, { file, preview, name: file.name }]);
+  };
+
+  const removeExtraDoc = (idx: number) => {
+    onChange("extra_documents", extraDocs.filter((_, i) => i !== idx));
+  };
+
+  const extraDocRef = useRef<HTMLInputElement>(null);
+
+  // Referral matching
+  const [refSearch, setRefSearch] = useState("");
+  const filteredRefs = existingReferrers.filter(
+    (r) => r.name.toLowerCase().includes(refSearch.toLowerCase()) || r.phone.includes(refSearch)
+  );
 
   return (
     <div className="space-y-5">
@@ -34,9 +60,41 @@ export default function DocumentsStep({ data, onChange }: DocumentsStepProps) {
       <div className="space-y-3">
         <Label>Upload Documents</Label>
         <div className="grid gap-3 sm:grid-cols-3">
-          {DOC_TYPES.map((doc) => (
-            <DocUpload key={doc.key} docKey={doc.key} label={doc.label} data={data} onChange={onChange} />
+          <DocUpload docKey="maid_photo" label="Maid Photo" data={data} onChange={onChange} />
+          <DocUpload docKey="aadhaar_front" label="Aadhaar Front" data={data} onChange={onChange} />
+          <DocUpload docKey="aadhaar_back" label="Aadhaar Back" data={data} onChange={onChange} />
+        </div>
+
+        {/* Extra documents */}
+        <Label className="text-xs text-muted-foreground">Additional Documents (optional)</Label>
+        <div className="flex flex-wrap gap-2">
+          {extraDocs.map((doc, i) => (
+            <div key={i} className="relative h-20 w-20 rounded-lg border border-border overflow-hidden">
+              <img src={doc.preview} alt={doc.name} className="h-full w-full object-cover" />
+              <button
+                type="button"
+                onClick={() => removeExtraDoc(i)}
+                className="absolute -right-1 -top-1 rounded-full bg-destructive p-0.5 text-destructive-foreground"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
           ))}
+          <button
+            type="button"
+            onClick={() => extraDocRef.current?.click()}
+            className="flex h-20 w-20 flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/50 hover:border-primary"
+          >
+            <Plus className="h-4 w-4 text-muted-foreground" />
+            <span className="text-[9px] text-muted-foreground">Add More</span>
+          </button>
+          <input
+            ref={extraDocRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) addExtraDoc(f); }}
+          />
         </div>
       </div>
 
@@ -51,14 +109,46 @@ export default function DocumentsStep({ data, onChange }: DocumentsStepProps) {
         </div>
       </div>
 
-      <div className="space-y-1.5">
+      {/* Languages with proficiency */}
+      <div className="space-y-2">
         <Label>Languages Spoken</Label>
+        {selectedLangs.length > 0 && (
+          <div className="space-y-1.5">
+            {selectedLangs.map(({ lang, level }) => (
+              <div key={lang} className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-1.5">
+                <span className="flex-1 text-sm">{lang}</span>
+                <Select value={level} onValueChange={(v) => setLangLevel(lang, v)}>
+                  <SelectTrigger className="h-7 w-32 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {LANGUAGE_PROFICIENCY.map((p) => (
+                      <SelectItem key={p} value={p}>{p}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <button type="button" onClick={() => removeLang(lang)}>
+                  <X className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
-          {LANGUAGES.map((lang) => (
-            <Badge key={lang} variant={selectedLangs.includes(lang) ? "default" : "outline"} className="cursor-pointer px-3 py-1.5 text-xs" onClick={() => toggleLang(lang)}>
+          {LANGUAGES.filter((l) => !selectedLangs.some((sl) => sl.lang === l)).map((lang) => (
+            <Badge key={lang} variant="outline" className="cursor-pointer px-3 py-1.5 text-xs" onClick={() => addLang(lang)}>
               {lang}
             </Badge>
           ))}
+        </div>
+        <div className="flex gap-2">
+          <Input
+            placeholder="Add language..."
+            value={customLang}
+            onChange={(e) => setCustomLang(e.target.value)}
+            className="text-xs h-8"
+          />
+          {customLang.trim() && (
+            <button type="button" className="text-xs text-primary font-medium whitespace-nowrap" onClick={() => { addLang(customLang.trim()); setCustomLang(""); }}>+ Add</button>
+          )}
         </div>
       </div>
 
@@ -84,13 +174,42 @@ export default function DocumentsStep({ data, onChange }: DocumentsStepProps) {
             <Label htmlFor="acq_cost">Acquisition Cost (₹)</Label>
             <Input id="acq_cost" type="number" placeholder="Cost to acquire" value={data.acquisition_cost || ""} onChange={(e) => onChange("acquisition_cost", e.target.value)} />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ref_name">Referred By (Name)</Label>
-            <Input id="ref_name" placeholder="Referrer name" value={data.referred_by_name || ""} onChange={(e) => onChange("referred_by_name", e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ref_phone">Referred By (Phone)</Label>
-            <Input id="ref_phone" type="tel" placeholder="Referrer phone" value={data.referred_by_phone || ""} onChange={(e) => onChange("referred_by_phone", e.target.value)} />
+        </div>
+
+        {/* Referral select with search */}
+        <div className="space-y-1.5">
+          <Label>Referred By</Label>
+          {existingReferrers.length > 0 && (
+            <div className="relative">
+              <Input
+                placeholder="Search existing referrers..."
+                value={refSearch}
+                onChange={(e) => setRefSearch(e.target.value)}
+                className="text-xs"
+              />
+              {refSearch && filteredRefs.length > 0 && (
+                <div className="absolute z-50 mt-1 max-h-32 w-full overflow-y-auto rounded-md border border-border bg-popover shadow-lg">
+                  {filteredRefs.map((r, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className="w-full px-3 py-2 text-left text-xs hover:bg-accent"
+                      onClick={() => {
+                        onChange("referred_by_name", r.name);
+                        onChange("referred_by_phone", r.phone);
+                        setRefSearch("");
+                      }}
+                    >
+                      <span className="font-medium">{r.name}</span> — <span className="text-muted-foreground">{r.phone}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Input placeholder="Referrer name" value={data.referred_by_name || ""} onChange={(e) => onChange("referred_by_name", e.target.value)} />
+            <Input type="tel" placeholder="Referrer phone" value={data.referred_by_phone || ""} onChange={(e) => onChange("referred_by_phone", e.target.value)} />
           </div>
         </div>
       </div>

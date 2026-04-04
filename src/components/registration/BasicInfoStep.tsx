@@ -2,7 +2,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Camera } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { RELIGIONS } from "@/data/serviceSkills";
 
 interface BasicInfoStepProps {
   data: Record<string, any>;
@@ -11,6 +12,7 @@ interface BasicInfoStepProps {
 
 export default function BasicInfoStep({ data, onChange }: BasicInfoStepProps) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const [customReligion, setCustomReligion] = useState("");
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -20,9 +22,13 @@ export default function BasicInfoStep({ data, onChange }: BasicInfoStepProps) {
     }
   };
 
+  const allReligions = [...RELIGIONS];
+  if (data.religion && !allReligions.includes(data.religion)) {
+    allReligions.push(data.religion);
+  }
+
   return (
     <div className="space-y-4">
-      {/* Photo Upload */}
       <div className="flex justify-center">
         <button
           type="button"
@@ -70,8 +76,38 @@ export default function BasicInfoStep({ data, onChange }: BasicInfoStepProps) {
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="religion">Religion</Label>
-          <Input id="religion" placeholder="Religion" value={data.religion || ""} onChange={(e) => onChange("religion", e.target.value)} />
+          <Label>Religion</Label>
+          <Select value={data.religion || ""} onValueChange={(v) => {
+            if (v === "__custom__") return;
+            onChange("religion", v);
+          }}>
+            <SelectTrigger><SelectValue placeholder="Select religion" /></SelectTrigger>
+            <SelectContent>
+              {allReligions.map((r) => (
+                <SelectItem key={r} value={r}>{r}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="flex gap-2 mt-1">
+            <Input
+              placeholder="Or type religion..."
+              value={customReligion}
+              onChange={(e) => setCustomReligion(e.target.value)}
+              className="text-xs h-8"
+            />
+            {customReligion.trim() && (
+              <button
+                type="button"
+                className="text-xs text-primary font-medium whitespace-nowrap"
+                onClick={() => {
+                  onChange("religion", customReligion.trim());
+                  setCustomReligion("");
+                }}
+              >
+                + Add
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

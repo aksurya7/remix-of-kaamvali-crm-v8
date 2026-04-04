@@ -1,8 +1,7 @@
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { MUMBAI_AREAS } from "@/data/serviceSkills";
 import { Textarea } from "@/components/ui/textarea";
+import { MUMBAI_AREAS } from "@/data/serviceSkills";
+import ComboboxInput from "@/components/ui/combobox-input";
 
 interface LocationStepProps {
   data: Record<string, any>;
@@ -22,23 +21,13 @@ export default function LocationStep({ data, onChange }: LocationStepProps) {
   return (
     <div className="space-y-5">
       <div className="space-y-2">
-        <Label>Where she wants to work * (select areas)</Label>
-        <div className="flex flex-wrap gap-2">
-          {MUMBAI_AREAS.map((area) => (
-            <Badge
-              key={area}
-              variant={selectedAreas.includes(area) ? "default" : "outline"}
-              className="cursor-pointer px-3 py-1.5 text-xs transition-colors"
-              onClick={() => toggleArea(area)}
-            >
-              {area}
-            </Badge>
-          ))}
-        </div>
-        <Input
-          placeholder="Other area (type manually)"
-          value={data.work_area_other || ""}
-          onChange={(e) => onChange("work_area_other", e.target.value)}
+        <Label>Where she wants to work * (select or type to add)</Label>
+        <ComboboxInput
+          options={MUMBAI_AREAS}
+          selected={selectedAreas}
+          onToggle={toggleArea}
+          placeholder="Search area or type new..."
+          allowCustom
         />
       </div>
 
@@ -55,11 +44,12 @@ export default function LocationStep({ data, onChange }: LocationStepProps) {
 
       <div className="space-y-1.5">
         <Label htmlFor="native_place">Native Place</Label>
-        <Input
-          id="native_place"
-          placeholder="Her hometown / native place"
-          value={data.native_place || ""}
-          onChange={(e) => onChange("native_place", e.target.value)}
+        <ComboboxInput
+          options={["Mumbai", "Delhi", "Bihar", "UP", "Rajasthan", "West Bengal", "Jharkhand", "Odisha", "Maharashtra", "Gujarat", "Tamil Nadu", "Kerala", "Karnataka"]}
+          selected={data.native_place ? [data.native_place] : []}
+          onToggle={(place) => onChange("native_place", data.native_place === place ? "" : place)}
+          placeholder="Type or select native place..."
+          allowCustom
         />
       </div>
     </div>
