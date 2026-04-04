@@ -1,5 +1,5 @@
 import jsPDF from "jspdf";
-import "jspdf-autotable";
+import autoTable from "jspdf-autotable";
 import { MaidProfile, SERVICE_LABELS } from "@/types/maid";
 
 export interface ProfileTemplate {
@@ -83,7 +83,7 @@ export function generateMaidPDF(maid: MaidProfile, template: ProfileTemplate = D
   if (template.showReligion && maid.religion) basicInfo.push(["Religion", maid.religion]);
   if (template.showLanguages && maid.languages.length) basicInfo.push(["Languages", maid.languages.join(", ")]);
 
-  (doc as any).autoTable({
+  const _t1 = autoTable(doc, {
     startY: y,
     head: [["Field", "Details"]],
     body: basicInfo,
@@ -93,7 +93,7 @@ export function generateMaidPDF(maid: MaidProfile, template: ProfileTemplate = D
     columnStyles: { 0: { fontStyle: "bold", cellWidth: 40 } },
     margin: { left: 15, right: 15 },
   });
-  y = (doc as any).lastAutoTable.finalY + 10;
+  y = _t1.finalY + 10;
 
   // Work Details
   if (template.showWorkDetails) {
@@ -106,7 +106,7 @@ export function generateMaidPDF(maid: MaidProfile, template: ProfileTemplate = D
     ];
     if (maid.native_place) workInfo.push(["Native Place", maid.native_place]);
 
-    (doc as any).autoTable({
+    const _t2 = autoTable(doc, {
       startY: y,
       head: [["Work Details", ""]],
       body: workInfo,
@@ -116,7 +116,7 @@ export function generateMaidPDF(maid: MaidProfile, template: ProfileTemplate = D
       columnStyles: { 0: { fontStyle: "bold", cellWidth: 40 } },
       margin: { left: 15, right: 15 },
     });
-    y = (doc as any).lastAutoTable.finalY + 10;
+    y = _t2.finalY + 10;
   }
 
   // PAGE 2 — Skills & Salary
@@ -138,7 +138,7 @@ export function generateMaidPDF(maid: MaidProfile, template: ProfileTemplate = D
       expInfo.push(["Salary Expectation", `₹${maid.salary_expectation.toLocaleString()}/month`]);
     }
     if (expInfo.length) {
-      (doc as any).autoTable({
+      const _t3 = autoTable(doc, {
         startY: y,
         head: [["Compensation", ""]],
         body: expInfo,
@@ -148,7 +148,7 @@ export function generateMaidPDF(maid: MaidProfile, template: ProfileTemplate = D
         columnStyles: { 0: { fontStyle: "bold", cellWidth: 50 } },
         margin: { left: 15, right: 15 },
       });
-      y = (doc as any).lastAutoTable.finalY + 10;
+      y = _t3.finalY + 10;
     }
   }
 
@@ -157,7 +157,7 @@ export function generateMaidPDF(maid: MaidProfile, template: ProfileTemplate = D
     Object.entries(maid.skills).forEach(([service, skills]) => {
       if (skills && (skills as string[]).length) {
         const skillRows = (skills as string[]).map((s, i) => [`${i + 1}`, s]);
-        (doc as any).autoTable({
+        const _t4 = autoTable(doc, {
           startY: y,
           head: [[`${SERVICE_LABELS[service as keyof typeof SERVICE_LABELS] || service} Skills`, ""]],
           body: skillRows,
@@ -167,7 +167,7 @@ export function generateMaidPDF(maid: MaidProfile, template: ProfileTemplate = D
           columnStyles: { 0: { cellWidth: 15, halign: "center" } },
           margin: { left: 15, right: 15 },
         });
-        y = (doc as any).lastAutoTable.finalY + 8;
+        y = _t4.finalY + 8;
       }
     });
   }
@@ -180,7 +180,7 @@ export function generateMaidPDF(maid: MaidProfile, template: ProfileTemplate = D
       ["Cuisines", (cd.cuisines || []).join(", ")],
       ["Best Dishes", cd.best_dishes || ""],
     ];
-    (doc as any).autoTable({
+    const _t5 = autoTable(doc, {
       startY: y,
       head: [["Cooking Details", ""]],
       body: cookInfo,
@@ -190,12 +190,12 @@ export function generateMaidPDF(maid: MaidProfile, template: ProfileTemplate = D
       columnStyles: { 0: { fontStyle: "bold", cellWidth: 40 } },
       margin: { left: 15, right: 15 },
     });
-    y = (doc as any).lastAutoTable.finalY + 10;
+    y = _t5.finalY + 10;
   }
 
   // Performance
   if (template.showPerformance) {
-    (doc as any).autoTable({
+    const _t6 = autoTable(doc, {
       startY: y,
       head: [["Performance Metrics", ""]],
       body: [
