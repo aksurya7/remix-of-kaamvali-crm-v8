@@ -48,7 +48,7 @@ export default function MaidList() {
     <AppLayout>
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-xl font-bold text-foreground">Maid Directory</h2>
-        <Button variant="outline" size="sm" onClick={() => exportMaidsToExcel(filtered)}>
+        <Button variant="outline" size="sm" onClick={() => { exportMaidsToExcel(filtered); logActivity("data_exported", `Exported ${filtered.length} maids`); }}>
           <Download className="mr-1 h-3 w-3" /> Export Excel
         </Button>
       </div>
