@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
-import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2 } from "lucide-react";
+import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import ProfileCompletionBar from "@/components/ProfileCompletionBar";
+import { getMaidCompletion } from "@/lib/profileCompletion";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -78,11 +80,23 @@ export default function MaidProfile() {
   const documents = (maid.documents || []) as any[];
   const languages = (maid.languages || []) as string[];
   const cookDetails = maid.cook_details as any;
+  const completion = getMaidCompletion(maid);
+
+  const copyShareLink = () => {
+    navigator.clipboard.writeText(`${window.location.origin}/share/maid/${maid.id}`);
+    toast({ title: "Share Link Copied!" });
+  };
+
+  const shareWhatsApp = () => {
+    const url = encodeURIComponent(`${window.location.origin}/share/maid/${maid.id}`);
+    const text = encodeURIComponent(`Check out ${maid.name}'s profile on kaamvali.com`);
+    window.open(`https://wa.me/?text=${text}%20${url}`, "_blank");
+  };
 
   return (
     <AppLayout>
       <div className="mx-auto max-w-3xl">
-        <div className="mb-4 flex items-center gap-2">
+        <div className="mb-4 flex items-center gap-2 flex-wrap">
           <Link to="/maids"><Button variant="ghost" size="sm"><ArrowLeft className="mr-1 h-4 w-4" /> Back</Button></Link>
           <div className="flex-1" />
           <Select value={maid.status} onValueChange={(v) => updateStatus(v as MaidStatus)}>
@@ -95,6 +109,12 @@ export default function MaidProfile() {
               <SelectItem value="on_hold">⏸️ On Hold</SelectItem>
             </SelectContent>
           </Select>
+          <Button size="sm" variant="outline" onClick={copyShareLink}>
+            <Copy className="mr-1 h-3 w-3" /> Share
+          </Button>
+          <Button size="sm" variant="outline" onClick={shareWhatsApp}>
+            <Share2 className="mr-1 h-3 w-3" /> WhatsApp
+          </Button>
           <Button size="sm" variant="outline" onClick={() => generateMaidPDF(maid, getTemplate())}>
             <FileText className="mr-1 h-3 w-3" /> PDF
           </Button>
@@ -142,6 +162,9 @@ export default function MaidProfile() {
                   <InfoRow icon={<Star className="h-3.5 w-3.5" />} label="Experience" value={maid.experience_years ? `${maid.experience_years} years` : "—"} />
                 </div>
               </div>
+            </div>
+            <div className="mt-4">
+              <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} />
             </div>
           </div>
 

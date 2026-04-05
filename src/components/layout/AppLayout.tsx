@@ -21,7 +21,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <aside className="fixed left-0 top-0 z-40 hidden h-full w-56 border-r border-border bg-card md:block">
         <div className="flex h-14 items-center gap-2 border-b border-border px-4">
           <span className="text-xl">🧹</span>
-          <span className="font-bold text-foreground">KaamCRM</span>
+          <span className="font-bold text-foreground">kaamvali.com</span>
         </div>
         <nav className="flex flex-col gap-1 p-3">
           {navItems.map((item) => (
@@ -60,7 +60,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       {/* Main content */}
       <main className="min-h-screen">
         <header className="sticky top-0 z-30 flex h-14 items-center border-b border-border bg-card/80 px-4 backdrop-blur-sm md:px-6">
-          <h1 className="text-lg font-semibold text-foreground">KaamCRM</h1>
+          <h1 className="text-lg font-semibold text-foreground">kaamvali.com</h1>
         </header>
         <div className="p-4 md:p-6">{children}</div>
       </main>
