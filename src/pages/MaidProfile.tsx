@@ -11,6 +11,7 @@ import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfPro
 import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { logActivity } from "@/lib/activityLogger";
 import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getMaidCompletion } from "@/lib/profileCompletion";
 import {
@@ -50,6 +51,7 @@ export default function MaidProfile() {
     const { error } = await supabase.from("maids").update({ status }).eq("id", id!);
     if (!error) {
       setMaid((prev) => prev ? { ...prev, status } : prev);
+      logActivity("maid_edited", `Changed status to ${status}`, "maid", id);
       toast({ title: "Status Updated", description: `Maid status changed to ${status}` });
     }
   };

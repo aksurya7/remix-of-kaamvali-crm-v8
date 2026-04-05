@@ -6,12 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SERVICE_LABELS, ServiceType } from "@/types/maid";
 import { SERVICE_SKILLS } from "@/data/serviceSkills";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Building2, Palette, BookOpen, Plus, Trash2, Save, FileText, Download } from "lucide-react";
+import { Building2, Palette, BookOpen, Plus, Trash2, Save, FileText, Download, Share2, Shield } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import ProfileTemplateSettings from "@/components/admin/ProfileTemplateSettings";
 import { exportAllToExcel } from "@/lib/exportUtils";
@@ -21,11 +22,17 @@ export default function AdminSettings() {
   const [logoUrl, setLogoUrl] = useState("");
   const [primaryColor, setPrimaryColor] = useState("#f97316");
   const [maxEmployees, setMaxEmployees] = useState(10);
+  const [companyPhone, setCompanyPhone] = useState("");
   const [kbText, setKbText] = useState("");
   const [kbArticles, setKbArticles] = useState<any[]>([]);
   const [newTitle, setNewTitle] = useState("");
   const [newContent, setNewContent] = useState("");
   const [newCategory, setNewCategory] = useState("general");
+  const [sharingEnabled, setSharingEnabled] = useState(true);
+  const [exportEnabled, setExportEnabled] = useState(true);
+  const [publicFields, setPublicFields] = useState<Record<string, boolean>>({
+    name: true, location: true, skills: true, salary: true, photo: true, experience: true,
+  });
   const { toast } = useToast();
   const { setPrimaryColor: setThemeColor } = useTheme();
 
@@ -41,7 +48,11 @@ export default function AdminSettings() {
       setLogoUrl(data.logo_url || "");
       setPrimaryColor(data.primary_color || "#f97316");
       setMaxEmployees(data.max_employees || 10);
+      setCompanyPhone((data as any).company_phone || "");
       setKbText(data.knowledge_base_text || "");
+      setSharingEnabled((data as any).sharing_enabled ?? true);
+      setExportEnabled((data as any).export_enabled ?? true);
+      if ((data as any).public_fields) setPublicFields((data as any).public_fields);
     }
   };
 
@@ -51,12 +62,16 @@ export default function AdminSettings() {
   };
 
   const saveSettings = async () => {
-    const settingsPayload = {
+    const settingsPayload: any = {
       company_name: companyName,
       logo_url: logoUrl || null,
       primary_color: primaryColor,
       max_employees: maxEmployees,
       knowledge_base_text: kbText || null,
+      company_phone: companyPhone,
+      sharing_enabled: sharingEnabled,
+      export_enabled: exportEnabled,
+      public_fields: publicFields,
     };
     const { data: existing } = await supabase.from("company_settings").select("id").limit(1).maybeSingle();
     if (existing) {
@@ -98,24 +113,31 @@ export default function AdminSettings() {
     }
   };
 
+  const togglePublicField = (field: string) => {
+    setPublicFields((prev) => ({ ...prev, [field]: !prev[field] }));
+  };
+
   return (
     <AppLayout>
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-xl font-bold text-foreground">Admin Settings</h2>
-        <Button variant="outline" size="sm" onClick={async () => {
-          const [{ data: md }, { data: cd }] = await Promise.all([
-            supabase.from("maids").select("*"),
-            supabase.from("clients").select("*"),
-          ]);
-          exportAllToExcel(md as any[] || [], cd as any[] || []);
-        }}>
-          <Download className="mr-1 h-3 w-3" /> Export All Data
-        </Button>
+        {exportEnabled && (
+          <Button variant="outline" size="sm" onClick={async () => {
+            const [{ data: md }, { data: cd }] = await Promise.all([
+              supabase.from("maids").select("*"),
+              supabase.from("clients").select("*"),
+            ]);
+            exportAllToExcel(md as any[] || [], cd as any[] || []);
+          }}>
+            <Download className="mr-1 h-3 w-3" /> Export All Data
+          </Button>
+        )}
       </div>
 
       <Tabs defaultValue="branding">
         <TabsList className="mb-4 flex-wrap">
           <TabsTrigger value="branding"><Building2 className="mr-1 h-3 w-3" /> Branding</TabsTrigger>
+          <TabsTrigger value="sharing"><Share2 className="mr-1 h-3 w-3" /> Sharing</TabsTrigger>
           <TabsTrigger value="skills"><Palette className="mr-1 h-3 w-3" /> Skill Fields</TabsTrigger>
           <TabsTrigger value="template"><FileText className="mr-1 h-3 w-3" /> PDF Template</TabsTrigger>
           <TabsTrigger value="knowledge"><BookOpen className="mr-1 h-3 w-3" /> Knowledge Base</TabsTrigger>
@@ -131,6 +153,10 @@ export default function AdminSettings() {
                   <Input value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
+                  <Label>Company Phone (shown on public profiles)</Label>
+                  <Input value={companyPhone} onChange={(e) => setCompanyPhone(e.target.value)} placeholder="e.g. 9876543210" />
+                </div>
+                <div className="space-y-1.5">
                   <Label>Primary Color</Label>
                   <div className="flex gap-2">
                     <input type="color" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="h-10 w-14 cursor-pointer rounded border border-input" />
@@ -142,11 +168,34 @@ export default function AdminSettings() {
                   <Input type="file" accept="image/*" onChange={handleLogoUpload} />
                   {logoUrl && <img src={logoUrl} alt="Logo" className="mt-2 h-12 rounded" />}
                 </div>
-                <div className="space-y-1.5">
-                  <Label>Max Employees (for access control)</Label>
-                  <Input type="number" value={maxEmployees} onChange={(e) => setMaxEmployees(parseInt(e.target.value) || 1)} />
-                </div>
               </div>
+              <div className="flex items-center gap-3">
+                <Switch checked={exportEnabled} onCheckedChange={setExportEnabled} />
+                <Label>Enable Excel Data Export</Label>
+              </div>
+              <Button onClick={saveSettings}><Save className="mr-2 h-4 w-4" /> Save Settings</Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="sharing">
+          <Card>
+            <CardHeader><CardTitle className="text-sm flex items-center gap-2"><Shield className="h-4 w-4" /> Public Profile Sharing</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-3">
+                <Switch checked={sharingEnabled} onCheckedChange={setSharingEnabled} />
+                <Label>Enable Public Profile Links</Label>
+              </div>
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Fields visible on public profiles:</Label>
+                {["name", "location", "skills", "salary", "photo", "experience"].map((field) => (
+                  <div key={field} className="flex items-center gap-3">
+                    <Switch checked={publicFields[field] ?? true} onCheckedChange={() => togglePublicField(field)} />
+                    <Label className="capitalize">{field}</Label>
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">⚠️ Maid phone numbers are NEVER shown on public profiles. Only the company phone is displayed.</p>
               <Button onClick={saveSettings}><Save className="mr-2 h-4 w-4" /> Save Settings</Button>
             </CardContent>
           </Card>
@@ -165,9 +214,6 @@ export default function AdminSettings() {
                       <Badge key={skill} variant="outline" className="text-xs">{skill}</Badge>
                     ))}
                   </div>
-                  <p className="mt-3 text-xs text-muted-foreground italic">
-                    Custom field management will be available with full admin roles.
-                  </p>
                 </CardContent>
               </Card>
             ))}
@@ -220,7 +266,7 @@ export default function AdminSettings() {
                 </Card>
               ))}
               {kbArticles.length === 0 && (
-                <p className="text-center text-sm text-muted-foreground py-8">No articles yet. Add articles above to train the AI chatbot.</p>
+                <p className="text-center text-sm text-muted-foreground py-8">No articles yet.</p>
               )}
             </div>
           </div>

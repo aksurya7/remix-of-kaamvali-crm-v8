@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload } from "lucide-react";
+import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload, Activity } from "lucide-react";
 
 const navItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -9,6 +9,7 @@ const navItems = [
   { path: "/clients", label: "Clients", icon: Users },
   { path: "/chat", label: "AI Chat", icon: MessageSquare },
   { path: "/upload", label: "Upload", icon: Upload },
+  { path: "/admin/logs", label: "Logs", icon: Activity },
   { path: "/admin/settings", label: "Settings", icon: Settings },
 ];
 

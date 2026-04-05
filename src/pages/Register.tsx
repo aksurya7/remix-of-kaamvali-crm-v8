@@ -13,6 +13,7 @@ import { ServiceType } from "@/types/maid";
 import { ArrowLeft, ArrowRight, Save, Loader2 } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 import { supabase } from "@/integrations/supabase/client";
+import { logActivity } from "@/lib/activityLogger";
 
 const STEPS = ["Basic Info", "Location", "Services", "Skills", "Documents"];
 
@@ -144,6 +145,7 @@ export default function Register() {
       if (error) {
         toast({ title: "Error", description: error.message, variant: "destructive" });
       } else {
+        logActivity("maid_added", `Registered maid "${formData.name}"`, "maid");
         toast({ title: "Maid Registered! ✅", description: `${formData.name} has been saved to the database.` });
         setStep(0);
         setFormData({});

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Search, Phone, Download, FileText, Loader2 } from "lucide-react";
 import { exportMaidsToExcel } from "@/lib/exportUtils";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
+import { logActivity } from "@/lib/activityLogger";
 import { supabase } from "@/integrations/supabase/client";
 import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getMaidCompletion } from "@/lib/profileCompletion";
@@ -47,7 +48,7 @@ export default function MaidList() {
     <AppLayout>
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-xl font-bold text-foreground">Maid Directory</h2>
-        <Button variant="outline" size="sm" onClick={() => exportMaidsToExcel(filtered)}>
+        <Button variant="outline" size="sm" onClick={() => { exportMaidsToExcel(filtered); logActivity("data_exported", `Exported ${filtered.length} maids`); }}>
           <Download className="mr-1 h-3 w-3" /> Export Excel
         </Button>
       </div>
@@ -99,8 +100,11 @@ export default function MaidList() {
                           {maid.status}
                         </Badge>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        {maid.work_area} · {maid.work_type.replace("_", " ")} · {maid.work_hours}hrs
+                      <p className="text-xs text-muted-foreground flex flex-wrap gap-1">
+                        {maid.work_area.split(",").map((a: string) => (
+                          <Badge key={a.trim()} variant="outline" className="text-[9px]">{a.trim()}</Badge>
+                        ))}
+                        <span>· {maid.work_type.replace("_", " ")} · {maid.work_hours}hrs</span>
                       </p>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {maid.services.map((s) => (

@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_logs: {
+        Row: {
+          action_type: string
+          created_at: string
+          description: string | null
+          id: string
+          metadata: Json | null
+          related_entity_id: string | null
+          related_entity_type: string | null
+          user_name: string
+        }
+        Insert: {
+          action_type: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          metadata?: Json | null
+          related_entity_id?: string | null
+          related_entity_type?: string | null
+          user_name?: string
+        }
+        Update: {
+          action_type?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          metadata?: Json | null
+          related_entity_id?: string | null
+          related_entity_type?: string | null
+          user_name?: string
+        }
+        Relationships: []
+      }
       clients: {
         Row: {
           bhk: string | null
@@ -74,32 +107,44 @@ export type Database = {
       company_settings: {
         Row: {
           company_name: string
+          company_phone: string | null
           created_at: string
+          export_enabled: boolean | null
           id: string
           knowledge_base_text: string | null
           logo_url: string | null
           max_employees: number | null
           primary_color: string | null
+          public_fields: Json | null
+          sharing_enabled: boolean | null
           updated_at: string
         }
         Insert: {
           company_name?: string
+          company_phone?: string | null
           created_at?: string
+          export_enabled?: boolean | null
           id?: string
           knowledge_base_text?: string | null
           logo_url?: string | null
           max_employees?: number | null
           primary_color?: string | null
+          public_fields?: Json | null
+          sharing_enabled?: boolean | null
           updated_at?: string
         }
         Update: {
           company_name?: string
+          company_phone?: string | null
           created_at?: string
+          export_enabled?: boolean | null
           id?: string
           knowledge_base_text?: string | null
           logo_url?: string | null
           max_employees?: number | null
           primary_color?: string | null
+          public_fields?: Json | null
+          sharing_enabled?: boolean | null
           updated_at?: string
         }
         Relationships: []

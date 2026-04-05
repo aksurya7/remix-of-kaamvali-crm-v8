@@ -16,6 +16,9 @@ import { MUMBAI_AREAS } from "@/data/serviceSkills";
 import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { logActivity } from "@/lib/activityLogger";
+import ProfileCompletionBar from "@/components/ProfileCompletionBar";
+import { getClientCompletion } from "@/lib/profileCompletion";
 
 interface MatchWeights {
   service: number;
@@ -134,6 +137,7 @@ export default function Clients() {
       special_requirements: newReq.special,
     });
     if (!error) {
+      logActivity("client_added", `Added client "${newReq.client_name}"`, "client");
       toast({ title: "Client Saved ✅" });
       setNewReq({});
       setSelectedServices([]);
@@ -174,11 +178,13 @@ export default function Clients() {
             <Card><CardContent className="p-8 text-center"><p className="text-muted-foreground">No client requirements yet.</p></CardContent></Card>
           ) : (
             <div className="space-y-3">
-              {clients.map((client) => (
+               {clients.map((client) => {
+                const completion = getClientCompletion(client);
+                return (
                 <Card key={client.id}>
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between">
-                      <div>
+                      <div className="flex-1 min-w-0">
                         <p className="font-medium text-foreground">{client.client_name}</p>
                         <div className="mt-1 flex flex-wrap gap-2 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {client.location}</span>
@@ -191,9 +197,12 @@ export default function Clients() {
                           ))}
                         </div>
                         {client.bhk && <p className="mt-1 text-xs text-muted-foreground">{client.bhk} · {client.num_persons} person(s)</p>}
-                        <Badge variant="outline" className="mt-1 text-[10px]">{client.status}</Badge>
+                        <div className="mt-1.5 flex items-center gap-2">
+                          <Badge variant="outline" className="text-[10px]">{client.status}</Badge>
+                          <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
+                        </div>
                       </div>
-                      <div className="flex flex-col gap-1">
+                      <div className="flex flex-col gap-1 shrink-0 ml-2">
                         <Button size="sm" variant="outline" onClick={() => { setSelectedClient(client as any); setTab("match"); }}>
                           <Target className="mr-1 h-3 w-3" /> Match
                         </Button>
@@ -204,7 +213,8 @@ export default function Clients() {
                     </div>
                   </CardContent>
                 </Card>
-              ))}
+                );
+              })}
             </div>
           )}
         </TabsContent>

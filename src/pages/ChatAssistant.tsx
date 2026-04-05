@@ -5,12 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Send, Bot, User, Loader2, Check, X, ExternalLink } from "lucide-react";
+import { Send, Bot, User, Loader2, Check, X, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
 import { parseMessage } from "@/lib/chatParser";
 import { supabase } from "@/integrations/supabase/client";
 import { SERVICE_LABELS, ServiceType } from "@/types/maid";
 import ReactMarkdown from "react-markdown";
 import { useToast } from "@/hooks/use-toast";
+import { logActivity } from "@/lib/activityLogger";
 
 type ChatAction = "find_maid" | "find_client" | "add_maid" | "add_client" | "edit_maid" | "edit_client";
 
@@ -46,6 +47,8 @@ interface MatchResult {
   salary_expectation: number | null;
   experience_years: number | null;
   work_hours: string;
+  skills: Record<string, string[]>;
+  languages: string[];
   matchScore: number;
   matchBreakdown?: string;
 }
@@ -65,7 +68,6 @@ Select an action from the dropdown, then describe what you need:
 
 I'll always **confirm before saving** anything.`;
 
-// Use sessionStorage to persist chat across navigation
 function loadPersistedMessages(): ChatMessage[] {
   try {
     const saved = sessionStorage.getItem("kaamvali_chat");
@@ -101,7 +103,8 @@ function computeMatchScore(
 
   if (location) {
     total += 25;
-    const match = maid.work_area?.toLowerCase().includes(location.toLowerCase());
+    const maidAreas = (maid.work_area || "").toLowerCase();
+    const match = maidAreas.includes(location.toLowerCase());
     if (match) { score += 25; parts.push("Location: ✅"); }
     else parts.push("Location: ❌");
   }
@@ -123,6 +126,94 @@ function computeMatchScore(
   return { score: pct, breakdown: parts.join(" | ") };
 }
 
+function ExpandableMatchRow({ m, idx }: { m: MatchResult; idx: number }) {
+  const [expanded, setExpanded] = useState(false);
+  const allSkills = Object.entries(m.skills || {}).flatMap(([svc, skills]) =>
+    (skills || []).map((s) => `${SERVICE_LABELS[svc as ServiceType] || svc}: ${s}`)
+  );
+
+  return (
+    <>
+      <tr
+        className="border-b border-border last:border-0 hover:bg-muted/30 cursor-pointer"
+        onClick={() => setExpanded(!expanded)}
+      >
+        <td className="px-3 py-2 text-muted-foreground">{idx + 1}</td>
+        <td className="px-3 py-2 font-medium whitespace-nowrap">{m.name}</td>
+        <td className="px-3 py-2 text-muted-foreground">
+          <div className="flex flex-wrap gap-0.5">
+            {(m.work_area || "").split(",").slice(0, 2).map((a) => (
+              <Badge key={a.trim()} variant="outline" className="text-[9px]">{a.trim()}</Badge>
+            ))}
+          </div>
+        </td>
+        <td className="px-3 py-2 text-right whitespace-nowrap">₹{m.salary_expectation?.toLocaleString() || "N/A"}</td>
+        <td className="px-3 py-2">
+          <div className="flex flex-wrap gap-1 max-w-[120px]">
+            {m.services.slice(0, 2).map((s) => (
+              <Badge key={s} variant="secondary" className="text-[9px]">
+                {SERVICE_LABELS[s as ServiceType] || s}
+              </Badge>
+            ))}
+          </div>
+        </td>
+        <td className="px-3 py-2 text-center">
+          <Badge
+            variant={m.matchScore >= 75 ? "default" : m.matchScore >= 40 ? "secondary" : "outline"}
+            className={`text-xs ${m.matchScore >= 75 ? "bg-green-600" : m.matchScore >= 40 ? "bg-yellow-500 text-black" : ""}`}
+          >
+            {m.matchScore}%
+          </Badge>
+        </td>
+        <td className="px-3 py-2 text-[10px] text-muted-foreground max-w-[130px] truncate">{m.matchBreakdown || "—"}</td>
+        <td className="px-3 py-2 text-center">
+          <div className="flex items-center gap-1">
+            <a href={`/maid/${m.id}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+              <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Button>
+            </a>
+            {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+          </div>
+        </td>
+      </tr>
+      {expanded && (
+        <tr className="bg-muted/20">
+          <td colSpan={8} className="px-4 py-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              <div><span className="text-muted-foreground">Experience:</span> {m.experience_years || 0} years</div>
+              <div><span className="text-muted-foreground">Hours:</span> {m.work_hours === "24" ? "24 (Live-in)" : `${m.work_hours} hrs`}</div>
+              <div><span className="text-muted-foreground">Languages:</span> {m.languages?.join(", ") || "N/A"}</div>
+              <div className="col-span-2 sm:col-span-3">
+                <span className="text-muted-foreground">All Areas:</span>{" "}
+                <span className="flex flex-wrap gap-1 mt-1">
+                  {(m.work_area || "").split(",").map((a) => (
+                    <Badge key={a.trim()} variant="outline" className="text-[9px]">{a.trim()}</Badge>
+                  ))}
+                </span>
+              </div>
+              {allSkills.length > 0 && (
+                <div className="col-span-2 sm:col-span-3">
+                  <span className="text-muted-foreground">Skills:</span>{" "}
+                  <span className="flex flex-wrap gap-1 mt-1">
+                    {allSkills.slice(0, 8).map((s) => (
+                      <Badge key={s} variant="secondary" className="text-[9px]">{s}</Badge>
+                    ))}
+                    {allSkills.length > 8 && <span className="text-muted-foreground">+{allSkills.length - 8} more</span>}
+                  </span>
+                </div>
+              )}
+              <div className="col-span-2 sm:col-span-3">
+                <span className="text-muted-foreground">Match Breakdown:</span> {m.matchBreakdown}
+              </div>
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
 export default function ChatAssistant() {
   const [messages, setMessages] = useState<ChatMessage[]>(loadPersistedMessages);
   const [input, setInput] = useState("");
@@ -131,7 +222,6 @@ export default function ChatAssistant() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
-  // Persist on change
   useEffect(() => {
     persistMessages(messages);
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -154,6 +244,7 @@ export default function ChatAssistant() {
           salary_expectation: data.salary_expectation, experience_years: data.experience_years,
         });
         error = res.error;
+        if (!error) logActivity("maid_added", `Added maid "${data.name}" via chat`, "maid");
       } else if (type === "add_client") {
         const res = await supabase.from("clients").insert({
           client_name: data.client_name || "Unknown Client", phone: data.phone || "0000000000",
@@ -162,12 +253,15 @@ export default function ChatAssistant() {
           hours_needed: data.hours_needed || "8", timing: data.timing, bhk: data.bhk,
         });
         error = res.error;
+        if (!error) logActivity("client_added", `Added client "${data.client_name}" via chat`, "client");
       } else if (type === "update_maid" && entityId) {
         const res = await supabase.from("maids").update(data).eq("id", entityId);
         error = res.error;
+        if (!error) logActivity("maid_edited", `Edited maid via chat`, "maid", entityId);
       } else if (type === "update_client" && entityId) {
         const res = await supabase.from("clients").update(data).eq("id", entityId);
         error = res.error;
+        if (!error) logActivity("client_edited", `Edited client via chat`, "client", entityId);
       }
 
       setMessages((prev) =>
@@ -204,7 +298,6 @@ export default function ChatAssistant() {
       const parsed = parseMessage(text);
       const action = selectedAction;
 
-      // ── ADD MAID ──
       if (action === "add_maid") {
         const maidData = parsed.data as any || {};
         const name = maidData?.name || extractSimpleName(text);
@@ -224,8 +317,6 @@ export default function ChatAssistant() {
             content: `Please provide at least **name** and **phone**:\n> "Sunita, 9876543210, cook, Andheri, salary 15k"`,
           }]);
         }
-
-      // ── ADD CLIENT ──
       } else if (action === "add_client") {
         const clientData = parsed.data as any || {};
         const name = clientData?.client_name || extractSimpleName(text);
@@ -246,20 +337,12 @@ export default function ChatAssistant() {
             content: `Please provide requirement details:\n> "Household + cooking, Dindoshi, 16-17K, 9 AM to 6 PM, 2BHK"`,
           }]);
         }
-
-      // ── EDIT MAID ──
       } else if (action === "edit_maid") {
         await handleEditMaid(text);
-
-      // ── EDIT CLIENT ──
       } else if (action === "edit_client") {
         await handleEditClient(text);
-
-      // ── FIND MATCHING MAID ──
       } else if (action === "find_maid") {
         await handleFindMaid(text, parsed);
-
-      // ── FIND MATCHING CLIENT ──
       } else if (action === "find_client") {
         await handleFindClient(text, parsed);
       }
@@ -272,7 +355,7 @@ export default function ChatAssistant() {
     const nameMatch = text.match(/(?:maid\s+)?([A-Za-z\s]{2,25})(?:\s+phone|\s+salary|\s+area|\s*,)/i) ||
                       text.match(/([A-Za-z\s]{2,25})/i);
     if (!nameMatch) {
-      setMessages((prev) => [...prev, { role: "assistant", content: `Specify the maid name and field:\n> "Sunita phone 9999999999"\n> "Sunita salary 18000"` }]);
+      setMessages((prev) => [...prev, { role: "assistant", content: `Specify the maid name and field:\n> "Sunita phone 9999999999"` }]);
       return;
     }
     const searchName = nameMatch[1].trim().toLowerCase();
@@ -296,7 +379,7 @@ export default function ChatAssistant() {
       const lines = Object.entries(updates).map(([k, v]) => `**${k.replace("_", " ")}:** ${v}`);
       setMessages((prev) => [...prev, {
         role: "assistant",
-        content: `## ✏️ Update "${maid.name}" — Confirm\n\nChanges:\n${lines.map(l => `- ${l}`).join("\n")}\n\n**Apply?**`,
+        content: `## ✏️ Update "${maid.name}" — Confirm\n\n${lines.map(l => `- ${l}`).join("\n")}\n\n**Apply?**`,
         pendingAction: { type: "update_maid", data: updates, displayLines: lines, entityId: maid.id },
       }]);
     } else {
@@ -311,7 +394,7 @@ export default function ChatAssistant() {
     const nameMatch = text.match(/(?:client\s+)?([A-Za-z\s]{2,25})(?:\s+phone|\s+budget|\s+location|\s*,)/i) ||
                       text.match(/([A-Za-z\s]{2,25})/i);
     if (!nameMatch) {
-      setMessages((prev) => [...prev, { role: "assistant", content: `Specify the client name and field:\n> "Sharma budget 20000"\n> "Sharma location Andheri"` }]);
+      setMessages((prev) => [...prev, { role: "assistant", content: `Specify the client name and field:\n> "Sharma budget 20000"` }]);
       return;
     }
     const searchName = nameMatch[1].trim().toLowerCase();
@@ -383,7 +466,8 @@ export default function ChatAssistant() {
       return {
         id: m.id, name: m.name, services: m.services || [], work_area: m.work_area,
         salary_expectation: m.salary_expectation, experience_years: m.experience_years,
-        work_hours: m.work_hours, matchScore: score, matchBreakdown: breakdown,
+        work_hours: m.work_hours, skills: m.skills as any || {}, languages: m.languages || [],
+        matchScore: score, matchBreakdown: breakdown,
       };
     });
 
@@ -406,6 +490,7 @@ export default function ChatAssistant() {
     content += `**Fulfillment:** ${avgScore >= 75 ? "🟢" : avgScore >= 40 ? "🟡" : "🔴"} **${avgScore}%**`;
     if (scored.length === 0) content += `\n\n⚠️ No matches found. Try expanding criteria.`;
 
+    logActivity("match_searched", `Searched matching maids: ${text.slice(0, 100)}`);
     setMessages((prev) => [...prev, { role: "assistant", content, matchResults: top.length > 0 ? top : null }]);
   };
 
@@ -442,6 +527,7 @@ export default function ChatAssistant() {
       });
     }
 
+    logActivity("match_searched", `Searched matching clients: ${text.slice(0, 100)}`);
     setMessages((prev) => [...prev, { role: "assistant", content }]);
   };
 
@@ -490,7 +576,7 @@ export default function ChatAssistant() {
                   )}
                 </div>
 
-                {/* Match results table */}
+                {/* Expandable match results table */}
                 {msg.matchResults && msg.matchResults.length > 0 && (
                   <div className="ml-11 mt-3 overflow-x-auto rounded-lg border border-border">
                     <table className="w-full text-sm">
@@ -500,45 +586,15 @@ export default function ChatAssistant() {
                           <th className="px-3 py-2 text-left font-medium text-muted-foreground">Name</th>
                           <th className="px-3 py-2 text-left font-medium text-muted-foreground">Location</th>
                           <th className="px-3 py-2 text-right font-medium text-muted-foreground">Salary</th>
-                          <th className="px-3 py-2 text-left font-medium text-muted-foreground">Key Skills</th>
+                          <th className="px-3 py-2 text-left font-medium text-muted-foreground">Skills</th>
                           <th className="px-3 py-2 text-center font-medium text-muted-foreground">Match %</th>
-                          <th className="px-3 py-2 text-left font-medium text-muted-foreground">Breakdown</th>
-                          <th className="px-3 py-2 text-center font-medium text-muted-foreground">Profile</th>
+                          <th className="px-3 py-2 text-left font-medium text-muted-foreground">Reason</th>
+                          <th className="px-3 py-2 text-center font-medium text-muted-foreground">Actions</th>
                         </tr>
                       </thead>
                       <tbody>
                         {msg.matchResults.map((m, idx) => (
-                          <tr key={m.id} className="border-b border-border last:border-0 hover:bg-muted/30">
-                            <td className="px-3 py-2 text-muted-foreground">{idx + 1}</td>
-                            <td className="px-3 py-2 font-medium">{m.name}</td>
-                            <td className="px-3 py-2 text-muted-foreground">{m.work_area}</td>
-                            <td className="px-3 py-2 text-right">₹{m.salary_expectation?.toLocaleString() || "N/A"}</td>
-                            <td className="px-3 py-2">
-                              <div className="flex flex-wrap gap-1">
-                                {m.services.slice(0, 2).map((s) => (
-                                  <Badge key={s} variant="secondary" className="text-[10px]">
-                                    {SERVICE_LABELS[s as ServiceType] || s}
-                                  </Badge>
-                                ))}
-                              </div>
-                            </td>
-                            <td className="px-3 py-2 text-center">
-                              <Badge
-                                variant={m.matchScore >= 75 ? "default" : m.matchScore >= 40 ? "secondary" : "outline"}
-                                className={`text-xs ${m.matchScore >= 75 ? "bg-green-600" : m.matchScore >= 40 ? "bg-yellow-500 text-black" : ""}`}
-                              >
-                                {m.matchScore}%
-                              </Badge>
-                            </td>
-                            <td className="px-3 py-2 text-[10px] text-muted-foreground max-w-[150px]">{m.matchBreakdown || "—"}</td>
-                            <td className="px-3 py-2 text-center">
-                              <a href={`/maid/${m.id}`} target="_blank" rel="noopener noreferrer">
-                                <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
-                                  <ExternalLink className="h-3.5 w-3.5" />
-                                </Button>
-                              </a>
-                            </td>
-                          </tr>
+                          <ExpandableMatchRow key={m.id} m={m} idx={idx} />
                         ))}
                       </tbody>
                     </table>
@@ -601,7 +657,6 @@ export default function ChatAssistant() {
   );
 }
 
-// Helper functions
 function extractSimpleName(text: string): string | undefined {
   const match = text.match(/(?:name\s*:?\s*)?([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)/);
   return match ? match[1] : undefined;
