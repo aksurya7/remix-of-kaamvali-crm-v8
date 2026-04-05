@@ -13,6 +13,7 @@ import Clients from "./pages/Clients";
 import ChatAssistant from "./pages/ChatAssistant";
 import BulkUpload from "./pages/BulkUpload";
 import AdminSettings from "./pages/AdminSettings";
+import ActivityLogs from "./pages/ActivityLogs";
 import PublicMaidProfile from "./pages/PublicMaidProfile";
 import PublicClientProfile from "./pages/PublicClientProfile";
 import NotFound from "./pages/NotFound";
