@@ -15,7 +15,6 @@ import { Building2, Palette, BookOpen, Plus, Trash2, Save, FileText, Download } 
 import { useTheme } from "@/components/ThemeProvider";
 import ProfileTemplateSettings from "@/components/admin/ProfileTemplateSettings";
 import { exportAllToExcel } from "@/lib/exportUtils";
-import { mockMaids, mockClients } from "@/data/mockData";
 
 export default function AdminSettings() {
   const [companyName, setCompanyName] = useState("KaamCRM");
