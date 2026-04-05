@@ -52,15 +52,18 @@ export default function AdminSettings() {
   };
 
   const saveSettings = async () => {
+    const settingsPayload = {
+      company_name: companyName,
+      logo_url: logoUrl || null,
+      primary_color: primaryColor,
+      max_employees: maxEmployees,
+      knowledge_base_text: kbText || null,
+    };
     const { data: existing } = await supabase.from("company_settings").select("id").limit(1).maybeSingle();
     if (existing) {
-      await supabase.from("company_settings").update({
-        company_name: companyName,
-        logo_url: logoUrl || null,
-        primary_color: primaryColor,
-        max_employees: maxEmployees,
-        knowledge_base_text: kbText || null,
-      }).eq("id", existing.id);
+      await supabase.from("company_settings").update(settingsPayload).eq("id", existing.id);
+    } else {
+      await supabase.from("company_settings").insert(settingsPayload);
     }
     setThemeColor(primaryColor);
     toast({ title: "Settings Saved", description: "Company settings updated" });
