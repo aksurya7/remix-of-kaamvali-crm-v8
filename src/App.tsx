@@ -13,6 +13,8 @@ import Clients from "./pages/Clients";
 import ChatAssistant from "./pages/ChatAssistant";
 import BulkUpload from "./pages/BulkUpload";
 import AdminSettings from "./pages/AdminSettings";
+import PublicMaidProfile from "./pages/PublicMaidProfile";
+import PublicClientProfile from "./pages/PublicClientProfile";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -33,6 +35,8 @@ const App = () => (
             <Route path="/chat" element={<ChatAssistant />} />
             <Route path="/upload" element={<BulkUpload />} />
             <Route path="/admin/settings" element={<AdminSettings />} />
+            <Route path="/share/maid/:id" element={<PublicMaidProfile />} />
+            <Route path="/share/client/:id" element={<PublicClientProfile />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
           <FloatingChatButton />
