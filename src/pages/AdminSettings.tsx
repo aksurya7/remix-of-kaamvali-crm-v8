@@ -17,7 +17,7 @@ import ProfileTemplateSettings from "@/components/admin/ProfileTemplateSettings"
 import { exportAllToExcel } from "@/lib/exportUtils";
 
 export default function AdminSettings() {
-  const [companyName, setCompanyName] = useState("KaamCRM");
+  const [companyName, setCompanyName] = useState("kaamvali.com");
   const [logoUrl, setLogoUrl] = useState("");
   const [primaryColor, setPrimaryColor] = useState("#f97316");
   const [maxEmployees, setMaxEmployees] = useState(10);
