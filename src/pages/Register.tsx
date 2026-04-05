@@ -13,6 +13,7 @@ import { ServiceType } from "@/types/maid";
 import { ArrowLeft, ArrowRight, Save, Loader2 } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 import { supabase } from "@/integrations/supabase/client";
+import { logActivity } from "@/lib/activityLogger";
 
 const STEPS = ["Basic Info", "Location", "Services", "Skills", "Documents"];
 
