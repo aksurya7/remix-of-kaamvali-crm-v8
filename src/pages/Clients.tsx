@@ -148,6 +148,14 @@ export default function Clients() {
     setWeights((prev) => ({ ...prev, [key]: value }));
   };
 
+  const deleteClient = async (id: string) => {
+    const { error } = await supabase.from("clients").delete().eq("id", id);
+    if (!error) {
+      toast({ title: "Client Deleted" });
+      fetchData();
+    }
+  };
+
   if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
 
   return (
