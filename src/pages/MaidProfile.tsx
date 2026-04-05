@@ -1,19 +1,34 @@
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
-import { SERVICE_LABELS, SERVICE_ICONS, ServiceType, MaidProfile as MaidProfileType } from "@/types/maid";
+import { SERVICE_LABELS, SERVICE_ICONS, ServiceType, MaidProfile as MaidProfileType, MaidStatus } from "@/types/maid";
 import { SERVICE_SKILLS } from "@/data/serviceSkills";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
-import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2 } from "lucide-react";
+import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export default function MaidProfile() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [maid, setMaid] = useState<MaidProfileType | null>(null);
   const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetch = async () => {
@@ -27,6 +42,22 @@ export default function MaidProfile() {
   const getTemplate = (): ProfileTemplate => {
     const saved = localStorage.getItem("profile_template");
     return saved ? JSON.parse(saved) : DEFAULT_TEMPLATE;
+  };
+
+  const updateStatus = async (status: MaidStatus) => {
+    const { error } = await supabase.from("maids").update({ status }).eq("id", id!);
+    if (!error) {
+      setMaid((prev) => prev ? { ...prev, status } : prev);
+      toast({ title: "Status Updated", description: `Maid status changed to ${status}` });
+    }
+  };
+
+  const deleteMaid = async () => {
+    const { error } = await supabase.from("maids").delete().eq("id", id!);
+    if (!error) {
+      toast({ title: "Maid Deleted" });
+      navigate("/maids");
+    }
   };
 
   if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
@@ -54,9 +85,34 @@ export default function MaidProfile() {
         <div className="mb-4 flex items-center gap-2">
           <Link to="/maids"><Button variant="ghost" size="sm"><ArrowLeft className="mr-1 h-4 w-4" /> Back</Button></Link>
           <div className="flex-1" />
+          <Select value={maid.status} onValueChange={(v) => updateStatus(v as MaidStatus)}>
+            <SelectTrigger className="w-[130px] h-8 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="active">✅ Active</SelectItem>
+              <SelectItem value="inactive">⛔ Inactive</SelectItem>
+              <SelectItem value="on_hold">⏸️ On Hold</SelectItem>
+            </SelectContent>
+          </Select>
           <Button size="sm" variant="outline" onClick={() => generateMaidPDF(maid, getTemplate())}>
-            <FileText className="mr-1 h-3 w-3" /> Download PDF
+            <FileText className="mr-1 h-3 w-3" /> PDF
           </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button size="sm" variant="destructive"><Trash2 className="h-3 w-3" /></Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete this maid?</AlertDialogTitle>
+                <AlertDialogDescription>This action cannot be undone. All data for {maid.name} will be permanently deleted.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={deleteMaid}>Delete</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
 
         <Card className="mb-4 overflow-hidden">
@@ -72,7 +128,7 @@ export default function MaidProfile() {
               <div className="flex-1">
                 <div className="flex items-center gap-2">
                   <h1 className="text-2xl font-bold text-foreground">{maid.name}</h1>
-                  <Badge variant={maid.status === "active" ? "default" : "secondary"}>{maid.status}</Badge>
+                  <Badge variant={maid.status === "active" ? "default" : maid.status === "on_hold" ? "secondary" : "destructive"}>{maid.status}</Badge>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {services.map((s) => (
@@ -108,9 +164,11 @@ export default function MaidProfile() {
                 <p className="text-xs font-semibold text-muted-foreground mb-1">Documents</p>
                 <div className="flex flex-wrap gap-1.5">
                   {documents.map((doc: any, i: number) => (
-                    <Badge key={i} variant="outline" className="text-[10px] gap-1">
-                      <CheckCircle2 className="h-3 w-3 text-green-500" /> {doc.name || doc.type}
-                    </Badge>
+                    <a key={i} href={doc.url} target="_blank" rel="noopener noreferrer">
+                      <Badge variant="outline" className="text-[10px] gap-1 cursor-pointer hover:bg-muted">
+                        <CheckCircle2 className="h-3 w-3 text-green-500" /> {doc.name || doc.type}
+                      </Badge>
+                    </a>
                   ))}
                 </div>
               </div>

@@ -15,7 +15,6 @@ import { Building2, Palette, BookOpen, Plus, Trash2, Save, FileText, Download } 
 import { useTheme } from "@/components/ThemeProvider";
 import ProfileTemplateSettings from "@/components/admin/ProfileTemplateSettings";
 import { exportAllToExcel } from "@/lib/exportUtils";
-import { mockMaids, mockClients } from "@/data/mockData";
 
 export default function AdminSettings() {
   const [companyName, setCompanyName] = useState("KaamCRM");
@@ -52,15 +51,18 @@ export default function AdminSettings() {
   };
 
   const saveSettings = async () => {
+    const settingsPayload = {
+      company_name: companyName,
+      logo_url: logoUrl || null,
+      primary_color: primaryColor,
+      max_employees: maxEmployees,
+      knowledge_base_text: kbText || null,
+    };
     const { data: existing } = await supabase.from("company_settings").select("id").limit(1).maybeSingle();
     if (existing) {
-      await supabase.from("company_settings").update({
-        company_name: companyName,
-        logo_url: logoUrl || null,
-        primary_color: primaryColor,
-        max_employees: maxEmployees,
-        knowledge_base_text: kbText || null,
-      }).eq("id", existing.id);
+      await supabase.from("company_settings").update(settingsPayload).eq("id", existing.id);
+    } else {
+      await supabase.from("company_settings").insert(settingsPayload);
     }
     setThemeColor(primaryColor);
     toast({ title: "Settings Saved", description: "Company settings updated" });
@@ -100,7 +102,13 @@ export default function AdminSettings() {
     <AppLayout>
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-xl font-bold text-foreground">Admin Settings</h2>
-        <Button variant="outline" size="sm" onClick={() => exportAllToExcel(mockMaids, mockClients)}>
+        <Button variant="outline" size="sm" onClick={async () => {
+          const [{ data: md }, { data: cd }] = await Promise.all([
+            supabase.from("maids").select("*"),
+            supabase.from("clients").select("*"),
+          ]);
+          exportAllToExcel(md as any[] || [], cd as any[] || []);
+        }}>
           <Download className="mr-1 h-3 w-3" /> Export All Data
         </Button>
       </div>

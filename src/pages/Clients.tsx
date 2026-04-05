@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
-import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2 } from "lucide-react";
+import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -148,6 +148,14 @@ export default function Clients() {
     setWeights((prev) => ({ ...prev, [key]: value }));
   };
 
+  const deleteClient = async (id: string) => {
+    const { error } = await supabase.from("clients").delete().eq("id", id);
+    if (!error) {
+      toast({ title: "Client Deleted" });
+      fetchData();
+    }
+  };
+
   if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
 
   return (
@@ -183,10 +191,16 @@ export default function Clients() {
                           ))}
                         </div>
                         {client.bhk && <p className="mt-1 text-xs text-muted-foreground">{client.bhk} · {client.num_persons} person(s)</p>}
+                        <Badge variant="outline" className="mt-1 text-[10px]">{client.status}</Badge>
                       </div>
-                      <Button size="sm" variant="outline" onClick={() => { setSelectedClient(client as any); setTab("match"); }}>
-                        <Target className="mr-1 h-3 w-3" /> Match
-                      </Button>
+                      <div className="flex flex-col gap-1">
+                        <Button size="sm" variant="outline" onClick={() => { setSelectedClient(client as any); setTab("match"); }}>
+                          <Target className="mr-1 h-3 w-3" /> Match
+                        </Button>
+                        <Button size="sm" variant="ghost" className="text-destructive text-xs" onClick={() => deleteClient(client.id)}>
+                          <Trash2 className="mr-1 h-3 w-3" /> Delete
+                        </Button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>

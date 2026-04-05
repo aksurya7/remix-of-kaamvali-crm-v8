@@ -126,6 +126,8 @@ export default function Register() {
         services: selectedServices,
         work_type: formData.work_type || "full_time",
         work_hours: formData.work_hours || "8",
+        start_time: formData.work_hours === "24" ? null : (formData.start_time || null),
+        end_time: formData.work_hours === "24" ? null : (formData.end_time || null),
         skills,
         cook_details,
         salary_expectation: formData.salary_expectation ? parseInt(formData.salary_expectation) : null,
@@ -159,7 +161,7 @@ export default function Register() {
       <ReadinessDialog
         open={showReadiness && !started}
         onConfirm={() => { setShowReadiness(false); setStarted(true); }}
-        onCancel={() => { setShowReadiness(false); setStarted(true); }}
+        onCancel={() => { setShowReadiness(false); }}
       />
       <div className="mx-auto max-w-2xl">
         <h2 className="mb-4 text-xl font-bold text-foreground">Register New Maid</h2>
