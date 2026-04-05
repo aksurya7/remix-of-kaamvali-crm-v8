@@ -102,7 +102,13 @@ export default function AdminSettings() {
     <AppLayout>
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-xl font-bold text-foreground">Admin Settings</h2>
-        <Button variant="outline" size="sm" onClick={() => exportAllToExcel(mockMaids, mockClients)}>
+        <Button variant="outline" size="sm" onClick={async () => {
+          const [{ data: md }, { data: cd }] = await Promise.all([
+            supabase.from("maids").select("*"),
+            supabase.from("clients").select("*"),
+          ]);
+          exportAllToExcel(md as any[] || [], cd as any[] || []);
+        }}>
           <Download className="mr-1 h-3 w-3" /> Export All Data
         </Button>
       </div>

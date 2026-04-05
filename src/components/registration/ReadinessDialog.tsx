@@ -51,7 +51,7 @@ export default function ReadinessDialog({ open, onConfirm, onCancel }: Readiness
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={onCancel}>Not Ready</AlertDialogCancel>
+          <AlertDialogCancel onClick={onCancel}>Not Ready, Go Back</AlertDialogCancel>
           <AlertDialogAction onClick={onConfirm}>Yes, Documents Ready</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
