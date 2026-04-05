@@ -80,11 +80,23 @@ export default function MaidProfile() {
   const documents = (maid.documents || []) as any[];
   const languages = (maid.languages || []) as string[];
   const cookDetails = maid.cook_details as any;
+  const completion = getMaidCompletion(maid);
+
+  const copyShareLink = () => {
+    navigator.clipboard.writeText(`${window.location.origin}/share/maid/${maid.id}`);
+    toast({ title: "Share Link Copied!" });
+  };
+
+  const shareWhatsApp = () => {
+    const url = encodeURIComponent(`${window.location.origin}/share/maid/${maid.id}`);
+    const text = encodeURIComponent(`Check out ${maid.name}'s profile on kaamvali.com`);
+    window.open(`https://wa.me/?text=${text}%20${url}`, "_blank");
+  };
 
   return (
     <AppLayout>
       <div className="mx-auto max-w-3xl">
-        <div className="mb-4 flex items-center gap-2">
+        <div className="mb-4 flex items-center gap-2 flex-wrap">
           <Link to="/maids"><Button variant="ghost" size="sm"><ArrowLeft className="mr-1 h-4 w-4" /> Back</Button></Link>
           <div className="flex-1" />
           <Select value={maid.status} onValueChange={(v) => updateStatus(v as MaidStatus)}>
