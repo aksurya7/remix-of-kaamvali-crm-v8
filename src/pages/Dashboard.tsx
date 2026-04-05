@@ -69,9 +69,13 @@ export default function Dashboard() {
   maids.forEach((m) => { hoursCounts[m.work_hours] = (hoursCounts[m.work_hours] || 0) + 1; });
   const hoursData = ["8", "10", "12", "24"].map((h) => ({ name: `${h} hrs`, value: hoursCounts[h] || 0 }));
 
+  // Parse locations as tags (comma-separated work_area)
   const locCounts: Record<string, number> = {};
-  maids.forEach((m) => { locCounts[m.work_area] = (locCounts[m.work_area] || 0) + 1; });
-  const locationData = Object.entries(locCounts).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([name, value]) => ({ name, value }));
+  maids.forEach((m) => {
+    const areas = (m.work_area || "").split(",").map((a: string) => a.trim()).filter(Boolean);
+    areas.forEach((a: string) => { locCounts[a] = (locCounts[a] || 0) + 1; });
+  });
+  const locationData = Object.entries(locCounts).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([name, value]) => ({ name, value }));
 
   const sourceCounts: Record<string, number> = {};
   maids.forEach((m) => { sourceCounts[m.lead_source] = (sourceCounts[m.lead_source] || 0) + 1; });
