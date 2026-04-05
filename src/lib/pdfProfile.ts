@@ -40,6 +40,37 @@ function getLastY(doc: jsPDF): number {
   return (doc as any).lastAutoTable?.finalY ?? 50;
 }
 
+function drawPhotoPlaceholder(doc: jsPDF, pageWidth: number, y: number) {
+  doc.setDrawColor(180);
+  doc.setFillColor(245, 245, 245);
+  doc.roundedRect(pageWidth / 2 - 25, y, 50, 50, 3, 3, "FD");
+  doc.setFontSize(8);
+  doc.setTextColor(150);
+  doc.text("Photo", pageWidth / 2, y + 28, { align: "center" });
+  doc.setTextColor(0);
+}
+
+function loadImageAsBase64(url: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext("2d");
+        ctx?.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL("image/jpeg", 0.8));
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
 export async function generateMaidPDF(maid: MaidProfile, template: ProfileTemplate = DEFAULT_TEMPLATE) {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
