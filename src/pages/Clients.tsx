@@ -183,10 +183,16 @@ export default function Clients() {
                           ))}
                         </div>
                         {client.bhk && <p className="mt-1 text-xs text-muted-foreground">{client.bhk} · {client.num_persons} person(s)</p>}
+                        <Badge variant="outline" className="mt-1 text-[10px]">{client.status}</Badge>
                       </div>
-                      <Button size="sm" variant="outline" onClick={() => { setSelectedClient(client as any); setTab("match"); }}>
-                        <Target className="mr-1 h-3 w-3" /> Match
-                      </Button>
+                      <div className="flex flex-col gap-1">
+                        <Button size="sm" variant="outline" onClick={() => { setSelectedClient(client as any); setTab("match"); }}>
+                          <Target className="mr-1 h-3 w-3" /> Match
+                        </Button>
+                        <Button size="sm" variant="ghost" className="text-destructive text-xs" onClick={() => deleteClient(client.id)}>
+                          <Trash2 className="mr-1 h-3 w-3" /> Delete
+                        </Button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
