@@ -109,6 +109,12 @@ export default function MaidProfile() {
               <SelectItem value="on_hold">⏸️ On Hold</SelectItem>
             </SelectContent>
           </Select>
+          <Button size="sm" variant="outline" onClick={copyShareLink}>
+            <Copy className="mr-1 h-3 w-3" /> Share
+          </Button>
+          <Button size="sm" variant="outline" onClick={shareWhatsApp}>
+            <Share2 className="mr-1 h-3 w-3" /> WhatsApp
+          </Button>
           <Button size="sm" variant="outline" onClick={() => generateMaidPDF(maid, getTemplate())}>
             <FileText className="mr-1 h-3 w-3" /> PDF
           </Button>
