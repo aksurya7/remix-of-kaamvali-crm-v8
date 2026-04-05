@@ -51,6 +51,7 @@ export default function MaidProfile() {
     const { error } = await supabase.from("maids").update({ status }).eq("id", id!);
     if (!error) {
       setMaid((prev) => prev ? { ...prev, status } : prev);
+      logActivity("maid_edited", `Changed status to ${status}`, "maid", id);
       toast({ title: "Status Updated", description: `Maid status changed to ${status}` });
     }
   };
