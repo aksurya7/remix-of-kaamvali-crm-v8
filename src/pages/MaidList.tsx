@@ -10,6 +10,8 @@ import { Search, Phone, Download, FileText, Loader2 } from "lucide-react";
 import { exportMaidsToExcel } from "@/lib/exportUtils";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
 import { supabase } from "@/integrations/supabase/client";
+import ProfileCompletionBar from "@/components/ProfileCompletionBar";
+import { getMaidCompletion } from "@/lib/profileCompletion";
 
 export default function MaidList() {
   const [search, setSearch] = useState("");
