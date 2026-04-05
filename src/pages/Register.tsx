@@ -145,6 +145,7 @@ export default function Register() {
       if (error) {
         toast({ title: "Error", description: error.message, variant: "destructive" });
       } else {
+        logActivity("maid_added", `Registered maid "${formData.name}"`, "maid");
         toast({ title: "Maid Registered! ✅", description: `${formData.name} has been saved to the database.` });
         setStep(0);
         setFormData({});
