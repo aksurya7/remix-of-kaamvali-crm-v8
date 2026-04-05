@@ -36,6 +36,7 @@ const App = () => (
             <Route path="/chat" element={<ChatAssistant />} />
             <Route path="/upload" element={<BulkUpload />} />
             <Route path="/admin/settings" element={<AdminSettings />} />
+            <Route path="/admin/logs" element={<ActivityLogs />} />
             <Route path="/share/maid/:id" element={<PublicMaidProfile />} />
             <Route path="/share/client/:id" element={<PublicClientProfile />} />
             <Route path="*" element={<NotFound />} />
