@@ -163,6 +163,9 @@ export default function MaidProfile() {
                 </div>
               </div>
             </div>
+            <div className="mt-4">
+              <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} />
+            </div>
           </div>
 
           <CardContent className="p-4">
