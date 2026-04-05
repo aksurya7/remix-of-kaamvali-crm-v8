@@ -159,7 +159,7 @@ export default function Register() {
       <ReadinessDialog
         open={showReadiness && !started}
         onConfirm={() => { setShowReadiness(false); setStarted(true); }}
-        onCancel={() => { setShowReadiness(false); setStarted(true); }}
+        onCancel={() => { setShowReadiness(false); }}
       />
       <div className="mx-auto max-w-2xl">
         <h2 className="mb-4 text-xl font-bold text-foreground">Register New Maid</h2>
