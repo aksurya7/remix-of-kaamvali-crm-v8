@@ -96,7 +96,7 @@ export default function Dashboard() {
     <AppLayout>
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-xl font-bold text-foreground">Dashboard</h2>
-        <Button variant="outline" size="sm" onClick={() => exportAllToExcel(maids as any, clients as any)}>
+        <Button variant="outline" size="sm" onClick={() => { exportAllToExcel(maids as any, clients as any); logActivity("data_exported", "Exported all data from Dashboard"); }}>
           <Download className="mr-1 h-3 w-3" /> Export All
         </Button>
       </div>

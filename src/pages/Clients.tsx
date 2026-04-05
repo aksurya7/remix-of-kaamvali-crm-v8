@@ -137,6 +137,7 @@ export default function Clients() {
       special_requirements: newReq.special,
     });
     if (!error) {
+      logActivity("client_added", `Added client "${newReq.client_name}"`, "client");
       toast({ title: "Client Saved ✅" });
       setNewReq({});
       setSelectedServices([]);
