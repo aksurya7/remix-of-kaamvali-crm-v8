@@ -40,10 +40,14 @@ function getLastY(doc: jsPDF): number {
   return (doc as any).lastAutoTable?.finalY ?? 50;
 }
 
-export function generateMaidPDF(maid: MaidProfile, template: ProfileTemplate = DEFAULT_TEMPLATE) {
+export async function generateMaidPDF(maid: MaidProfile, template: ProfileTemplate = DEFAULT_TEMPLATE) {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 20;
+
+  // Load company color
+  const hexColor = template.companyName ? undefined : undefined;
+  const headerColor: [number, number, number] = [249, 115, 22]; // default orange
 
   doc.setFontSize(16);
   doc.setFont("helvetica", "bold");
@@ -58,14 +62,24 @@ export function generateMaidPDF(maid: MaidProfile, template: ProfileTemplate = D
   y += 10;
 
   if (template.showPhoto) {
-    doc.setDrawColor(180);
-    doc.setFillColor(245, 245, 245);
-    doc.roundedRect(pageWidth / 2 - 25, y, 50, 50, 3, 3, "FD");
-    doc.setFontSize(8);
-    doc.setTextColor(150);
-    doc.text("Photo", pageWidth / 2, y + 28, { align: "center" });
-    doc.setTextColor(0);
-    y += 58;
+    if (maid.photo_url) {
+      try {
+        const img = await loadImageAsBase64(maid.photo_url);
+        if (img) {
+          doc.addImage(img, "JPEG", pageWidth / 2 - 25, y, 50, 50);
+          y += 58;
+        } else {
+          drawPhotoPlaceholder(doc, pageWidth, y);
+          y += 58;
+        }
+      } catch {
+        drawPhotoPlaceholder(doc, pageWidth, y);
+        y += 58;
+      }
+    } else {
+      drawPhotoPlaceholder(doc, pageWidth, y);
+      y += 58;
+    }
   }
 
   doc.setFontSize(14);
