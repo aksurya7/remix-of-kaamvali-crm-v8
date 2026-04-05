@@ -83,7 +83,9 @@ export default function MaidList() {
             </Card>
           )}
           <div className="space-y-3">
-            {filtered.map((maid) => (
+            {filtered.map((maid) => {
+              const completion = getMaidCompletion(maid);
+              return (
               <Link key={maid.id} to={`/maid/${maid.id}`} className="block">
                 <Card className="transition-shadow hover:shadow-md cursor-pointer">
                   <CardContent className="flex items-center gap-4 p-4">
@@ -105,6 +107,9 @@ export default function MaidList() {
                           <span key={s} className="text-[10px] text-muted-foreground">{SERVICE_ICONS[s]} {SERVICE_LABELS[s]}</span>
                         ))}
                       </div>
+                      <div className="mt-1.5">
+                        <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
+                      </div>
                     </div>
                     <div className="flex flex-col items-end gap-1">
                       <p className="text-sm font-bold text-foreground">₹{maid.salary_expectation?.toLocaleString() || "—"}</p>
@@ -121,7 +126,8 @@ export default function MaidList() {
                   </CardContent>
                 </Card>
               </Link>
-            ))}
+              );
+            })}
           </div>
         </>
       )}
