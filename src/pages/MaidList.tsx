@@ -100,8 +100,11 @@ export default function MaidList() {
                           {maid.status}
                         </Badge>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        {maid.work_area} · {maid.work_type.replace("_", " ")} · {maid.work_hours}hrs
+                      <p className="text-xs text-muted-foreground flex flex-wrap gap-1">
+                        {maid.work_area.split(",").map((a: string) => (
+                          <Badge key={a.trim()} variant="outline" className="text-[9px]">{a.trim()}</Badge>
+                        ))}
+                        <span>· {maid.work_type.replace("_", " ")} · {maid.work_hours}hrs</span>
                       </p>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {maid.services.map((s) => (
