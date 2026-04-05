@@ -8,6 +8,7 @@ import { Users, UserCheck, UserX, UserPlus, IndianRupee, TrendingUp, Download, L
 import { Button } from "@/components/ui/button";
 import { exportAllToExcel } from "@/lib/exportUtils";
 import { supabase } from "@/integrations/supabase/client";
+import { logActivity } from "@/lib/activityLogger";
 import {
   ChartContainer,
   ChartTooltip,
