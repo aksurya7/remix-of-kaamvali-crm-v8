@@ -32,7 +32,7 @@ export const DEFAULT_TEMPLATE: ProfileTemplate = {
   showReferral: false,
   showPerformance: false,
   termsText: `Terms & Conditions:\n\n1. This profile is shared for employment matching purposes only.\n2. All information is provided by the candidate and verified to the best of our ability.\n3. The agency is not responsible for any disputes between employer and employee after placement.\n4. A placement fee is applicable upon successful hiring.\n5. Replacement guarantee is valid for 30 days from the date of joining.\n6. Salary mentioned is the candidate's expectation and may be negotiated.\n7. Background verification is recommended before final hiring.\n8. The candidate's personal information must not be shared with third parties.`,
-  companyName: "KaamCRM",
+  companyName: "kaamvali.com",
   companyPhone: "",
 };
 
