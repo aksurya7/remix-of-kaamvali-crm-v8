@@ -516,6 +516,7 @@ export default function Clients() {
                     </div>
                   </CardContent>
                 </Card>
+                </div>
                 );
               })}
             </div>
