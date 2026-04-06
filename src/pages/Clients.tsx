@@ -789,6 +789,17 @@ export default function Clients() {
           },
         }))}
       />
+
+      {/* Delete confirmation */}
+      {deleteTarget && (
+        <DeleteConfirmDialog
+          open={!!deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={() => softDeleteClient(deleteTarget.id, deleteTarget.name)}
+          entityName={deleteTarget.name}
+          entityType="client"
+        />
+      )}
     </AppLayout>
   );
 }
