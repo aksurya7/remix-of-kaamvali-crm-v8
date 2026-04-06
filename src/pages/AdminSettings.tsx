@@ -497,6 +497,10 @@ export default function AdminSettings() {
             <WhatsAppTemplatesManager />
           </div>
         </TabsContent>
+
+        <TabsContent value="docs">
+          <DocumentationSection />
+        </TabsContent>
       </Tabs>
     </AppLayout>
   );

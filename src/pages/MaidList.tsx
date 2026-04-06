@@ -455,6 +455,17 @@ export default function MaidList() {
           },
         }))}
       />
+
+      {/* Delete confirmation */}
+      {deleteTarget && (
+        <DeleteConfirmDialog
+          open={!!deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={() => softDeleteMaid(deleteTarget.id, deleteTarget.name)}
+          entityName={deleteTarget.name}
+          entityType="maid"
+        />
+      )}
     </AppLayout>
   );
 }

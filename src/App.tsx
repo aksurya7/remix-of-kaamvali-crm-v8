@@ -40,6 +40,7 @@ const App = () => (
             <Route path="/admin/settings" element={<AdminSettings />} />
             <Route path="/admin/logs" element={<ActivityLogs />} />
             <Route path="/admin/messages" element={<MessageLogs />} />
+            <Route path="/admin/trash" element={<TrashBin />} />
             <Route path="/share/maid/:id" element={<PublicMaidProfile />} />
             <Route path="/share/client/:id" element={<PublicClientProfile />} />
             <Route path="*" element={<NotFound />} />

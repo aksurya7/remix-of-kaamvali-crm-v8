@@ -17,6 +17,7 @@ const navItems = [
   { path: "/upload", label: "Upload", icon: Upload },
   { path: "/admin/logs", label: "Logs", icon: Activity },
   { path: "/admin/messages", label: "Messages", icon: MessageCircle },
+  { path: "/admin/trash", label: "Trash", icon: Trash2 },
   { path: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
