@@ -16,6 +16,7 @@ import AdminSettings from "./pages/AdminSettings";
 import ActivityLogs from "./pages/ActivityLogs";
 import PublicMaidProfile from "./pages/PublicMaidProfile";
 import PublicClientProfile from "./pages/PublicClientProfile";
+import MessageLogs from "./pages/MessageLogs";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
