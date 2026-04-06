@@ -458,6 +458,10 @@ export default function Clients() {
             </div>
           )}
         </TabsContent>
+
+        <TabsContent value="auto">
+          <AutoMatchView clients={clients} maids={maids} weights={weights} onSelectClient={(c) => { setSelectedClient(c); setTab("match"); }} />
+        </TabsContent>
       </Tabs>
     </AppLayout>
   );
