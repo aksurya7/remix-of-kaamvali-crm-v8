@@ -109,7 +109,7 @@ export default function MaidProfile() {
   const whatsappHire = () => {
     const skills = services.map((s) => SERVICE_LABELS[s]).join(", ");
     const msg = `Hi, I want to hire ${maid.name} for ${skills} and her Maid ID is: ${maid.id.slice(0, 8)}`;
-    window.open(getWhatsAppShareLink(msg, COMPANY_PHONE), "_blank");
+    window.open(getWhatsAppLink(COMPANY_PHONE, msg), "_blank");
   };
 
   return (
