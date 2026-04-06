@@ -53,20 +53,20 @@ interface MatchResult {
   matchBreakdown?: string;
 }
 
-const WELCOME_MSG = `👋 **Welcome to kaamvali.com Assistant!**
+const WELCOME_MSG = `🧞 **Hi there! 👋**
 
-Select an action from the dropdown, then describe what you need:
+I'm your **Genie Assistant** — I can do everything for you, just tell me!
 
-| Action | What it does |
+| Action | Example |
 |---|---|
-| 🔍 **Find Matching Maid** | Paste a requirement to see matching maids with scores |
-| 🔍 **Find Matching Client** | Find clients that match a maid's profile |
-| 📝 **Add Maid** | "Sunita, 9876543210, cook, Andheri, salary 15k" |
+| 🔍 **Find Maid** | "cook in Andheri, budget 15k" |
+| 🔍 **Find Client** | "need a client looking for babysitter" |
+| 📝 **Add Maid** | "Sunita, 9876543210, cook, Andheri, 15k" |
 | 👤 **Add Client** | "Household + cooking, Dindoshi, 16-17K" |
 | ✏️ **Edit Maid** | "Update Sunita phone 9999999999" |
-| ✏️ **Edit Client** | "Update client Sharma budget 20000" |
+| ✏️ **Edit Client** | "Update Sharma budget 20000" |
 
-I'll always **confirm before saving** anything.`;
+Select an action from the dropdown below and type away! I'll always **confirm before saving**.`;
 
 function loadPersistedMessages(): ChatMessage[] {
   try {
