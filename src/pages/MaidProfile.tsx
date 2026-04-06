@@ -282,14 +282,17 @@ export default function MaidProfile() {
         </Card>
 
         <div className="flex gap-3 pb-6">
-          <a href={`tel:${maid.phone}`} className="flex-1">
-            <Button variant="outline" className="w-full"><Phone className="mr-1 h-4 w-4" /> Call</Button>
-          </a>
-          <Button className="flex-1" onClick={() => generateMaidPDF(maid, getTemplate())}>
-            <FileText className="mr-1 h-4 w-4" /> Download PDF
+          <Button variant="outline" className="flex-1" onClick={callCompany}>
+            <Phone className="mr-1 h-4 w-4" /> Call Kaamvali
+          </Button>
+          <Button className="flex-1" onClick={whatsappHire}>
+            <MessageCircle className="mr-1 h-4 w-4" /> Hire via WhatsApp
           </Button>
         </div>
       </div>
+
+      {maid && <EditMaidDialog maid={maid} open={editOpen} onClose={() => setEditOpen(false)} onSaved={(updated) => setMaid(updated)} />}
+      {maid && <ChangeLogViewer entityType="maid" entityId={maid.id} entityName={maid.name} open={logOpen} onClose={() => setLogOpen(false)} />}
     </AppLayout>
   );
 }
