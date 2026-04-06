@@ -321,61 +321,104 @@ export default function MaidList() {
             {filtered.map((maid) => {
               const completion = getMaidCompletion(maid);
               return (
-                <Link key={maid.id} to={`/maid/${maid.id}`} className="block">
-                  <Card className="transition-shadow hover:shadow-md cursor-pointer">
-                    <CardContent className="flex items-start gap-3 p-3 sm:items-center sm:gap-4 sm:p-4">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base font-bold text-primary sm:h-12 sm:w-12 sm:text-lg">
-                        {maid.name.charAt(0)}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <p className="font-medium text-foreground truncate">{maid.name}</p>
-                          <Badge variant={maid.status === "active" ? "default" : "secondary"} className="text-[10px] shrink-0">
-                            {maid.status}
-                          </Badge>
+                <div key={maid.id} className="flex items-center gap-2">
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <Checkbox
+                      checked={selectedMaids.has(maid.id)}
+                      onCheckedChange={() => toggleMaidSelect(maid.id)}
+                    />
+                  </div>
+                  <Link to={`/maid/${maid.id}`} className="block flex-1">
+                    <Card className="transition-shadow hover:shadow-md cursor-pointer">
+                      <CardContent className="flex items-start gap-3 p-3 sm:items-center sm:gap-4 sm:p-4">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base font-bold text-primary sm:h-12 sm:w-12 sm:text-lg">
+                          {maid.name.charAt(0)}
                         </div>
-                        <div className="flex flex-wrap gap-1 mt-0.5">
-                          {maid.work_area.split(",").slice(0, 3).map((a: string) => (
-                            <Badge key={a.trim()} variant="outline" className="text-[9px]">{a.trim()}</Badge>
-                          ))}
-                          <span className="text-xs text-muted-foreground">· {maid.work_type.replace("_", " ")} · {maid.work_hours}hrs</span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <p className="font-medium text-foreground truncate">{maid.name}</p>
+                            <Badge variant={maid.status === "active" ? "default" : "secondary"} className="text-[10px] shrink-0">
+                              {maid.status}
+                            </Badge>
+                          </div>
+                          <div className="flex flex-wrap gap-1 mt-0.5">
+                            {maid.work_area.split(",").slice(0, 3).map((a: string) => (
+                              <Badge key={a.trim()} variant="outline" className="text-[9px]">{a.trim()}</Badge>
+                            ))}
+                            <span className="text-xs text-muted-foreground">· {maid.work_type.replace("_", " ")} · {maid.work_hours}hrs</span>
+                          </div>
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {maid.services.map((s) => (
+                              <span key={s} className="text-[10px] text-muted-foreground">{SERVICE_ICONS[s]} {SERVICE_LABELS[s]}</span>
+                            ))}
+                          </div>
+                          <div className="mt-1.5">
+                            <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
+                          </div>
                         </div>
-                        <div className="mt-1 flex flex-wrap gap-1">
-                          {maid.services.map((s) => (
-                            <span key={s} className="text-[10px] text-muted-foreground">{SERVICE_ICONS[s]} {SERVICE_LABELS[s]}</span>
-                          ))}
+                        <div className="flex flex-col items-end gap-1 shrink-0">
+                          <p className="text-sm font-bold text-foreground">₹{maid.salary_expectation?.toLocaleString() || "—"}</p>
+                          <p className="text-[10px] text-muted-foreground">{maid.experience_years || 0}y exp</p>
+                          <div className="flex gap-2" onClick={(e) => e.preventDefault()}>
+                            <a href={`tel:${maid.phone}`} className="inline-flex items-center gap-1 text-xs text-primary">
+                              <Phone className="h-3 w-3" /> Call
+                            </a>
+                            <button onClick={(e) => { e.preventDefault(); generateMaidPDF(maid, getTemplate()); }} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                              <FileText className="h-3 w-3" /> PDF
+                            </button>
+                            <button onClick={(e) => {
+                              e.preventDefault();
+                              setWaDialog({ maid });
+                            }} className="inline-flex items-center gap-1 text-xs text-green-600 hover:underline">
+                              <MessageCircle className="h-3 w-3" /> WA
+                            </button>
+                          </div>
                         </div>
-                        <div className="mt-1.5">
-                          <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
-                        </div>
-                      </div>
-                      <div className="flex flex-col items-end gap-1 shrink-0">
-                        <p className="text-sm font-bold text-foreground">₹{maid.salary_expectation?.toLocaleString() || "—"}</p>
-                        <p className="text-[10px] text-muted-foreground">{maid.experience_years || 0}y exp</p>
-                        <div className="flex gap-2" onClick={(e) => e.preventDefault()}>
-                          <a href={`tel:${maid.phone}`} className="inline-flex items-center gap-1 text-xs text-primary">
-                            <Phone className="h-3 w-3" /> Call
-                          </a>
-                          <button onClick={(e) => { e.preventDefault(); generateMaidPDF(maid, getTemplate()); }} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-                            <FileText className="h-3 w-3" /> PDF
-                          </button>
-                          <button onClick={(e) => {
-                            e.preventDefault();
-                            const text = getMaidShareText(maid) + `\n\n🔗 ${window.location.origin}/share/maid/${maid.id}`;
-                            window.open(getWhatsAppShareLink(text), "_blank");
-                          }} className="inline-flex items-center gap-1 text-xs text-green-600 hover:underline">
-                            <MessageCircle className="h-3 w-3" /> WA
-                          </button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                </div>
               );
             })}
           </div>
         </>
       )}
+
+      {/* WhatsApp Message Dialog */}
+      {waDialog && (
+        <WhatsAppMessageDialog
+          open={!!waDialog}
+          onClose={() => setWaDialog(null)}
+          recipientName={waDialog.maid.name}
+          recipientPhone={waDialog.maid.phone}
+          category="maid"
+          variables={{
+            name: waDialog.maid.name,
+            location: waDialog.maid.work_area,
+            services: waDialog.maid.services.map((s) => SERVICE_LABELS[s]).join(", "),
+            salary: waDialog.maid.salary_expectation?.toLocaleString() || "N/A",
+            experience: String(waDialog.maid.experience_years || 0),
+          }}
+        />
+      )}
+
+      {/* Bulk Campaign Dialog */}
+      <BulkCampaignDialog
+        open={showCampaign}
+        onClose={() => setShowCampaign(false)}
+        entityType="maid"
+        recipients={filtered.filter((m) => selectedMaids.has(m.id)).map((m) => ({
+          name: m.name,
+          phone: m.phone,
+          variables: {
+            name: m.name,
+            location: m.work_area,
+            services: m.services.map((s) => SERVICE_LABELS[s]).join(", "),
+            salary: m.salary_expectation?.toLocaleString() || "N/A",
+            experience: String(m.experience_years || 0),
+          },
+        }))}
+      />
     </AppLayout>
   );
 }
