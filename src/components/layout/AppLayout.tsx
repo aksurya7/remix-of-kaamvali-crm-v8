@@ -1,17 +1,26 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload, Activity } from "lucide-react";
+import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload, Activity, MoreHorizontal } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const navItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
   { path: "/register", label: "Add Maid", icon: UserPlus },
   { path: "/maids", label: "Maids", icon: Search },
   { path: "/clients", label: "Clients", icon: Users },
-  { path: "/chat", label: "AI Chat", icon: MessageSquare },
+  { path: "/chat", label: "Genie", icon: MessageSquare },
   { path: "/upload", label: "Upload", icon: Upload },
   { path: "/admin/logs", label: "Logs", icon: Activity },
   { path: "/admin/settings", label: "Settings", icon: Settings },
 ];
+
+const mobileMainItems = navItems.slice(0, 4);
+const mobileMoreItems = navItems.slice(4);
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
@@ -42,9 +51,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </nav>
       </aside>
 
-      {/* Mobile bottom nav */}
+      {/* Mobile bottom nav - 4 main + More dropdown */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-border bg-card md:hidden">
-        {navItems.slice(0, 5).map((item) => (
+        {mobileMainItems.map((item) => (
           <Link
             key={item.path}
             to={item.path}
@@ -56,6 +65,28 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             {item.label}
           </Link>
         ))}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium transition-colors ${
+                mobileMoreItems.some((i) => pathname === i.path) ? "text-primary" : "text-muted-foreground"
+              }`}
+            >
+              <MoreHorizontal className="h-5 w-5" />
+              More
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="mb-2">
+            {mobileMoreItems.map((item) => (
+              <DropdownMenuItem key={item.path} asChild>
+                <Link to={item.path} className="flex items-center gap-2">
+                  <item.icon className="h-4 w-4" />
+                  {item.label}
+                </Link>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </nav>
 
       {/* Main content */}
