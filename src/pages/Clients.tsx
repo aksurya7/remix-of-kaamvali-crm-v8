@@ -98,6 +98,12 @@ export default function Clients() {
   const [weights, setWeights] = useState<MatchWeights>(DEFAULT_WEIGHTS);
   const { toast } = useToast();
 
+  // Client list filters
+  const [clientSearch, setClientSearch] = useState("");
+  const [clientFilterServices, setClientFilterServices] = useState<ServiceType[]>([]);
+  const [clientFilterLocation, setClientFilterLocation] = useState("");
+  const [clientFilterStatus, setClientFilterStatus] = useState("");
+
   useEffect(() => { fetchData(); }, []);
 
   const fetchData = async () => {
