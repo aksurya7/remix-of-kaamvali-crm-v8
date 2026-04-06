@@ -57,11 +57,25 @@ export default function MaidList() {
 
   useEffect(() => { fetchMaids(); }, []);
 
+  const { toast } = useToast();
+
   const fetchMaids = async () => {
     setLoading(true);
-    const { data, error } = await supabase.from("maids").select("*").order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("maids").select("*").is("deleted_at", null).order("created_at", { ascending: false });
     if (!error && data) setMaids(data as unknown as MaidProfile[]);
     setLoading(false);
+  };
+
+  const softDeleteMaid = async (id: string, name: string) => {
+    await supabase.from("maids").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
+    logActivity("record_deleted", `Soft-deleted maid "${name}"`, "maid", id);
+    toast({ title: `${name} moved to trash` });
+    fetchMaids();
+  };
+
+  const exitSelectionMode = () => {
+    setSelectionMode(false);
+    setSelectedMaids(new Set());
   };
 
   const toggleService = (s: ServiceType) => {
