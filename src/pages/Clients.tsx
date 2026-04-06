@@ -435,7 +435,14 @@ export default function Clients() {
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between">
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-foreground">{client.client_name}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-foreground">{client.client_name}</p>
+                          {(client as any).lead_score > 0 && (
+                            <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${(client as any).lead_score >= 7 ? "bg-green-100 text-green-700" : (client as any).lead_score >= 4 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>
+                              {(client as any).lead_score}
+                            </span>
+                          )}
+                        </div>
                         <div className="mt-1 flex flex-wrap gap-2 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {client.location}</span>
                           <span className="flex items-center gap-1"><IndianRupee className="h-3 w-3" /> {client.budget_min/1000}-{client.budget_max/1000}K</span>
@@ -446,15 +453,26 @@ export default function Clients() {
                             <Badge key={s} variant="outline" className="text-[10px]">{SERVICE_ICONS[s as ServiceType]} {SERVICE_LABELS[s as ServiceType]}</Badge>
                           ))}
                         </div>
-                        {client.bhk && <p className="mt-1 text-xs text-muted-foreground">{client.bhk} · {client.num_persons} person(s)</p>}
-                        <div className="mt-1.5 flex items-center gap-2">
+                        <div className="mt-1.5 flex items-center gap-2 flex-wrap">
                           <Badge variant="outline" className="text-[10px]">{client.status}</Badge>
+                          {(client as any).pipeline_stage && (client as any).pipeline_stage !== "fresh" && (
+                            <Badge variant="secondary" className="text-[10px]">📌 {(client as any).pipeline_stage}</Badge>
+                          )}
+                          {(client as any).lead_type === "legit" && <Badge className="text-[10px] bg-green-100 text-green-700">✅ Legit</Badge>}
+                          {(client as any).lead_type === "not_legit" && <Badge className="text-[10px] bg-red-100 text-red-700">❌ Not Legit</Badge>}
+                          {(client as any).enrolled_status === "enrolled" && <Badge className="text-[10px] bg-blue-100 text-blue-700">📄 Enrolled</Badge>}
                           <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
                         </div>
                       </div>
                       <div className="flex flex-col gap-1 shrink-0 ml-2">
+                        <Button size="sm" variant="outline" onClick={() => setEditClient(client)}>
+                          <Edit className="mr-1 h-3 w-3" /> Edit
+                        </Button>
                         <Button size="sm" variant="outline" onClick={() => { setSelectedClient(client as any); setTab("match"); }}>
                           <Target className="mr-1 h-3 w-3" /> Match
+                        </Button>
+                        <Button size="sm" variant="ghost" className="text-xs" onClick={() => setLogClient(client)}>
+                          <History className="mr-1 h-3 w-3" /> Log
                         </Button>
                         <Button size="sm" variant="ghost" className="text-destructive text-xs" onClick={() => deleteClient(client.id)}>
                           <Trash2 className="mr-1 h-3 w-3" /> Delete
