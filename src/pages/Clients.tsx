@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
 import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2, Trash2, Search, X, Zap, Users, Briefcase, ChevronDown, ChevronUp, MessageCircle, Edit, History, CheckSquare } from "lucide-react";
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { getMatchShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -286,9 +287,11 @@ export default function Clients() {
   const [editClient, setEditClient] = useState<any>(null);
   const [logClient, setLogClient] = useState<any>(null);
   const [pipelineStages, setPipelineStages] = useState<any[]>([]);
+  const [selectionMode, setSelectionMode] = useState(false);
   const [selectedClients, setSelectedClients] = useState<Set<string>>(new Set());
   const [waClientDialog, setWaClientDialog] = useState<any>(null);
   const [showClientCampaign, setShowClientCampaign] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   const toggleClientSelect = (id: string) => {
     setSelectedClients((prev) => {
@@ -303,7 +306,7 @@ export default function Clients() {
   const fetchData = async () => {
     setLoading(true);
     const [{ data: cd }, { data: md }, { data: ps }] = await Promise.all([
-      supabase.from("clients").select("*").order("created_at", { ascending: false }),
+      supabase.from("clients").select("*").is("deleted_at", null).order("created_at", { ascending: false }),
       supabase.from("maids").select("*"),
       supabase.from("pipeline_stages").select("*").order("sort_order"),
     ]);
@@ -368,12 +371,16 @@ export default function Clients() {
     setWeights((prev) => ({ ...prev, [key]: value }));
   };
 
-  const deleteClient = async (id: string) => {
-    const { error } = await supabase.from("clients").delete().eq("id", id);
-    if (!error) {
-      toast({ title: "Client Deleted" });
-      fetchData();
-    }
+  const softDeleteClient = async (id: string, name: string) => {
+    await supabase.from("clients").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
+    logActivity("record_deleted", `Soft-deleted client "${name}"`, "client", id);
+    toast({ title: `${name} moved to trash` });
+    fetchData();
+  };
+
+  const exitSelectionMode = () => {
+    setSelectionMode(false);
+    setSelectedClients(new Set());
   };
 
   const hasClientFilters = clientFilterServices.length > 0 || !!clientFilterLocation || !!clientFilterStatus || !!clientSearch;
@@ -382,13 +389,24 @@ export default function Clients() {
 
   return (
     <AppLayout>
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-xl font-bold text-foreground">Client Requirements</h2>
-        {selectedClients.size > 0 && (
-          <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowClientCampaign(true)}>
-            <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedClients.size})
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {!selectionMode ? (
+            <Button variant="outline" size="sm" onClick={() => setSelectionMode(true)}>
+              <CheckSquare className="mr-1 h-3 w-3" /> Select
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" onClick={exitSelectionMode}>
+              <X className="mr-1 h-3 w-3" /> Cancel
+            </Button>
+          )}
+          {selectionMode && selectedClients.size > 0 && (
+            <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowClientCampaign(true)}>
+              <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedClients.size})
+            </Button>
+          )}
+        </div>
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
@@ -449,23 +467,27 @@ export default function Clients() {
             <Card><CardContent className="p-8 text-center"><p className="text-muted-foreground">No clients match your filters.</p></CardContent></Card>
           ) : (
             <div className="space-y-3">
-              {/* Select all */}
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  checked={selectedClients.size === filteredClients.length && filteredClients.length > 0}
-                  onCheckedChange={(checked) => setSelectedClients(checked ? new Set(filteredClients.map(c => c.id)) : new Set())}
-                />
-                <span className="text-xs text-muted-foreground">{selectedClients.size > 0 ? `${selectedClients.size} selected` : "Select all"}</span>
-              </div>
+              {/* Select all — only in selection mode */}
+              {selectionMode && (
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    checked={selectedClients.size === filteredClients.length && filteredClients.length > 0}
+                    onCheckedChange={(checked) => setSelectedClients(checked ? new Set(filteredClients.map(c => c.id)) : new Set())}
+                  />
+                  <span className="text-xs text-muted-foreground">{selectedClients.size > 0 ? `${selectedClients.size} selected` : "Select all"}</span>
+                </div>
+              )}
                {filteredClients.map((client) => {
                 const completion = getClientCompletion(client);
                 return (
                 <div key={client.id} className="flex items-start gap-2">
-                  <Checkbox
-                    checked={selectedClients.has(client.id)}
-                    onCheckedChange={() => toggleClientSelect(client.id)}
-                    className="mt-4"
-                  />
+                  {selectionMode && (
+                    <Checkbox
+                      checked={selectedClients.has(client.id)}
+                      onCheckedChange={() => toggleClientSelect(client.id)}
+                      className="mt-4"
+                    />
+                  )}
                   <Card className="flex-1">
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between">
@@ -509,7 +531,7 @@ export default function Clients() {
                         <Button size="sm" variant="ghost" className="text-xs" onClick={() => setLogClient(client)}>
                           <History className="mr-1 h-3 w-3" /> Log
                         </Button>
-                        <Button size="sm" variant="ghost" className="text-destructive text-xs" onClick={() => deleteClient(client.id)}>
+                        <Button size="sm" variant="ghost" className="text-destructive text-xs" onClick={() => setDeleteTarget({ id: client.id, name: client.client_name })}>
                           <Trash2 className="mr-1 h-3 w-3" /> Delete
                         </Button>
                         <Button size="sm" variant="ghost" className="text-green-600 text-xs" onClick={() => setWaClientDialog(client)}>
@@ -768,6 +790,17 @@ export default function Clients() {
           },
         }))}
       />
+
+      {/* Delete confirmation */}
+      {deleteTarget && (
+        <DeleteConfirmDialog
+          open={!!deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={() => softDeleteClient(deleteTarget.id, deleteTarget.name)}
+          entityName={deleteTarget.name}
+          entityType="client"
+        />
+      )}
     </AppLayout>
   );
 }

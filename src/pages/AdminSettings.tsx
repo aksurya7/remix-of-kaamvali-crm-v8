@@ -12,7 +12,8 @@ import { SERVICE_LABELS, ServiceType } from "@/types/maid";
 import { SERVICE_SKILLS } from "@/data/serviceSkills";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Building2, Palette, BookOpen, Plus, Trash2, Save, FileText, Download, Share2, Shield, Check, X, AlertTriangle, MessageCircle } from "lucide-react";
+import { Building2, Palette, BookOpen, Plus, Trash2, Save, FileText, Download, Share2, Shield, Check, X, AlertTriangle, MessageCircle, HelpCircle } from "lucide-react";
+import DocumentationSection from "@/components/admin/DocumentationSection";
 import { useTheme } from "@/components/ThemeProvider";
 import ProfileTemplateSettings from "@/components/admin/ProfileTemplateSettings";
 import { exportAllToExcel } from "@/lib/exportUtils";
@@ -359,6 +360,7 @@ export default function AdminSettings() {
           <TabsTrigger value="template"><FileText className="mr-1 h-3 w-3" /> PDF Template</TabsTrigger>
           <TabsTrigger value="knowledge"><BookOpen className="mr-1 h-3 w-3" /> Knowledge Base</TabsTrigger>
           <TabsTrigger value="whatsapp"><MessageCircle className="mr-1 h-3 w-3" /> WhatsApp</TabsTrigger>
+          <TabsTrigger value="docs"><HelpCircle className="mr-1 h-3 w-3" /> Docs</TabsTrigger>
         </TabsList>
 
         <TabsContent value="branding">
@@ -494,6 +496,10 @@ export default function AdminSettings() {
             </Card>
             <WhatsAppTemplatesManager />
           </div>
+        </TabsContent>
+
+        <TabsContent value="docs">
+          <DocumentationSection />
         </TabsContent>
       </Tabs>
     </AppLayout>

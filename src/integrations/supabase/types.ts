@@ -95,6 +95,7 @@ export type Database = {
           contract_offer_amount: number | null
           contract_start_date: string | null
           created_at: string
+          deleted_at: string | null
           enrolled_status: string | null
           hours_needed: string
           id: string
@@ -127,6 +128,7 @@ export type Database = {
           contract_offer_amount?: number | null
           contract_start_date?: string | null
           created_at?: string
+          deleted_at?: string | null
           enrolled_status?: string | null
           hours_needed?: string
           id?: string
@@ -159,6 +161,7 @@ export type Database = {
           contract_offer_amount?: number | null
           contract_start_date?: string | null
           created_at?: string
+          deleted_at?: string | null
           enrolled_status?: string | null
           hours_needed?: string
           id?: string
@@ -331,6 +334,7 @@ export type Database = {
           cook_details: Json | null
           created_at: string
           current_address: string
+          deleted_at: string | null
           documents: Json
           experience_years: number | null
           gender: string
@@ -364,6 +368,7 @@ export type Database = {
           cook_details?: Json | null
           created_at?: string
           current_address: string
+          deleted_at?: string | null
           documents?: Json
           experience_years?: number | null
           gender?: string
@@ -397,6 +402,7 @@ export type Database = {
           cook_details?: Json | null
           created_at?: string
           current_address?: string
+          deleted_at?: string | null
           documents?: Json
           experience_years?: number | null
           gender?: string

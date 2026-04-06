@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Phone, Download, FileText, Loader2, X, SlidersHorizontal, ChevronDown, ChevronUp, MessageCircle, CheckSquare } from "lucide-react";
+import { Search, Phone, Download, FileText, Loader2, X, SlidersHorizontal, ChevronDown, ChevronUp, MessageCircle, CheckSquare, Trash2 } from "lucide-react";
 import { exportMaidsToExcel } from "@/lib/exportUtils";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
 import { logActivity } from "@/lib/activityLogger";
@@ -20,7 +20,8 @@ import { getMaidShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
 import { Checkbox } from "@/components/ui/checkbox";
 import WhatsAppMessageDialog from "@/components/WhatsAppMessageDialog";
 import BulkCampaignDialog from "@/components/BulkCampaignDialog";
-import { SERVICE_LABELS as SL } from "@/types/maid";
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { useToast } from "@/hooks/use-toast";
 
 export default function MaidList() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -37,9 +38,11 @@ export default function MaidList() {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [maids, setMaids] = useState<MaidProfile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectionMode, setSelectionMode] = useState(false);
   const [selectedMaids, setSelectedMaids] = useState<Set<string>>(new Set());
   const [waDialog, setWaDialog] = useState<{ maid: MaidProfile } | null>(null);
   const [showCampaign, setShowCampaign] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   // Apply URL-based filters from dashboard clicks
   useEffect(() => {
@@ -54,11 +57,25 @@ export default function MaidList() {
 
   useEffect(() => { fetchMaids(); }, []);
 
+  const { toast } = useToast();
+
   const fetchMaids = async () => {
     setLoading(true);
-    const { data, error } = await supabase.from("maids").select("*").order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("maids").select("*").is("deleted_at", null).order("created_at", { ascending: false });
     if (!error && data) setMaids(data as unknown as MaidProfile[]);
     setLoading(false);
+  };
+
+  const softDeleteMaid = async (id: string, name: string) => {
+    await supabase.from("maids").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
+    logActivity("record_deleted", `Soft-deleted maid "${name}"`, "maid", id);
+    toast({ title: `${name} moved to trash` });
+    fetchMaids();
+  };
+
+  const exitSelectionMode = () => {
+    setSelectionMode(false);
+    setSelectedMaids(new Set());
   };
 
   const toggleService = (s: ServiceType) => {
@@ -138,18 +155,29 @@ export default function MaidList() {
     <AppLayout>
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-xl font-bold text-foreground">Maid Directory</h2>
-        <Button variant="outline" size="sm" onClick={() => { exportMaidsToExcel(filtered); logActivity("data_exported", `Exported ${filtered.length} maids`); }}>
-          <Download className="mr-1 h-3 w-3" /> Export Excel
-        </Button>
-        {selectedMaids.size > 0 && (
-          <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowCampaign(true)}>
-            <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedMaids.size})
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => { exportMaidsToExcel(filtered); logActivity("data_exported", `Exported ${filtered.length} maids`); }}>
+            <Download className="mr-1 h-3 w-3" /> Export Excel
           </Button>
-        )}
+          {!selectionMode ? (
+            <Button variant="outline" size="sm" onClick={() => setSelectionMode(true)}>
+              <CheckSquare className="mr-1 h-3 w-3" /> Select
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" onClick={exitSelectionMode}>
+              <X className="mr-1 h-3 w-3" /> Cancel
+            </Button>
+          )}
+          {selectionMode && selectedMaids.size > 0 && (
+            <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowCampaign(true)}>
+              <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedMaids.size})
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* Multi-select controls */}
-      {filtered.length > 0 && (
+      {/* Multi-select controls — only in selection mode */}
+      {selectionMode && filtered.length > 0 && (
         <div className="mb-2 flex items-center gap-2">
           <Checkbox
             checked={selectedMaids.size === filtered.length && filtered.length > 0}
@@ -322,12 +350,14 @@ export default function MaidList() {
               const completion = getMaidCompletion(maid);
               return (
                 <div key={maid.id} className="flex items-center gap-2">
-                  <div onClick={(e) => e.stopPropagation()}>
-                    <Checkbox
-                      checked={selectedMaids.has(maid.id)}
-                      onCheckedChange={() => toggleMaidSelect(maid.id)}
-                    />
-                  </div>
+                  {selectionMode && (
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <Checkbox
+                        checked={selectedMaids.has(maid.id)}
+                        onCheckedChange={() => toggleMaidSelect(maid.id)}
+                      />
+                    </div>
+                  )}
                   <Link to={`/maid/${maid.id}`} className="block flex-1">
                     <Card className="transition-shadow hover:shadow-md cursor-pointer">
                       <CardContent className="flex items-start gap-3 p-3 sm:items-center sm:gap-4 sm:p-4">
@@ -371,6 +401,12 @@ export default function MaidList() {
                               setWaDialog({ maid });
                             }} className="inline-flex items-center gap-1 text-xs text-green-600 hover:underline">
                               <MessageCircle className="h-3 w-3" /> WA
+                            </button>
+                            <button onClick={(e) => {
+                              e.preventDefault();
+                              setDeleteTarget({ id: maid.id, name: maid.name });
+                            }} className="inline-flex items-center gap-1 text-xs text-destructive hover:underline">
+                              <Trash2 className="h-3 w-3" /> Del
                             </button>
                           </div>
                         </div>
@@ -419,6 +455,17 @@ export default function MaidList() {
           },
         }))}
       />
+
+      {/* Delete confirmation */}
+      {deleteTarget && (
+        <DeleteConfirmDialog
+          open={!!deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={() => softDeleteMaid(deleteTarget.id, deleteTarget.name)}
+          entityName={deleteTarget.name}
+          entityType="maid"
+        />
+      )}
     </AppLayout>
   );
 }
