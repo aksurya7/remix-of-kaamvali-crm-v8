@@ -541,7 +541,7 @@ export default function ChatAssistant() {
     <AppLayout>
       <div className="mx-auto flex h-[calc(100vh-8rem)] max-w-4xl flex-col">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-foreground">AI Assistant</h2>
+          <h2 className="text-xl font-bold text-foreground">🧞 Genie Assistant</h2>
           <Button variant="ghost" size="sm" onClick={clearChat} className="text-xs text-muted-foreground">Clear Chat</Button>
         </div>
 
