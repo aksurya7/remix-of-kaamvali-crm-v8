@@ -388,13 +388,24 @@ export default function Clients() {
 
   return (
     <AppLayout>
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-xl font-bold text-foreground">Client Requirements</h2>
-        {selectedClients.size > 0 && (
-          <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowClientCampaign(true)}>
-            <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedClients.size})
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {!selectionMode ? (
+            <Button variant="outline" size="sm" onClick={() => setSelectionMode(true)}>
+              <CheckSquare className="mr-1 h-3 w-3" /> Select
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" onClick={exitSelectionMode}>
+              <X className="mr-1 h-3 w-3" /> Cancel
+            </Button>
+          )}
+          {selectionMode && selectedClients.size > 0 && (
+            <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowClientCampaign(true)}>
+              <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedClients.size})
+            </Button>
+          )}
+        </div>
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
