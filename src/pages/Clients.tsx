@@ -734,6 +734,40 @@ export default function Clients() {
           onClose={() => setLogClient(null)}
         />
       )}
+
+      {/* WhatsApp Message Dialog */}
+      {waClientDialog && (
+        <WhatsAppMessageDialog
+          open={!!waClientDialog}
+          onClose={() => setWaClientDialog(null)}
+          recipientName={waClientDialog.client_name}
+          recipientPhone={waClientDialog.phone}
+          category="client"
+          variables={{
+            name: waClientDialog.client_name,
+            location: waClientDialog.location,
+            services: waClientDialog.services_needed.map((s: string) => SERVICE_LABELS[s as ServiceType]).join(", "),
+            budget: `${waClientDialog.budget_min/1000}-${waClientDialog.budget_max/1000}K`,
+          }}
+        />
+      )}
+
+      {/* Bulk Campaign Dialog */}
+      <BulkCampaignDialog
+        open={showClientCampaign}
+        onClose={() => setShowClientCampaign(false)}
+        entityType="client"
+        recipients={filteredClients.filter((c) => selectedClients.has(c.id)).map((c) => ({
+          name: c.client_name,
+          phone: c.phone,
+          variables: {
+            name: c.client_name,
+            location: c.location,
+            services: c.services_needed.map((s: string) => SERVICE_LABELS[s as ServiceType]).join(", "),
+            budget: `${c.budget_min/1000}-${c.budget_max/1000}K`,
+          },
+        }))}
+      />
     </AppLayout>
   );
 }
