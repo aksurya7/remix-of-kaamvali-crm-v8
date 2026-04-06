@@ -155,18 +155,29 @@ export default function MaidList() {
     <AppLayout>
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-xl font-bold text-foreground">Maid Directory</h2>
-        <Button variant="outline" size="sm" onClick={() => { exportMaidsToExcel(filtered); logActivity("data_exported", `Exported ${filtered.length} maids`); }}>
-          <Download className="mr-1 h-3 w-3" /> Export Excel
-        </Button>
-        {selectedMaids.size > 0 && (
-          <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowCampaign(true)}>
-            <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedMaids.size})
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => { exportMaidsToExcel(filtered); logActivity("data_exported", `Exported ${filtered.length} maids`); }}>
+            <Download className="mr-1 h-3 w-3" /> Export Excel
           </Button>
-        )}
+          {!selectionMode ? (
+            <Button variant="outline" size="sm" onClick={() => setSelectionMode(true)}>
+              <CheckSquare className="mr-1 h-3 w-3" /> Select
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" onClick={exitSelectionMode}>
+              <X className="mr-1 h-3 w-3" /> Cancel
+            </Button>
+          )}
+          {selectionMode && selectedMaids.size > 0 && (
+            <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowCampaign(true)}>
+              <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedMaids.size})
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* Multi-select controls */}
-      {filtered.length > 0 && (
+      {/* Multi-select controls — only in selection mode */}
+      {selectionMode && filtered.length > 0 && (
         <div className="mb-2 flex items-center gap-2">
           <Checkbox
             checked={selectedMaids.size === filtered.length && filtered.length > 0}
