@@ -266,6 +266,7 @@ export default function AdminSettings() {
       setKbText(data.knowledge_base_text || "");
       setSharingEnabled((data as any).sharing_enabled ?? true);
       setExportEnabled((data as any).export_enabled ?? true);
+      setDailyWhatsappLimit((data as any).daily_whatsapp_limit || 50);
       if ((data as any).public_fields) setPublicFields((data as any).public_fields);
     }
   };
