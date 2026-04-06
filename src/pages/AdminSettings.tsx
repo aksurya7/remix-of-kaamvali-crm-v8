@@ -18,6 +18,144 @@ import ProfileTemplateSettings from "@/components/admin/ProfileTemplateSettings"
 import { exportAllToExcel } from "@/lib/exportUtils";
 import { useSkillsAdmin, useSuggestions } from "@/hooks/useSkills";
 
+function SkillsManager() {
+  const { skills, loading, addSkill, updateSkill, deleteSkill } = useSkillsAdmin();
+  const [selectedService, setSelectedService] = useState<ServiceType>("house_maid");
+  const [newSkillName, setNewSkillName] = useState("");
+  const { toast } = useToast();
+
+  const serviceSkills = skills.filter(s => s.service_type === selectedService);
+  const staticSkills = SERVICE_SKILLS[selectedService] || [];
+  // Show which static skills are NOT in DB yet
+  const staticOnly = staticSkills.filter(s => !serviceSkills.some(ds => ds.name.toLowerCase() === s.toLowerCase()));
+
+  const handleAdd = async () => {
+    if (!newSkillName.trim()) return;
+    const ok = await addSkill(newSkillName.trim(), selectedService);
+    if (ok) { setNewSkillName(""); toast({ title: "Skill added" }); }
+  };
+
+  const handleDelete = async (id: string, name: string) => {
+    if (!confirm(`Delete "${name}"? This will remove it from the skill options.`)) return;
+    await deleteSkill(id);
+    toast({ title: "Skill deleted" });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((s) => (
+          <Badge key={s} variant={selectedService === s ? "default" : "outline"} className="cursor-pointer" onClick={() => setSelectedService(s)}>
+            {SERVICE_LABELS[s]}
+          </Badge>
+        ))}
+      </div>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm">{SERVICE_LABELS[selectedService]} — Custom Skills</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex gap-2">
+            <Input placeholder="New skill name..." value={newSkillName} onChange={(e) => setNewSkillName(e.target.value)} className="flex-1" onKeyDown={(e) => e.key === "Enter" && handleAdd()} />
+            <Button size="sm" onClick={handleAdd}><Plus className="mr-1 h-3 w-3" /> Add</Button>
+          </div>
+
+          {serviceSkills.length > 0 && (
+            <div>
+              <p className="text-xs font-medium text-muted-foreground mb-2">Custom (from database)</p>
+              <div className="flex flex-wrap gap-2">
+                {serviceSkills.map((skill) => (
+                  <Badge key={skill.id} variant={skill.is_active ? "default" : "secondary"} className="gap-1 text-xs">
+                    {skill.name}
+                    <button onClick={() => updateSkill(skill.id, { is_active: !skill.is_active })} className="ml-1">
+                      {skill.is_active ? "✓" : "○"}
+                    </button>
+                    <X className="h-3 w-3 cursor-pointer" onClick={() => handleDelete(skill.id, skill.name)} />
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {staticOnly.length > 0 && (
+            <div>
+              <p className="text-xs font-medium text-muted-foreground mb-2">Static defaults (built-in)</p>
+              <div className="flex flex-wrap gap-2">
+                {staticOnly.map((skill) => (
+                  <Badge key={skill} variant="outline" className="text-xs">{skill}</Badge>
+                ))}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function SuggestionsManager() {
+  const { suggestions, updateStatus } = useSuggestions();
+  const { toast } = useToast();
+
+  const pending = suggestions.filter(s => s.status === "pending");
+  const handled = suggestions.filter(s => s.status !== "pending");
+
+  const handleApprove = async (s: any) => {
+    await updateStatus(s.id, "approved");
+    toast({ title: `"${s.value}" approved for ${s.field_name}` });
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader><CardTitle className="text-sm">Pending Suggestions ({pending.length})</CardTitle></CardHeader>
+        <CardContent>
+          {pending.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No pending suggestions</p>
+          ) : (
+            <div className="space-y-2">
+              {pending.map((s) => (
+                <div key={s.id} className="flex items-center justify-between rounded-md border p-2">
+                  <div>
+                    <p className="text-sm font-medium">{s.value}</p>
+                    <p className="text-[10px] text-muted-foreground">Field: {s.field_name} · By: {s.created_by}</p>
+                  </div>
+                  <div className="flex gap-1">
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => handleApprove(s)}>
+                      <Check className="h-4 w-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => updateStatus(s.id, "rejected")}>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {handled.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle className="text-sm">History</CardTitle></CardHeader>
+          <CardContent>
+            <div className="space-y-1">
+              {handled.slice(0, 20).map((s) => (
+                <div key={s.id} className="flex items-center gap-2 text-xs">
+                  <Badge variant={s.status === "approved" ? "default" : "secondary"} className="text-[10px]">{s.status}</Badge>
+                  <span>{s.value}</span>
+                  <span className="text-muted-foreground">({s.field_name})</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
 export default function AdminSettings() {
   const [companyName, setCompanyName] = useState("kaamvali.com");
   const [logoUrl, setLogoUrl] = useState("");
