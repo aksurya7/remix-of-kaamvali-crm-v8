@@ -382,7 +382,14 @@ export default function Clients() {
 
   return (
     <AppLayout>
-      <h2 className="mb-4 text-xl font-bold text-foreground">Client Requirements</h2>
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-xl font-bold text-foreground">Client Requirements</h2>
+        {selectedClients.size > 0 && (
+          <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowClientCampaign(true)}>
+            <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedClients.size})
+          </Button>
+        )}
+      </div>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-4">
