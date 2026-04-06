@@ -87,6 +87,177 @@ function matchScore(client: ClientRequirement, maid: MaidProfile, weights: Match
   return { total: pct, breakdown };
 }
 
+// Auto Match component
+function AutoMatchView({ clients, maids, weights, onSelectClient }: {
+  clients: ClientRequirement[];
+  maids: MaidProfile[];
+  weights: MatchWeights;
+  onSelectClient: (c: ClientRequirement) => void;
+}) {
+  const [expandedClient, setExpandedClient] = useState<string | null>(null);
+  const [expandedMaid, setExpandedMaid] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<"clients" | "maids">("clients");
+
+  // For each client, find best matching maids
+  const clientOpportunities = useMemo(() => {
+    return clients.filter(c => c.status === "open").map((client) => {
+      const matches = maids.map((maid) => ({
+        maid,
+        ...matchScore(client, maid, weights),
+      })).sort((a, b) => b.total - a.total);
+      const goodMatches = matches.filter((m) => m.total >= 50);
+      return { client, matches: matches.slice(0, 5), goodCount: goodMatches.length, bestScore: matches[0]?.total || 0 };
+    }).sort((a, b) => b.goodCount - a.goodCount);
+  }, [clients, maids, weights]);
+
+  // For each maid, find potential clients they could serve
+  const maidOpportunities = useMemo(() => {
+    return maids.filter(m => m.status === "active").map((maid) => {
+      const potentialClients = clients.filter(c => c.status === "open").map((client) => ({
+        client,
+        ...matchScore(client, maid, weights),
+      })).sort((a, b) => b.total - a.total);
+      const goodMatches = potentialClients.filter((c) => c.total >= 50);
+      return { maid, potentialClients: potentialClients.slice(0, 5), goodCount: goodMatches.length, bestScore: potentialClients[0]?.total || 0 };
+    }).sort((a, b) => b.goodCount - a.goodCount);
+  }, [clients, maids, weights]);
+
+  const clientsWithMatches = clientOpportunities.filter(c => c.goodCount > 0).length;
+  const maidsWithOpportunity = maidOpportunities.filter(m => m.goodCount > 0).length;
+
+  return (
+    <div className="space-y-4">
+      {/* Summary cards */}
+      <div className="grid grid-cols-2 gap-3">
+        <Card className="cursor-pointer border-2 transition-colors" style={{ borderColor: viewMode === "clients" ? "hsl(var(--primary))" : "transparent" }} onClick={() => setViewMode("clients")}>
+          <CardContent className="p-4 text-center">
+            <Users className="mx-auto h-6 w-6 text-primary mb-1" />
+            <p className="text-2xl font-bold text-foreground">{clientsWithMatches}/{clients.filter(c => c.status === "open").length}</p>
+            <p className="text-xs text-muted-foreground">Clients with potential maids</p>
+          </CardContent>
+        </Card>
+        <Card className="cursor-pointer border-2 transition-colors" style={{ borderColor: viewMode === "maids" ? "hsl(var(--primary))" : "transparent" }} onClick={() => setViewMode("maids")}>
+          <CardContent className="p-4 text-center">
+            <Briefcase className="mx-auto h-6 w-6 text-primary mb-1" />
+            <p className="text-2xl font-bold text-foreground">{maidsWithOpportunity}/{maids.filter(m => m.status === "active").length}</p>
+            <p className="text-xs text-muted-foreground">Maids with potential work</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {viewMode === "clients" && (
+        <div className="space-y-3">
+          <p className="text-sm font-medium text-foreground">📋 Client Opportunities — explore which clients can be fulfilled</p>
+          {clientOpportunities.map(({ client, matches, goodCount, bestScore }) => (
+            <Collapsible key={client.id} open={expandedClient === client.id} onOpenChange={(open) => setExpandedClient(open ? client.id : null)}>
+              <Card>
+                <CardContent className="p-3">
+                  <CollapsibleTrigger className="w-full">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3 text-left">
+                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${goodCount >= 3 ? "bg-green-100 text-green-700" : goodCount >= 1 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>
+                          {goodCount}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate">{client.client_name}</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {client.services_needed.map(s => SERVICE_LABELS[s as ServiceType]).join(" + ")} · {client.location} · ₹{client.budget_max/1000}K
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={goodCount >= 3 ? "default" : "secondary"} className="text-[10px]">
+                          {goodCount} match{goodCount !== 1 ? "es" : ""}
+                        </Badge>
+                        {expandedClient === client.id ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+                      </div>
+                    </div>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <div className="mt-3 border-t pt-3 space-y-2">
+                      {matches.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">No matching maids found</p>
+                      ) : matches.map(({ maid, total }) => (
+                        <div key={maid.id} className="flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-2">
+                            <span className={`inline-flex h-6 w-10 items-center justify-center rounded text-[10px] font-bold ${total >= 70 ? "bg-green-100 text-green-700" : total >= 50 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>{total}%</span>
+                            <span className="font-medium text-foreground">{maid.name}</span>
+                            <span className="text-muted-foreground">{maid.work_area} · ₹{maid.salary_expectation?.toLocaleString() || "N/A"}</span>
+                          </div>
+                          <Link to={`/maid/${maid.id}`} target="_blank" className="text-primary hover:underline text-[10px]">View</Link>
+                        </div>
+                      ))}
+                      <Button size="sm" variant="outline" className="w-full mt-2 text-xs" onClick={() => onSelectClient(client)}>
+                        <Target className="mr-1 h-3 w-3" /> Full Match Analysis
+                      </Button>
+                    </div>
+                  </CollapsibleContent>
+                </CardContent>
+              </Card>
+            </Collapsible>
+          ))}
+        </div>
+      )}
+
+      {viewMode === "maids" && (
+        <div className="space-y-3">
+          <p className="text-sm font-medium text-foreground">👩‍💼 Maid Opportunities — maids who can get work from open requirements</p>
+          {maidOpportunities.map(({ maid, potentialClients, goodCount }) => (
+            <Collapsible key={maid.id} open={expandedMaid === maid.id} onOpenChange={(open) => setExpandedMaid(open ? maid.id : null)}>
+              <Card>
+                <CardContent className="p-3">
+                  <CollapsibleTrigger className="w-full">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3 text-left">
+                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${goodCount >= 3 ? "bg-green-100 text-green-700" : goodCount >= 1 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>
+                          {goodCount}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate">{maid.name}</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {maid.services.map(s => SERVICE_LABELS[s]).join(", ")} · {maid.work_area} · ₹{maid.salary_expectation?.toLocaleString() || "N/A"}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={goodCount >= 3 ? "default" : "secondary"} className="text-[10px]">
+                          {goodCount} client{goodCount !== 1 ? "s" : ""}
+                        </Badge>
+                        {expandedMaid === maid.id ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+                      </div>
+                    </div>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <div className="mt-3 border-t pt-3 space-y-2">
+                      {potentialClients.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">No matching clients found</p>
+                      ) : potentialClients.map(({ client, total }) => (
+                        <div key={client.id} className="flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-2">
+                            <span className={`inline-flex h-6 w-10 items-center justify-center rounded text-[10px] font-bold ${total >= 70 ? "bg-green-100 text-green-700" : total >= 50 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>{total}%</span>
+                            <span className="font-medium text-foreground">{client.client_name}</span>
+                            <span className="text-muted-foreground">{client.location} · ₹{client.budget_min/1000}-{client.budget_max/1000}K</span>
+                          </div>
+                          <Button size="sm" variant="ghost" className="text-primary text-[10px] h-6 px-2" onClick={() => onSelectClient(client)}>
+                            Match
+                          </Button>
+                        </div>
+                      ))}
+                      <Link to={`/maid/${maid.id}`} target="_blank">
+                        <Button size="sm" variant="outline" className="w-full mt-2 text-xs">View Maid Profile</Button>
+                      </Link>
+                    </div>
+                  </CollapsibleContent>
+                </CardContent>
+              </Card>
+            </Collapsible>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Clients() {
   const [tab, setTab] = useState("list");
   const [selectedClient, setSelectedClient] = useState<ClientRequirement | null>(null);
