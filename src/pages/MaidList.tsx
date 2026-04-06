@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Phone, Download, FileText, Loader2, X, SlidersHorizontal, ChevronDown, ChevronUp, MessageCircle, CheckSquare } from "lucide-react";
+import { Search, Phone, Download, FileText, Loader2, X, SlidersHorizontal, ChevronDown, ChevronUp, MessageCircle, CheckSquare, Trash2 } from "lucide-react";
 import { exportMaidsToExcel } from "@/lib/exportUtils";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
 import { logActivity } from "@/lib/activityLogger";
@@ -20,7 +20,8 @@ import { getMaidShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
 import { Checkbox } from "@/components/ui/checkbox";
 import WhatsAppMessageDialog from "@/components/WhatsAppMessageDialog";
 import BulkCampaignDialog from "@/components/BulkCampaignDialog";
-import { SERVICE_LABELS as SL } from "@/types/maid";
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { useToast } from "@/hooks/use-toast";
 
 export default function MaidList() {
   const [searchParams, setSearchParams] = useSearchParams();
