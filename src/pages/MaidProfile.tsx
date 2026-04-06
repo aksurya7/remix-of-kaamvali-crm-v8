@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
 import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getMaidCompletion } from "@/lib/profileCompletion";
-import { getMaidShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
+import { getMaidShareText, getWhatsAppShareLink, getWhatsAppLink } from "@/lib/whatsappUtils";
 import EditMaidDialog from "@/components/EditMaidDialog";
 import ChangeLogViewer from "@/components/ChangeLogViewer";
 import {
