@@ -17,6 +17,10 @@ import { getMaidCompletion } from "@/lib/profileCompletion";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { getMaidShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
+import { Checkbox } from "@/components/ui/checkbox";
+import WhatsAppMessageDialog from "@/components/WhatsAppMessageDialog";
+import BulkCampaignDialog from "@/components/BulkCampaignDialog";
+import { SERVICE_LABELS as SL } from "@/types/maid";
 
 export default function MaidList() {
   const [searchParams, setSearchParams] = useSearchParams();
