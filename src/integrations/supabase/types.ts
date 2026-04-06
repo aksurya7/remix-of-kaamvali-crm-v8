@@ -47,19 +47,69 @@ export type Database = {
         }
         Relationships: []
       }
+      change_logs: {
+        Row: {
+          changed_by: string
+          created_at: string
+          entity_id: string
+          entity_type: string
+          field_name: string
+          id: string
+          new_value: string | null
+          old_value: string | null
+          reason: string
+        }
+        Insert: {
+          changed_by?: string
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          field_name: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          reason: string
+        }
+        Update: {
+          changed_by?: string
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          field_name?: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          reason?: string
+        }
+        Relationships: []
+      }
       clients: {
         Row: {
+          assigned_to: string | null
           bhk: string | null
           budget_max: number
           budget_min: number
           client_name: string
+          contract_document_url: string | null
+          contract_end_date: string | null
+          contract_offer_amount: number | null
+          contract_start_date: string | null
           created_at: string
+          enrolled_status: string | null
           hours_needed: string
           id: string
+          lead_score: number | null
+          lead_type: string | null
           live_in: boolean | null
           location: string
+          lost_reason: string | null
           num_persons: number | null
+          payment_details: string | null
+          payment_mode: string | null
           phone: string
+          pipeline_stage: string | null
+          ready_to_pay: boolean | null
+          score_note: string | null
           services_needed: string[]
           special_requirements: string | null
           status: string
@@ -67,17 +117,31 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          assigned_to?: string | null
           bhk?: string | null
           budget_max?: number
           budget_min?: number
           client_name: string
+          contract_document_url?: string | null
+          contract_end_date?: string | null
+          contract_offer_amount?: number | null
+          contract_start_date?: string | null
           created_at?: string
+          enrolled_status?: string | null
           hours_needed?: string
           id?: string
+          lead_score?: number | null
+          lead_type?: string | null
           live_in?: boolean | null
           location: string
+          lost_reason?: string | null
           num_persons?: number | null
+          payment_details?: string | null
+          payment_mode?: string | null
           phone: string
+          pipeline_stage?: string | null
+          ready_to_pay?: boolean | null
+          score_note?: string | null
           services_needed?: string[]
           special_requirements?: string | null
           status?: string
@@ -85,17 +149,31 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          assigned_to?: string | null
           bhk?: string | null
           budget_max?: number
           budget_min?: number
           client_name?: string
+          contract_document_url?: string | null
+          contract_end_date?: string | null
+          contract_offer_amount?: number | null
+          contract_start_date?: string | null
           created_at?: string
+          enrolled_status?: string | null
           hours_needed?: string
           id?: string
+          lead_score?: number | null
+          lead_type?: string | null
           live_in?: boolean | null
           location?: string
+          lost_reason?: string | null
           num_persons?: number | null
+          payment_details?: string | null
+          payment_mode?: string | null
           phone?: string
+          pipeline_stage?: string | null
+          ready_to_pay?: boolean | null
+          score_note?: string | null
           services_needed?: string[]
           special_requirements?: string | null
           status?: string
@@ -340,6 +418,33 @@ export type Database = {
           work_area?: string
           work_hours?: string
           work_type?: string
+        }
+        Relationships: []
+      }
+      pipeline_stages: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          is_default: boolean
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          name?: string
+          sort_order?: number
         }
         Relationships: []
       }
