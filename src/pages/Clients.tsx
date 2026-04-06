@@ -673,6 +673,28 @@ export default function Clients() {
           <AutoMatchView clients={clients} maids={maids} weights={weights} onSelectClient={(c) => { setSelectedClient(c); setTab("match"); }} />
         </TabsContent>
       </Tabs>
+
+      {editClient && (
+        <EditClientDialog
+          client={editClient}
+          open={!!editClient}
+          onClose={() => setEditClient(null)}
+          onSaved={(updated) => {
+            setClients((prev) => prev.map((c) => c.id === updated.id ? updated : c));
+            setEditClient(null);
+          }}
+          pipelineStages={pipelineStages}
+        />
+      )}
+      {logClient && (
+        <ChangeLogViewer
+          entityType="client"
+          entityId={logClient.id}
+          entityName={logClient.client_name}
+          open={!!logClient}
+          onClose={() => setLogClient(null)}
+        />
+      )}
     </AppLayout>
   );
 }
