@@ -117,6 +117,20 @@ export default function Clients() {
     setLoading(false);
   };
 
+  const toggleClientService = (s: ServiceType) => {
+    setClientFilterServices((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
+  };
+
+  const filteredClients = useMemo(() => {
+    return clients.filter((c) => {
+      const matchSearch = !clientSearch || c.client_name.toLowerCase().includes(clientSearch.toLowerCase()) || c.phone.includes(clientSearch) || c.location.toLowerCase().includes(clientSearch.toLowerCase());
+      const matchService = clientFilterServices.length === 0 || clientFilterServices.every((s) => c.services_needed.includes(s));
+      const matchLocation = !clientFilterLocation || c.location.toLowerCase().includes(clientFilterLocation.toLowerCase());
+      const matchStatus = !clientFilterStatus || c.status === clientFilterStatus;
+      return matchSearch && matchService && matchLocation && matchStatus;
+    });
+  }, [clients, clientSearch, clientFilterServices, clientFilterLocation, clientFilterStatus]);
+
   const matchResults = selectedClient
     ? maids
         .map((maid) => ({ maid, ...matchScore(selectedClient, maid, weights) }))
@@ -166,6 +180,8 @@ export default function Clients() {
     }
   };
 
+  const hasClientFilters = clientFilterServices.length > 0 || !!clientFilterLocation || !!clientFilterStatus || !!clientSearch;
+
   if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
 
   return (
@@ -180,11 +196,56 @@ export default function Clients() {
         </TabsList>
 
         <TabsContent value="list">
-          {clients.length === 0 ? (
-            <Card><CardContent className="p-8 text-center"><p className="text-muted-foreground">No client requirements yet.</p></CardContent></Card>
+          {/* Client filters */}
+          <div className="mb-4 space-y-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input placeholder="Search clients by name, phone, location..." value={clientSearch} onChange={(e) => setClientSearch(e.target.value)} className="pl-10" />
+            </div>
+            <div>
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Services needed (select multiple)</p>
+              <div className="flex flex-wrap gap-2">
+                <Badge variant={clientFilterServices.length === 0 ? "default" : "outline"} className="cursor-pointer" onClick={() => setClientFilterServices([])}>All</Badge>
+                {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((s) => (
+                  <Badge key={s} variant={clientFilterServices.includes(s) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleClientService(s)}>
+                    {SERVICE_ICONS[s]} {SERVICE_LABELS[s]}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <Select value={clientFilterLocation} onValueChange={setClientFilterLocation}>
+                <SelectTrigger className="h-8 text-xs w-40"><SelectValue placeholder="Location" /></SelectTrigger>
+                <SelectContent>{MUMBAI_AREAS.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
+              </Select>
+              <Select value={clientFilterStatus} onValueChange={setClientFilterStatus}>
+                <SelectTrigger className="h-8 text-xs w-32"><SelectValue placeholder="Status" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="open">Open</SelectItem>
+                  <SelectItem value="matched">Matched</SelectItem>
+                  <SelectItem value="closed">Closed</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {hasClientFilters && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs text-muted-foreground">Active:</span>
+                {clientFilterServices.map((s) => (
+                  <Badge key={s} variant="default" className="gap-1 text-[10px]">{SERVICE_ICONS[s]} {SERVICE_LABELS[s]} <X className="h-3 w-3 cursor-pointer" onClick={() => toggleClientService(s)} /></Badge>
+                ))}
+                {clientFilterLocation && <Badge variant="default" className="gap-1 text-[10px]">📍 {clientFilterLocation} <X className="h-3 w-3 cursor-pointer" onClick={() => setClientFilterLocation("")} /></Badge>}
+                {clientFilterStatus && <Badge variant="default" className="gap-1 text-[10px]">{clientFilterStatus} <X className="h-3 w-3 cursor-pointer" onClick={() => setClientFilterStatus("")} /></Badge>}
+                <button className="text-xs text-primary hover:underline" onClick={() => { setClientFilterServices([]); setClientFilterLocation(""); setClientFilterStatus(""); setClientSearch(""); }}>Clear all</button>
+              </div>
+            )}
+          </div>
+
+          <p className="mb-3 text-sm text-muted-foreground">{filteredClients.length} clients found</p>
+          {filteredClients.length === 0 ? (
+            <Card><CardContent className="p-8 text-center"><p className="text-muted-foreground">No clients match your filters.</p></CardContent></Card>
           ) : (
             <div className="space-y-3">
-               {clients.map((client) => {
+               {filteredClients.map((client) => {
                 const completion = getClientCompletion(client);
                 return (
                 <Card key={client.id}>
