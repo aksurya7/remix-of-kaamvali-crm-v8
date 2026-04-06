@@ -8,13 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
-import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2 } from "lucide-react";
+import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
 import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getMaidCompletion } from "@/lib/profileCompletion";
 import { getMaidShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
+import EditMaidDialog from "@/components/EditMaidDialog";
+import ChangeLogViewer from "@/components/ChangeLogViewer";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,11 +29,15 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
+const COMPANY_PHONE = "8828648202";
+
 export default function MaidProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [maid, setMaid] = useState<MaidProfileType | null>(null);
   const [loading, setLoading] = useState(true);
+  const [editOpen, setEditOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
