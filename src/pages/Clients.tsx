@@ -23,6 +23,9 @@ import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getClientCompletion } from "@/lib/profileCompletion";
 import EditClientDialog from "@/components/EditClientDialog";
 import ChangeLogViewer from "@/components/ChangeLogViewer";
+import { Checkbox } from "@/components/ui/checkbox";
+import WhatsAppMessageDialog from "@/components/WhatsAppMessageDialog";
+import BulkCampaignDialog from "@/components/BulkCampaignDialog";
 
 interface MatchWeights {
   service: number;
