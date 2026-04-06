@@ -286,6 +286,7 @@ export default function AdminSettings() {
       company_phone: companyPhone,
       sharing_enabled: sharingEnabled,
       export_enabled: exportEnabled,
+      daily_whatsapp_limit: dailyWhatsappLimit,
       public_fields: publicFields,
     };
     const { data: existing } = await supabase.from("company_settings").select("id").limit(1).maybeSingle();
