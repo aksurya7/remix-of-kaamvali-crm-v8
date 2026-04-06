@@ -9,7 +9,10 @@ export type ActionType =
   | "profile_viewed"
   | "profile_shared"
   | "data_exported"
-  | "chat_action";
+  | "chat_action"
+  | "record_deleted"
+  | "record_restored"
+  | "record_permanently_deleted";
 
 export async function logActivity(
   actionType: ActionType,
