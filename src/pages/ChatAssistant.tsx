@@ -53,20 +53,20 @@ interface MatchResult {
   matchBreakdown?: string;
 }
 
-const WELCOME_MSG = `👋 **Welcome to kaamvali.com Assistant!**
+const WELCOME_MSG = `🧞 **Hi there! 👋**
 
-Select an action from the dropdown, then describe what you need:
+I'm your **Genie Assistant** — I can do everything for you, just tell me!
 
-| Action | What it does |
+| Action | Example |
 |---|---|
-| 🔍 **Find Matching Maid** | Paste a requirement to see matching maids with scores |
-| 🔍 **Find Matching Client** | Find clients that match a maid's profile |
-| 📝 **Add Maid** | "Sunita, 9876543210, cook, Andheri, salary 15k" |
+| 🔍 **Find Maid** | "cook in Andheri, budget 15k" |
+| 🔍 **Find Client** | "need a client looking for babysitter" |
+| 📝 **Add Maid** | "Sunita, 9876543210, cook, Andheri, 15k" |
 | 👤 **Add Client** | "Household + cooking, Dindoshi, 16-17K" |
 | ✏️ **Edit Maid** | "Update Sunita phone 9999999999" |
-| ✏️ **Edit Client** | "Update client Sharma budget 20000" |
+| ✏️ **Edit Client** | "Update Sharma budget 20000" |
 
-I'll always **confirm before saving** anything.`;
+Select an action from the dropdown below and type away! I'll always **confirm before saving**.`;
 
 function loadPersistedMessages(): ChatMessage[] {
   try {
@@ -541,7 +541,7 @@ export default function ChatAssistant() {
     <AppLayout>
       <div className="mx-auto flex h-[calc(100vh-8rem)] max-w-4xl flex-col">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-foreground">AI Assistant</h2>
+          <h2 className="text-xl font-bold text-foreground">🧞 Genie Assistant</h2>
           <Button variant="ghost" size="sm" onClick={clearChat} className="text-xs text-muted-foreground">Clear Chat</Button>
         </div>
 
@@ -551,8 +551,8 @@ export default function ChatAssistant() {
               <div key={i}>
                 <div className={`flex gap-3 ${msg.role === "user" ? "justify-end" : ""}`}>
                   {msg.role === "assistant" && (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                      <Bot className="h-4 w-4 text-primary" />
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-primary/5 text-lg">
+                      🧞
                     </div>
                   )}
                   <div className={`max-w-[90%] rounded-xl px-4 py-3 text-sm ${
