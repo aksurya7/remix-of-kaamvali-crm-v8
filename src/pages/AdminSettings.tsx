@@ -203,22 +203,11 @@ export default function AdminSettings() {
         </TabsContent>
 
         <TabsContent value="skills">
-          <div className="space-y-4">
-            {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((service) => (
-              <Card key={service}>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm">{SERVICE_LABELS[service]} — Skill Fields</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex flex-wrap gap-2">
-                    {SERVICE_SKILLS[service].map((skill) => (
-                      <Badge key={skill} variant="outline" className="text-xs">{skill}</Badge>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <SkillsManager />
+        </TabsContent>
+
+        <TabsContent value="suggestions">
+          <SuggestionsManager />
         </TabsContent>
 
         <TabsContent value="template">
