@@ -37,9 +37,11 @@ export default function MaidList() {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [maids, setMaids] = useState<MaidProfile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectionMode, setSelectionMode] = useState(false);
   const [selectedMaids, setSelectedMaids] = useState<Set<string>>(new Set());
   const [waDialog, setWaDialog] = useState<{ maid: MaidProfile } | null>(null);
   const [showCampaign, setShowCampaign] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   // Apply URL-based filters from dashboard clicks
   useEffect(() => {
