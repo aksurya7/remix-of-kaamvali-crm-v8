@@ -305,7 +305,7 @@ export default function Clients() {
   const fetchData = async () => {
     setLoading(true);
     const [{ data: cd }, { data: md }, { data: ps }] = await Promise.all([
-      supabase.from("clients").select("*").order("created_at", { ascending: false }),
+      supabase.from("clients").select("*").is("deleted_at", null).order("created_at", { ascending: false }),
       supabase.from("maids").select("*"),
       supabase.from("pipeline_stages").select("*").order("sort_order"),
     ]);
