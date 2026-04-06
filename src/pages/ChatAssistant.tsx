@@ -551,8 +551,8 @@ export default function ChatAssistant() {
               <div key={i}>
                 <div className={`flex gap-3 ${msg.role === "user" ? "justify-end" : ""}`}>
                   {msg.role === "assistant" && (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                      <Bot className="h-4 w-4 text-primary" />
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-primary/5 text-lg">
+                      🧞
                     </div>
                   )}
                   <div className={`max-w-[90%] rounded-xl px-4 py-3 text-sm ${
