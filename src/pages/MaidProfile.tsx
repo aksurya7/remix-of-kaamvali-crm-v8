@@ -128,6 +128,12 @@ export default function MaidProfile() {
               <SelectItem value="on_hold">⏸️ On Hold</SelectItem>
             </SelectContent>
           </Select>
+          <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
+            <Edit className="mr-1 h-3 w-3" /> Edit
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setLogOpen(true)}>
+            <History className="mr-1 h-3 w-3" /> History
+          </Button>
           <Button size="sm" variant="outline" onClick={copyShareLink}>
             <Copy className="mr-1 h-3 w-3" /> Share
           </Button>
