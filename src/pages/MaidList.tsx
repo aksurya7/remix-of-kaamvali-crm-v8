@@ -141,7 +141,25 @@ export default function MaidList() {
         <Button variant="outline" size="sm" onClick={() => { exportMaidsToExcel(filtered); logActivity("data_exported", `Exported ${filtered.length} maids`); }}>
           <Download className="mr-1 h-3 w-3" /> Export Excel
         </Button>
+        {selectedMaids.size > 0 && (
+          <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowCampaign(true)}>
+            <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedMaids.size})
+          </Button>
+        )}
       </div>
+
+      {/* Multi-select controls */}
+      {filtered.length > 0 && (
+        <div className="mb-2 flex items-center gap-2">
+          <Checkbox
+            checked={selectedMaids.size === filtered.length && filtered.length > 0}
+            onCheckedChange={(checked) => checked ? selectAllFiltered() : clearSelection()}
+          />
+          <span className="text-xs text-muted-foreground">
+            {selectedMaids.size > 0 ? `${selectedMaids.size} selected` : "Select all"}
+          </span>
+        </div>
+      )}
 
       <div className="mb-4 space-y-3">
         {/* Search */}
