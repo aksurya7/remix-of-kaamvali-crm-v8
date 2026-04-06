@@ -370,12 +370,16 @@ export default function Clients() {
     setWeights((prev) => ({ ...prev, [key]: value }));
   };
 
-  const deleteClient = async (id: string) => {
-    const { error } = await supabase.from("clients").delete().eq("id", id);
-    if (!error) {
-      toast({ title: "Client Deleted" });
-      fetchData();
-    }
+  const softDeleteClient = async (id: string, name: string) => {
+    await supabase.from("clients").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
+    logActivity("record_deleted", `Soft-deleted client "${name}"`, "client", id);
+    toast({ title: `${name} moved to trash` });
+    fetchData();
+  };
+
+  const exitSelectionMode = () => {
+    setSelectionMode(false);
+    setSelectedClients(new Set());
   };
 
   const hasClientFilters = clientFilterServices.length > 0 || !!clientFilterLocation || !!clientFilterStatus || !!clientSearch;
