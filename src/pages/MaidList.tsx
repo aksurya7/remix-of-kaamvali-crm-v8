@@ -350,12 +350,14 @@ export default function MaidList() {
               const completion = getMaidCompletion(maid);
               return (
                 <div key={maid.id} className="flex items-center gap-2">
-                  <div onClick={(e) => e.stopPropagation()}>
-                    <Checkbox
-                      checked={selectedMaids.has(maid.id)}
-                      onCheckedChange={() => toggleMaidSelect(maid.id)}
-                    />
-                  </div>
+                  {selectionMode && (
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <Checkbox
+                        checked={selectedMaids.has(maid.id)}
+                        onCheckedChange={() => toggleMaidSelect(maid.id)}
+                      />
+                    </div>
+                  )}
                   <Link to={`/maid/${maid.id}`} className="block flex-1">
                     <Card className="transition-shadow hover:shadow-md cursor-pointer">
                       <CardContent className="flex items-start gap-3 p-3 sm:items-center sm:gap-4 sm:p-4">
@@ -399,6 +401,12 @@ export default function MaidList() {
                               setWaDialog({ maid });
                             }} className="inline-flex items-center gap-1 text-xs text-green-600 hover:underline">
                               <MessageCircle className="h-3 w-3" /> WA
+                            </button>
+                            <button onClick={(e) => {
+                              e.preventDefault();
+                              setDeleteTarget({ id: maid.id, name: maid.name });
+                            }} className="inline-flex items-center gap-1 text-xs text-destructive hover:underline">
+                              <Trash2 className="h-3 w-3" /> Del
                             </button>
                           </div>
                         </div>
