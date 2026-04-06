@@ -360,6 +360,7 @@ export default function AdminSettings() {
           <TabsTrigger value="template"><FileText className="mr-1 h-3 w-3" /> PDF Template</TabsTrigger>
           <TabsTrigger value="knowledge"><BookOpen className="mr-1 h-3 w-3" /> Knowledge Base</TabsTrigger>
           <TabsTrigger value="whatsapp"><MessageCircle className="mr-1 h-3 w-3" /> WhatsApp</TabsTrigger>
+          <TabsTrigger value="docs"><HelpCircle className="mr-1 h-3 w-3" /> Docs</TabsTrigger>
         </TabsList>
 
         <TabsContent value="branding">
