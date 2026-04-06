@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Phone, Download, FileText, Loader2, X, SlidersHorizontal, ChevronDown, ChevronUp } from "lucide-react";
+import { Search, Phone, Download, FileText, Loader2, X, SlidersHorizontal, ChevronDown, ChevronUp, MessageCircle } from "lucide-react";
 import { exportMaidsToExcel } from "@/lib/exportUtils";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
 import { logActivity } from "@/lib/activityLogger";
@@ -16,6 +16,7 @@ import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getMaidCompletion } from "@/lib/profileCompletion";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { getMaidShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
 
 export default function MaidList() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -318,6 +319,13 @@ export default function MaidList() {
                           </a>
                           <button onClick={(e) => { e.preventDefault(); generateMaidPDF(maid, getTemplate()); }} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
                             <FileText className="h-3 w-3" /> PDF
+                          </button>
+                          <button onClick={(e) => {
+                            e.preventDefault();
+                            const text = getMaidShareText(maid) + `\n\n🔗 ${window.location.origin}/share/maid/${maid.id}`;
+                            window.open(getWhatsAppShareLink(text), "_blank");
+                          }} className="inline-flex items-center gap-1 text-xs text-green-600 hover:underline">
+                            <MessageCircle className="h-3 w-3" /> WA
                           </button>
                         </div>
                       </div>

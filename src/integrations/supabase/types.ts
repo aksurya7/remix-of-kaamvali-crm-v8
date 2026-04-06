@@ -149,6 +149,71 @@ export type Database = {
         }
         Relationships: []
       }
+      custom_skills: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          parent_id: string | null
+          service_type: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          parent_id?: string | null
+          service_type: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          parent_id?: string | null
+          service_type?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_skills_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "custom_skills"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      field_suggestions: {
+        Row: {
+          created_at: string
+          created_by: string
+          field_name: string
+          id: string
+          status: string
+          value: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          field_name: string
+          id?: string
+          status?: string
+          value: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          field_name?: string
+          id?: string
+          status?: string
+          value?: string
+        }
+        Relationships: []
+      }
       knowledge_base: {
         Row: {
           category: string

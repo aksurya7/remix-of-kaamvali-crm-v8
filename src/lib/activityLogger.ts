@@ -7,6 +7,7 @@ export type ActionType =
   | "client_edited"
   | "match_searched"
   | "profile_viewed"
+  | "profile_shared"
   | "data_exported"
   | "chat_action";
 
