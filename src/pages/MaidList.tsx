@@ -320,6 +320,13 @@ export default function MaidList() {
                           <button onClick={(e) => { e.preventDefault(); generateMaidPDF(maid, getTemplate()); }} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
                             <FileText className="h-3 w-3" /> PDF
                           </button>
+                          <button onClick={(e) => {
+                            e.preventDefault();
+                            const text = getMaidShareText(maid) + `\n\n🔗 ${window.location.origin}/share/maid/${maid.id}`;
+                            window.open(getWhatsAppShareLink(text), "_blank");
+                          }} className="inline-flex items-center gap-1 text-xs text-green-600 hover:underline">
+                            <MessageCircle className="h-3 w-3" /> WA
+                          </button>
                         </div>
                       </div>
                     </CardContent>
