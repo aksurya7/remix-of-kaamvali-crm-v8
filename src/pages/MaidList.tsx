@@ -89,6 +89,20 @@ export default function MaidList() {
 
   const hasActiveFilters = filterServices.length > 0 || filterLocations.length > 0 || filterWorkTypes.length > 0 || !!filterSalaryMin || !!filterSalaryMax || !!filterExpMin || !!filterStatus || !!filterGender || !!filterWorkHours || !!search;
 
+  const toggleMaidSelect = (id: string) => {
+    setSelectedMaids((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const selectAllFiltered = () => {
+    setSelectedMaids(new Set(filtered.map((m) => m.id)));
+  };
+
+  const clearSelection = () => setSelectedMaids(new Set());
+
   // Unique locations from data
   const availableLocations = useMemo(() => {
     const locs = new Set<string>();
