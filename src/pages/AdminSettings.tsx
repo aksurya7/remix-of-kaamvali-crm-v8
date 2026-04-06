@@ -478,6 +478,23 @@ export default function AdminSettings() {
             </div>
           </div>
         </TabsContent>
+
+        <TabsContent value="whatsapp">
+          <div className="space-y-4">
+            <Card>
+              <CardHeader><CardTitle className="text-sm">WhatsApp Settings</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label>Daily Message Limit</Label>
+                  <Input type="number" value={dailyWhatsappLimit} onChange={(e) => setDailyWhatsappLimit(parseInt(e.target.value) || 50)} />
+                  <p className="text-[10px] text-muted-foreground">Maximum messages per day to prevent WhatsApp restrictions</p>
+                </div>
+                <Button onClick={saveSettings}><Save className="mr-2 h-4 w-4" /> Save Settings</Button>
+              </CardContent>
+            </Card>
+            <WhatsAppTemplatesManager />
+          </div>
+        </TabsContent>
       </Tabs>
     </AppLayout>
   );
