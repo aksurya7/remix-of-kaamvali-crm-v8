@@ -16,6 +16,7 @@ import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getMaidCompletion } from "@/lib/profileCompletion";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { getMaidShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
 
 export default function MaidList() {
   const [searchParams, setSearchParams] = useSearchParams();
