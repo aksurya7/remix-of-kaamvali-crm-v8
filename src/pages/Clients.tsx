@@ -512,6 +512,9 @@ export default function Clients() {
                         <Button size="sm" variant="ghost" className="text-destructive text-xs" onClick={() => deleteClient(client.id)}>
                           <Trash2 className="mr-1 h-3 w-3" /> Delete
                         </Button>
+                        <Button size="sm" variant="ghost" className="text-green-600 text-xs" onClick={() => setWaClientDialog(client)}>
+                          <MessageCircle className="mr-1 h-3 w-3" /> WA
+                        </Button>
                       </div>
                     </div>
                   </CardContent>
