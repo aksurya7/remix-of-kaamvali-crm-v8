@@ -14,7 +14,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
-import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2, Trash2, Search, X, Zap, Users, Briefcase, ChevronDown, ChevronUp, MessageCircle, Edit, History } from "lucide-react";
+import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2, Trash2, Search, X, Zap, Users, Briefcase, ChevronDown, ChevronUp, MessageCircle, Edit, History, CheckSquare } from "lucide-react";
 import { getMatchShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -23,6 +23,9 @@ import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getClientCompletion } from "@/lib/profileCompletion";
 import EditClientDialog from "@/components/EditClientDialog";
 import ChangeLogViewer from "@/components/ChangeLogViewer";
+import { Checkbox } from "@/components/ui/checkbox";
+import WhatsAppMessageDialog from "@/components/WhatsAppMessageDialog";
+import BulkCampaignDialog from "@/components/BulkCampaignDialog";
 
 interface MatchWeights {
   service: number;
@@ -283,6 +286,17 @@ export default function Clients() {
   const [editClient, setEditClient] = useState<any>(null);
   const [logClient, setLogClient] = useState<any>(null);
   const [pipelineStages, setPipelineStages] = useState<any[]>([]);
+  const [selectedClients, setSelectedClients] = useState<Set<string>>(new Set());
+  const [waClientDialog, setWaClientDialog] = useState<any>(null);
+  const [showClientCampaign, setShowClientCampaign] = useState(false);
+
+  const toggleClientSelect = (id: string) => {
+    setSelectedClients((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
 
   useEffect(() => { fetchData(); }, []);
 
@@ -368,7 +382,14 @@ export default function Clients() {
 
   return (
     <AppLayout>
-      <h2 className="mb-4 text-xl font-bold text-foreground">Client Requirements</h2>
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-xl font-bold text-foreground">Client Requirements</h2>
+        {selectedClients.size > 0 && (
+          <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowClientCampaign(true)}>
+            <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedClients.size})
+          </Button>
+        )}
+      </div>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-4">
@@ -428,10 +449,24 @@ export default function Clients() {
             <Card><CardContent className="p-8 text-center"><p className="text-muted-foreground">No clients match your filters.</p></CardContent></Card>
           ) : (
             <div className="space-y-3">
+              {/* Select all */}
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  checked={selectedClients.size === filteredClients.length && filteredClients.length > 0}
+                  onCheckedChange={(checked) => setSelectedClients(checked ? new Set(filteredClients.map(c => c.id)) : new Set())}
+                />
+                <span className="text-xs text-muted-foreground">{selectedClients.size > 0 ? `${selectedClients.size} selected` : "Select all"}</span>
+              </div>
                {filteredClients.map((client) => {
                 const completion = getClientCompletion(client);
                 return (
-                <Card key={client.id}>
+                <div key={client.id} className="flex items-start gap-2">
+                  <Checkbox
+                    checked={selectedClients.has(client.id)}
+                    onCheckedChange={() => toggleClientSelect(client.id)}
+                    className="mt-4"
+                  />
+                  <Card className="flex-1">
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between">
                       <div className="flex-1 min-w-0">
@@ -477,10 +512,14 @@ export default function Clients() {
                         <Button size="sm" variant="ghost" className="text-destructive text-xs" onClick={() => deleteClient(client.id)}>
                           <Trash2 className="mr-1 h-3 w-3" /> Delete
                         </Button>
+                        <Button size="sm" variant="ghost" className="text-green-600 text-xs" onClick={() => setWaClientDialog(client)}>
+                          <MessageCircle className="mr-1 h-3 w-3" /> WA
+                        </Button>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
+                </div>
                 );
               })}
             </div>
@@ -695,6 +734,40 @@ export default function Clients() {
           onClose={() => setLogClient(null)}
         />
       )}
+
+      {/* WhatsApp Message Dialog */}
+      {waClientDialog && (
+        <WhatsAppMessageDialog
+          open={!!waClientDialog}
+          onClose={() => setWaClientDialog(null)}
+          recipientName={waClientDialog.client_name}
+          recipientPhone={waClientDialog.phone}
+          category="client"
+          variables={{
+            name: waClientDialog.client_name,
+            location: waClientDialog.location,
+            services: waClientDialog.services_needed.map((s: string) => SERVICE_LABELS[s as ServiceType]).join(", "),
+            budget: `${waClientDialog.budget_min/1000}-${waClientDialog.budget_max/1000}K`,
+          }}
+        />
+      )}
+
+      {/* Bulk Campaign Dialog */}
+      <BulkCampaignDialog
+        open={showClientCampaign}
+        onClose={() => setShowClientCampaign(false)}
+        entityType="client"
+        recipients={filteredClients.filter((c) => selectedClients.has(c.id)).map((c) => ({
+          name: c.client_name,
+          phone: c.phone,
+          variables: {
+            name: c.client_name,
+            location: c.location,
+            services: c.services_needed.map((s: string) => SERVICE_LABELS[s as ServiceType]).join(", "),
+            budget: `${c.budget_min/1000}-${c.budget_max/1000}K`,
+          },
+        }))}
+      />
     </AppLayout>
   );
 }

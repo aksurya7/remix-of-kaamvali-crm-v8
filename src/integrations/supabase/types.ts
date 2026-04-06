@@ -187,6 +187,7 @@ export type Database = {
           company_name: string
           company_phone: string | null
           created_at: string
+          daily_whatsapp_limit: number | null
           export_enabled: boolean | null
           id: string
           knowledge_base_text: string | null
@@ -201,6 +202,7 @@ export type Database = {
           company_name?: string
           company_phone?: string | null
           created_at?: string
+          daily_whatsapp_limit?: number | null
           export_enabled?: boolean | null
           id?: string
           knowledge_base_text?: string | null
@@ -215,6 +217,7 @@ export type Database = {
           company_name?: string
           company_phone?: string | null
           created_at?: string
+          daily_whatsapp_limit?: number | null
           export_enabled?: boolean | null
           id?: string
           knowledge_base_text?: string | null
@@ -421,6 +424,50 @@ export type Database = {
         }
         Relationships: []
       }
+      message_logs: {
+        Row: {
+          campaign_id: string | null
+          created_at: string
+          id: string
+          message_body: string
+          recipient_name: string
+          recipient_phone: string
+          sender: string
+          status: string
+          template_id: string | null
+        }
+        Insert: {
+          campaign_id?: string | null
+          created_at?: string
+          id?: string
+          message_body: string
+          recipient_name: string
+          recipient_phone: string
+          sender?: string
+          status?: string
+          template_id?: string | null
+        }
+        Update: {
+          campaign_id?: string | null
+          created_at?: string
+          id?: string
+          message_body?: string
+          recipient_name?: string
+          recipient_phone?: string
+          sender?: string
+          status?: string
+          template_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_logs_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pipeline_stages: {
         Row: {
           category: string
@@ -445,6 +492,33 @@ export type Database = {
           is_default?: boolean
           name?: string
           sort_order?: number
+        }
+        Relationships: []
+      }
+      whatsapp_templates: {
+        Row: {
+          body: string
+          category: string
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          category?: string
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          category?: string
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
         }
         Relationships: []
       }

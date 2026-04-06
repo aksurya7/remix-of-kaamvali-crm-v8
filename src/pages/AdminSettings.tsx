@@ -12,7 +12,7 @@ import { SERVICE_LABELS, ServiceType } from "@/types/maid";
 import { SERVICE_SKILLS } from "@/data/serviceSkills";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Building2, Palette, BookOpen, Plus, Trash2, Save, FileText, Download, Share2, Shield, Check, X, AlertTriangle } from "lucide-react";
+import { Building2, Palette, BookOpen, Plus, Trash2, Save, FileText, Download, Share2, Shield, Check, X, AlertTriangle, MessageCircle } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import ProfileTemplateSettings from "@/components/admin/ProfileTemplateSettings";
 import { exportAllToExcel } from "@/lib/exportUtils";
@@ -156,6 +156,80 @@ function SuggestionsManager() {
   );
 }
 
+function WhatsAppTemplatesManager() {
+  const [templates, setTemplates] = useState<any[]>([]);
+  const [newName, setNewName] = useState("");
+  const [newBody, setNewBody] = useState("");
+  const [newCat, setNewCat] = useState("general");
+  const { toast } = useToast();
+
+  useEffect(() => { fetchTemplates(); }, []);
+
+  const fetchTemplates = async () => {
+    const { data } = await supabase.from("whatsapp_templates").select("*").order("created_at");
+    if (data) setTemplates(data);
+  };
+
+  const addTemplate = async () => {
+    if (!newName || !newBody) return;
+    await supabase.from("whatsapp_templates").insert({ name: newName, body: newBody, category: newCat });
+    toast({ title: "Template added" });
+    setNewName(""); setNewBody(""); setNewCat("general");
+    fetchTemplates();
+  };
+
+  const deleteTemplate = async (id: string) => {
+    await supabase.from("whatsapp_templates").delete().eq("id", id);
+    fetchTemplates();
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader><CardTitle className="text-sm">Add WhatsApp Template</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Template Name</Label>
+              <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Job Offer" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Category</Label>
+              <Input value={newCat} onChange={(e) => setNewCat(e.target.value)} placeholder="maid, client, campaign" />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Message Body</Label>
+            <Textarea value={newBody} onChange={(e) => setNewBody(e.target.value)} rows={4} placeholder="Use {{name}}, {{location}}, {{services}}, {{salary}}, {{budget}}, {{experience}}..." />
+            <p className="text-[10px] text-muted-foreground">Variables: {"{{name}}, {{location}}, {{services}}, {{salary}}, {{budget}}, {{experience}}"}</p>
+          </div>
+          <Button size="sm" onClick={addTemplate} disabled={!newName || !newBody}>
+            <Plus className="mr-1 h-3 w-3" /> Add Template
+          </Button>
+        </CardContent>
+      </Card>
+
+      {templates.map((t) => (
+        <Card key={t.id}>
+          <CardContent className="flex items-start justify-between p-4">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <p className="font-medium text-foreground text-sm">{t.name}</p>
+                <Badge variant="outline" className="text-[10px]">{t.category}</Badge>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground whitespace-pre-wrap line-clamp-3">{t.body}</p>
+            </div>
+            <Button variant="ghost" size="icon" className="shrink-0" onClick={() => deleteTemplate(t.id)}>
+              <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+          </CardContent>
+        </Card>
+      ))}
+      {templates.length === 0 && <p className="text-center text-sm text-muted-foreground py-4">No templates yet.</p>}
+    </div>
+  );
+}
+
 export default function AdminSettings() {
   const [companyName, setCompanyName] = useState("kaamvali.com");
   const [logoUrl, setLogoUrl] = useState("");
@@ -169,6 +243,7 @@ export default function AdminSettings() {
   const [newCategory, setNewCategory] = useState("general");
   const [sharingEnabled, setSharingEnabled] = useState(true);
   const [exportEnabled, setExportEnabled] = useState(true);
+  const [dailyWhatsappLimit, setDailyWhatsappLimit] = useState(50);
   const [publicFields, setPublicFields] = useState<Record<string, boolean>>({
     name: true, location: true, skills: true, salary: true, photo: true, experience: true,
   });
@@ -191,6 +266,7 @@ export default function AdminSettings() {
       setKbText(data.knowledge_base_text || "");
       setSharingEnabled((data as any).sharing_enabled ?? true);
       setExportEnabled((data as any).export_enabled ?? true);
+      setDailyWhatsappLimit((data as any).daily_whatsapp_limit || 50);
       if ((data as any).public_fields) setPublicFields((data as any).public_fields);
     }
   };
@@ -210,6 +286,7 @@ export default function AdminSettings() {
       company_phone: companyPhone,
       sharing_enabled: sharingEnabled,
       export_enabled: exportEnabled,
+      daily_whatsapp_limit: dailyWhatsappLimit,
       public_fields: publicFields,
     };
     const { data: existing } = await supabase.from("company_settings").select("id").limit(1).maybeSingle();
@@ -281,6 +358,7 @@ export default function AdminSettings() {
           <TabsTrigger value="suggestions"><AlertTriangle className="mr-1 h-3 w-3" /> Suggestions</TabsTrigger>
           <TabsTrigger value="template"><FileText className="mr-1 h-3 w-3" /> PDF Template</TabsTrigger>
           <TabsTrigger value="knowledge"><BookOpen className="mr-1 h-3 w-3" /> Knowledge Base</TabsTrigger>
+          <TabsTrigger value="whatsapp"><MessageCircle className="mr-1 h-3 w-3" /> WhatsApp</TabsTrigger>
         </TabsList>
 
         <TabsContent value="branding">
@@ -398,6 +476,23 @@ export default function AdminSettings() {
                 <p className="text-center text-sm text-muted-foreground py-8">No articles yet.</p>
               )}
             </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="whatsapp">
+          <div className="space-y-4">
+            <Card>
+              <CardHeader><CardTitle className="text-sm">WhatsApp Settings</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label>Daily Message Limit</Label>
+                  <Input type="number" value={dailyWhatsappLimit} onChange={(e) => setDailyWhatsappLimit(parseInt(e.target.value) || 50)} />
+                  <p className="text-[10px] text-muted-foreground">Maximum messages per day to prevent WhatsApp restrictions</p>
+                </div>
+                <Button onClick={saveSettings}><Save className="mr-2 h-4 w-4" /> Save Settings</Button>
+              </CardContent>
+            </Card>
+            <WhatsAppTemplatesManager />
           </div>
         </TabsContent>
       </Tabs>
