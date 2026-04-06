@@ -279,16 +279,23 @@ export default function Clients() {
   const [clientFilterLocation, setClientFilterLocation] = useState("");
   const [clientFilterStatus, setClientFilterStatus] = useState("");
 
+  // Edit/Log state
+  const [editClient, setEditClient] = useState<any>(null);
+  const [logClient, setLogClient] = useState<any>(null);
+  const [pipelineStages, setPipelineStages] = useState<any[]>([]);
+
   useEffect(() => { fetchData(); }, []);
 
   const fetchData = async () => {
     setLoading(true);
-    const [{ data: cd }, { data: md }] = await Promise.all([
+    const [{ data: cd }, { data: md }, { data: ps }] = await Promise.all([
       supabase.from("clients").select("*").order("created_at", { ascending: false }),
       supabase.from("maids").select("*"),
+      supabase.from("pipeline_stages").select("*").order("sort_order"),
     ]);
     if (cd) setClients(cd as any[]);
     if (md) setMaids(md as unknown as MaidProfile[]);
+    if (ps) setPipelineStages(ps);
     setLoading(false);
   };
 
