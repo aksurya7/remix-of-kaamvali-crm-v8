@@ -480,11 +480,13 @@ export default function Clients() {
                 const completion = getClientCompletion(client);
                 return (
                 <div key={client.id} className="flex items-start gap-2">
-                  <Checkbox
-                    checked={selectedClients.has(client.id)}
-                    onCheckedChange={() => toggleClientSelect(client.id)}
-                    className="mt-4"
-                  />
+                  {selectionMode && (
+                    <Checkbox
+                      checked={selectedClients.has(client.id)}
+                      onCheckedChange={() => toggleClientSelect(client.id)}
+                      className="mt-4"
+                    />
+                  )}
                   <Card className="flex-1">
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between">
