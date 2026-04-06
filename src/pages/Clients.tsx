@@ -286,9 +286,11 @@ export default function Clients() {
   const [editClient, setEditClient] = useState<any>(null);
   const [logClient, setLogClient] = useState<any>(null);
   const [pipelineStages, setPipelineStages] = useState<any[]>([]);
+  const [selectionMode, setSelectionMode] = useState(false);
   const [selectedClients, setSelectedClients] = useState<Set<string>>(new Set());
   const [waClientDialog, setWaClientDialog] = useState<any>(null);
   const [showClientCampaign, setShowClientCampaign] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   const toggleClientSelect = (id: string) => {
     setSelectedClients((prev) => {
