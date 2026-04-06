@@ -336,6 +336,7 @@ export type Database = {
           current_address: string
           deleted_at: string | null
           documents: Json
+          end_time: string | null
           experience_years: number | null
           gender: string
           id: string
@@ -351,6 +352,7 @@ export type Database = {
           salary_expectation: number | null
           services: string[]
           skills: Json
+          start_time: string | null
           status: string
           times_hired: number
           times_shared: number
@@ -370,6 +372,7 @@ export type Database = {
           current_address: string
           deleted_at?: string | null
           documents?: Json
+          end_time?: string | null
           experience_years?: number | null
           gender?: string
           id?: string
@@ -385,6 +388,7 @@ export type Database = {
           salary_expectation?: number | null
           services?: string[]
           skills?: Json
+          start_time?: string | null
           status?: string
           times_hired?: number
           times_shared?: number
@@ -404,6 +408,7 @@ export type Database = {
           current_address?: string
           deleted_at?: string | null
           documents?: Json
+          end_time?: string | null
           experience_years?: number | null
           gender?: string
           id?: string
@@ -419,6 +424,7 @@ export type Database = {
           salary_expectation?: number | null
           services?: string[]
           skills?: Json
+          start_time?: string | null
           status?: string
           times_hired?: number
           times_shared?: number
