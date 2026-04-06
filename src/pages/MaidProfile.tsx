@@ -91,9 +91,9 @@ export default function MaidProfile() {
   };
 
   const shareWhatsApp = () => {
-    const url = encodeURIComponent(`${window.location.origin}/share/maid/${maid.id}`);
-    const text = encodeURIComponent(`Check out ${maid.name}'s profile on kaamvali.com`);
-    window.open(`https://wa.me/?text=${text}%20${url}`, "_blank");
+    const shareText = getMaidShareText(maid) + `\n\n🔗 ${window.location.origin}/share/maid/${maid.id}`;
+    window.open(getWhatsAppShareLink(shareText), "_blank");
+    logActivity("profile_shared", `Shared ${maid.name} via WhatsApp`, "maid", maid.id);
   };
 
   return (
