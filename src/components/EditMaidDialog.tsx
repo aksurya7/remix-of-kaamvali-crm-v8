@@ -1,0 +1,235 @@
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { SERVICE_LABELS, ServiceType, MaidProfile, MaidStatus } from "@/types/maid";
+import { MUMBAI_AREAS } from "@/data/serviceSkills";
+import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { logActivity } from "@/lib/activityLogger";
+import ChangeReasonDialog from "./ChangeReasonDialog";
+
+interface Props {
+  maid: MaidProfile;
+  open: boolean;
+  onClose: () => void;
+  onSaved: (updated: MaidProfile) => void;
+}
+
+export default function EditMaidDialog({ maid, open, onClose, onSaved }: Props) {
+  const [form, setForm] = useState({ ...maid });
+  const [showReason, setShowReason] = useState(false);
+  const { toast } = useToast();
+
+  const u = (k: string, v: any) => setForm((p) => ({ ...p, [k]: v }));
+
+  const getChanges = (): { field: string; old: string; new: string }[] => {
+    const changes: { field: string; old: string; new: string }[] = [];
+    const fields = ["name", "phone", "alt_phone", "age", "gender", "religion", "work_area", "current_address", "native_place", "work_type", "work_hours", "salary_expectation", "experience_years", "status", "caller_notes", "lead_source"] as const;
+    fields.forEach((f) => {
+      if (String(form[f] ?? "") !== String(maid[f] ?? "")) {
+        changes.push({ field: f, old: String(maid[f] ?? ""), new: String(form[f] ?? "") });
+      }
+    });
+    return changes;
+  };
+
+  const handleSave = () => {
+    const changes = getChanges();
+    if (changes.length === 0) {
+      toast({ title: "No changes detected" });
+      return;
+    }
+    setShowReason(true);
+  };
+
+  const confirmSave = async (reason: string) => {
+    const changes = getChanges();
+    const { error } = await supabase.from("maids").update({
+      name: form.name,
+      phone: form.phone,
+      alt_phone: form.alt_phone || null,
+      age: form.age || null,
+      gender: form.gender,
+      religion: form.religion || null,
+      work_area: form.work_area,
+      current_address: form.current_address,
+      native_place: form.native_place || null,
+      work_type: form.work_type,
+      work_hours: form.work_hours,
+      salary_expectation: form.salary_expectation || null,
+      experience_years: form.experience_years || null,
+      status: form.status,
+      caller_notes: form.caller_notes || null,
+      lead_source: form.lead_source,
+    }).eq("id", maid.id);
+
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+      return;
+    }
+
+    // Log all changes
+    for (const c of changes) {
+      await supabase.from("change_logs").insert({
+        entity_type: "maid",
+        entity_id: maid.id,
+        field_name: c.field,
+        old_value: c.old,
+        new_value: c.new,
+        changed_by: "Admin",
+        reason,
+      });
+    }
+
+    logActivity("maid_edited", `Edited ${maid.name}: ${changes.map((c) => c.field).join(", ")}`, "maid", maid.id);
+    toast({ title: "Maid Updated ✅" });
+    setShowReason(false);
+    onSaved({ ...maid, ...form });
+    onClose();
+  };
+
+  const toggleService = (s: ServiceType) => {
+    const svcs = [...(form.services as ServiceType[])];
+    u("services", svcs.includes(s) ? svcs.filter((x) => x !== s) : [...svcs, s]);
+  };
+
+  return (
+    <>
+      <Dialog open={open && !showReason} onOpenChange={(o) => { if (!o) onClose(); }}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Maid — {maid.name}</DialogTitle>
+            <DialogDescription>Update maid profile details. All changes require a reason.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Name *</Label>
+              <Input value={form.name} onChange={(e) => u("name", e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Phone *</Label>
+              <Input value={form.phone} onChange={(e) => u("phone", e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Alt Phone</Label>
+              <Input value={form.alt_phone || ""} onChange={(e) => u("alt_phone", e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Age</Label>
+              <Input type="number" value={form.age || ""} onChange={(e) => u("age", parseInt(e.target.value) || null)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Gender</Label>
+              <Select value={form.gender} onValueChange={(v) => u("gender", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="female">Female</SelectItem>
+                  <SelectItem value="male">Male</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Religion</Label>
+              <Input value={form.religion || ""} onChange={(e) => u("religion", e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Work Area *</Label>
+              <Select value={form.work_area} onValueChange={(v) => u("work_area", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{MUMBAI_AREAS.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Status</Label>
+              <Select value={form.status} onValueChange={(v) => u("status", v as MaidStatus)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="inactive">Inactive</SelectItem>
+                  <SelectItem value="on_hold">On Hold</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Work Type</Label>
+              <Select value={form.work_type} onValueChange={(v) => u("work_type", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="full_time">Full Time</SelectItem>
+                  <SelectItem value="part_time">Part Time</SelectItem>
+                  <SelectItem value="live_in">Live In</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Work Hours</Label>
+              <Select value={form.work_hours} onValueChange={(v) => u("work_hours", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {["1","2","3","4","5","6","7","8","10","12","24"].map((h) => (
+                    <SelectItem key={h} value={h}>{h === "24" ? "24 Hrs (Live-in)" : `${h} Hrs`}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Salary (₹)</Label>
+              <Input type="number" value={form.salary_expectation || ""} onChange={(e) => u("salary_expectation", parseInt(e.target.value) || null)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Experience (years)</Label>
+              <Input type="number" value={form.experience_years || ""} onChange={(e) => u("experience_years", parseInt(e.target.value) || null)} />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Current Address</Label>
+              <Input value={form.current_address} onChange={(e) => u("current_address", e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Native Place</Label>
+              <Input value={form.native_place || ""} onChange={(e) => u("native_place", e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Lead Source</Label>
+              <Select value={form.lead_source} onValueChange={(v) => u("lead_source", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="whatsapp_ad">WhatsApp Ad</SelectItem>
+                  <SelectItem value="facebook_ad">Facebook Ad</SelectItem>
+                  <SelectItem value="referral">Referral</SelectItem>
+                  <SelectItem value="walk_in">Walk In</SelectItem>
+                  <SelectItem value="phone_call">Phone Call</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Services</Label>
+              <div className="flex flex-wrap gap-2">
+                {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((s) => (
+                  <Badge key={s} variant={(form.services as ServiceType[]).includes(s) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleService(s)}>
+                    {SERVICE_LABELS[s]}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Caller Notes</Label>
+              <Textarea value={form.caller_notes || ""} onChange={(e) => u("caller_notes", e.target.value)} rows={2} />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 mt-4">
+            <Button variant="outline" onClick={onClose}>Cancel</Button>
+            <Button onClick={handleSave}>Save Changes</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <ChangeReasonDialog open={showReason} onClose={() => setShowReason(false)} onConfirm={confirmSave} />
+    </>
+  );
+}

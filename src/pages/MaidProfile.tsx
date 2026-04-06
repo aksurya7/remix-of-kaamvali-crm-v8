@@ -8,13 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
-import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2 } from "lucide-react";
+import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
 import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getMaidCompletion } from "@/lib/profileCompletion";
-import { getMaidShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
+import { getMaidShareText, getWhatsAppShareLink, getWhatsAppLink } from "@/lib/whatsappUtils";
+import EditMaidDialog from "@/components/EditMaidDialog";
+import ChangeLogViewer from "@/components/ChangeLogViewer";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,11 +29,15 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
+const COMPANY_PHONE = "8828648202";
+
 export default function MaidProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [maid, setMaid] = useState<MaidProfileType | null>(null);
   const [loading, setLoading] = useState(true);
+  const [editOpen, setEditOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -96,6 +102,16 @@ export default function MaidProfile() {
     logActivity("profile_shared", `Shared ${maid.name} via WhatsApp`, "maid", maid.id);
   };
 
+  const callCompany = () => {
+    window.open(`tel:${COMPANY_PHONE}`);
+  };
+
+  const whatsappHire = () => {
+    const skills = services.map((s) => SERVICE_LABELS[s]).join(", ");
+    const msg = `Hi, I want to hire ${maid.name} for ${skills} and her Maid ID is: ${maid.id.slice(0, 8)}`;
+    window.open(getWhatsAppLink(COMPANY_PHONE, msg), "_blank");
+  };
+
   return (
     <AppLayout>
       <div className="mx-auto max-w-3xl">
@@ -112,6 +128,12 @@ export default function MaidProfile() {
               <SelectItem value="on_hold">⏸️ On Hold</SelectItem>
             </SelectContent>
           </Select>
+          <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
+            <Edit className="mr-1 h-3 w-3" /> Edit
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setLogOpen(true)}>
+            <History className="mr-1 h-3 w-3" /> History
+          </Button>
           <Button size="sm" variant="outline" onClick={copyShareLink}>
             <Copy className="mr-1 h-3 w-3" /> Share
           </Button>
@@ -260,14 +282,17 @@ export default function MaidProfile() {
         </Card>
 
         <div className="flex gap-3 pb-6">
-          <a href={`tel:${maid.phone}`} className="flex-1">
-            <Button variant="outline" className="w-full"><Phone className="mr-1 h-4 w-4" /> Call</Button>
-          </a>
-          <Button className="flex-1" onClick={() => generateMaidPDF(maid, getTemplate())}>
-            <FileText className="mr-1 h-4 w-4" /> Download PDF
+          <Button variant="outline" className="flex-1" onClick={callCompany}>
+            <Phone className="mr-1 h-4 w-4" /> Call Kaamvali
+          </Button>
+          <Button className="flex-1" onClick={whatsappHire}>
+            <MessageCircle className="mr-1 h-4 w-4" /> Hire via WhatsApp
           </Button>
         </div>
       </div>
+
+      {maid && <EditMaidDialog maid={maid} open={editOpen} onClose={() => setEditOpen(false)} onSaved={(updated) => setMaid(updated)} />}
+      {maid && <ChangeLogViewer entityType="maid" entityId={maid.id} entityName={maid.name} open={logOpen} onClose={() => setLogOpen(false)} />}
     </AppLayout>
   );
 }

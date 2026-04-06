@@ -14,13 +14,15 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
-import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2, Trash2, Search, X, Zap, Users, Briefcase, ChevronDown, ChevronUp, MessageCircle } from "lucide-react";
+import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2, Trash2, Search, X, Zap, Users, Briefcase, ChevronDown, ChevronUp, MessageCircle, Edit, History } from "lucide-react";
 import { getMatchShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
 import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getClientCompletion } from "@/lib/profileCompletion";
+import EditClientDialog from "@/components/EditClientDialog";
+import ChangeLogViewer from "@/components/ChangeLogViewer";
 
 interface MatchWeights {
   service: number;
@@ -277,16 +279,23 @@ export default function Clients() {
   const [clientFilterLocation, setClientFilterLocation] = useState("");
   const [clientFilterStatus, setClientFilterStatus] = useState("");
 
+  // Edit/Log state
+  const [editClient, setEditClient] = useState<any>(null);
+  const [logClient, setLogClient] = useState<any>(null);
+  const [pipelineStages, setPipelineStages] = useState<any[]>([]);
+
   useEffect(() => { fetchData(); }, []);
 
   const fetchData = async () => {
     setLoading(true);
-    const [{ data: cd }, { data: md }] = await Promise.all([
+    const [{ data: cd }, { data: md }, { data: ps }] = await Promise.all([
       supabase.from("clients").select("*").order("created_at", { ascending: false }),
       supabase.from("maids").select("*"),
+      supabase.from("pipeline_stages").select("*").order("sort_order"),
     ]);
     if (cd) setClients(cd as any[]);
     if (md) setMaids(md as unknown as MaidProfile[]);
+    if (ps) setPipelineStages(ps);
     setLoading(false);
   };
 
@@ -426,7 +435,14 @@ export default function Clients() {
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between">
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-foreground">{client.client_name}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-foreground">{client.client_name}</p>
+                          {(client as any).lead_score > 0 && (
+                            <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${(client as any).lead_score >= 7 ? "bg-green-100 text-green-700" : (client as any).lead_score >= 4 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>
+                              {(client as any).lead_score}
+                            </span>
+                          )}
+                        </div>
                         <div className="mt-1 flex flex-wrap gap-2 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {client.location}</span>
                           <span className="flex items-center gap-1"><IndianRupee className="h-3 w-3" /> {client.budget_min/1000}-{client.budget_max/1000}K</span>
@@ -437,15 +453,26 @@ export default function Clients() {
                             <Badge key={s} variant="outline" className="text-[10px]">{SERVICE_ICONS[s as ServiceType]} {SERVICE_LABELS[s as ServiceType]}</Badge>
                           ))}
                         </div>
-                        {client.bhk && <p className="mt-1 text-xs text-muted-foreground">{client.bhk} · {client.num_persons} person(s)</p>}
-                        <div className="mt-1.5 flex items-center gap-2">
+                        <div className="mt-1.5 flex items-center gap-2 flex-wrap">
                           <Badge variant="outline" className="text-[10px]">{client.status}</Badge>
+                          {(client as any).pipeline_stage && (client as any).pipeline_stage !== "fresh" && (
+                            <Badge variant="secondary" className="text-[10px]">📌 {(client as any).pipeline_stage}</Badge>
+                          )}
+                          {(client as any).lead_type === "legit" && <Badge className="text-[10px] bg-green-100 text-green-700">✅ Legit</Badge>}
+                          {(client as any).lead_type === "not_legit" && <Badge className="text-[10px] bg-red-100 text-red-700">❌ Not Legit</Badge>}
+                          {(client as any).enrolled_status === "enrolled" && <Badge className="text-[10px] bg-blue-100 text-blue-700">📄 Enrolled</Badge>}
                           <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
                         </div>
                       </div>
                       <div className="flex flex-col gap-1 shrink-0 ml-2">
+                        <Button size="sm" variant="outline" onClick={() => setEditClient(client)}>
+                          <Edit className="mr-1 h-3 w-3" /> Edit
+                        </Button>
                         <Button size="sm" variant="outline" onClick={() => { setSelectedClient(client as any); setTab("match"); }}>
                           <Target className="mr-1 h-3 w-3" /> Match
+                        </Button>
+                        <Button size="sm" variant="ghost" className="text-xs" onClick={() => setLogClient(client)}>
+                          <History className="mr-1 h-3 w-3" /> Log
                         </Button>
                         <Button size="sm" variant="ghost" className="text-destructive text-xs" onClick={() => deleteClient(client.id)}>
                           <Trash2 className="mr-1 h-3 w-3" /> Delete
@@ -646,6 +673,28 @@ export default function Clients() {
           <AutoMatchView clients={clients} maids={maids} weights={weights} onSelectClient={(c) => { setSelectedClient(c); setTab("match"); }} />
         </TabsContent>
       </Tabs>
+
+      {editClient && (
+        <EditClientDialog
+          client={editClient}
+          open={!!editClient}
+          onClose={() => setEditClient(null)}
+          onSaved={(updated) => {
+            setClients((prev) => prev.map((c) => c.id === updated.id ? updated : c));
+            setEditClient(null);
+          }}
+          pipelineStages={pipelineStages}
+        />
+      )}
+      {logClient && (
+        <ChangeLogViewer
+          entityType="client"
+          entityId={logClient.id}
+          entityName={logClient.client_name}
+          open={!!logClient}
+          onClose={() => setLogClient(null)}
+        />
+      )}
     </AppLayout>
   );
 }
