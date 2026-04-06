@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { SERVICE_LABELS, ServiceType, SERVICE_ICONS, MaidProfile } from "@/types/maid";
@@ -6,20 +6,30 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Phone, Download, FileText, Loader2, X } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Search, Phone, Download, FileText, Loader2, X, SlidersHorizontal, ChevronDown, ChevronUp } from "lucide-react";
 import { exportMaidsToExcel } from "@/lib/exportUtils";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
 import { logActivity } from "@/lib/activityLogger";
 import { supabase } from "@/integrations/supabase/client";
 import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getMaidCompletion } from "@/lib/profileCompletion";
+import { MUMBAI_AREAS } from "@/data/serviceSkills";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 export default function MaidList() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
-  const [filterService, setFilterService] = useState<ServiceType | "">("");
-  const [filterLocation, setFilterLocation] = useState("");
-  const [filterWorkType, setFilterWorkType] = useState("");
+  const [filterServices, setFilterServices] = useState<ServiceType[]>([]);
+  const [filterLocations, setFilterLocations] = useState<string[]>([]);
+  const [filterWorkTypes, setFilterWorkTypes] = useState<string[]>([]);
+  const [filterSalaryMin, setFilterSalaryMin] = useState<string>("");
+  const [filterSalaryMax, setFilterSalaryMax] = useState<string>("");
+  const [filterExpMin, setFilterExpMin] = useState<string>("");
+  const [filterStatus, setFilterStatus] = useState<string>("");
+  const [filterGender, setFilterGender] = useState<string>("");
+  const [filterWorkHours, setFilterWorkHours] = useState<string>("");
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [maids, setMaids] = useState<MaidProfile[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -28,9 +38,9 @@ export default function MaidList() {
     const filterKey = searchParams.get("filter");
     const filterValue = searchParams.get("value");
     if (filterKey && filterValue) {
-      if (filterKey === "service") setFilterService(filterValue as ServiceType);
-      else if (filterKey === "location") setFilterLocation(filterValue);
-      else if (filterKey === "work_type") setFilterWorkType(filterValue);
+      if (filterKey === "service") setFilterServices([filterValue as ServiceType]);
+      else if (filterKey === "location") setFilterLocations([filterValue]);
+      else if (filterKey === "work_type") setFilterWorkTypes([filterValue]);
     }
   }, [searchParams]);
 
@@ -43,28 +53,64 @@ export default function MaidList() {
     setLoading(false);
   };
 
+  const toggleService = (s: ServiceType) => {
+    setFilterServices((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
+  };
+
+  const toggleLocation = (loc: string) => {
+    setFilterLocations((prev) => prev.includes(loc) ? prev.filter((x) => x !== loc) : [...prev, loc]);
+  };
+
+  const toggleWorkType = (wt: string) => {
+    setFilterWorkTypes((prev) => prev.includes(wt) ? prev.filter((x) => x !== wt) : [...prev, wt]);
+  };
+
   const clearFilters = () => {
-    setFilterService("");
-    setFilterLocation("");
-    setFilterWorkType("");
+    setFilterServices([]);
+    setFilterLocations([]);
+    setFilterWorkTypes([]);
+    setFilterSalaryMin("");
+    setFilterSalaryMax("");
+    setFilterExpMin("");
+    setFilterStatus("");
+    setFilterGender("");
+    setFilterWorkHours("");
     setSearch("");
     setSearchParams({});
   };
 
-  const hasActiveFilters = !!filterService || !!filterLocation || !!filterWorkType || !!search;
+  const hasActiveFilters = filterServices.length > 0 || filterLocations.length > 0 || filterWorkTypes.length > 0 || !!filterSalaryMin || !!filterSalaryMax || !!filterExpMin || !!filterStatus || !!filterGender || !!filterWorkHours || !!search;
+
+  // Unique locations from data
+  const availableLocations = useMemo(() => {
+    const locs = new Set<string>();
+    maids.forEach((m) => m.work_area.split(",").forEach((a) => locs.add(a.trim())));
+    MUMBAI_AREAS.forEach((a) => locs.add(a));
+    return Array.from(locs).sort();
+  }, [maids]);
 
   const filtered = maids.filter((m) => {
     const matchSearch = !search || m.name.toLowerCase().includes(search.toLowerCase()) || m.phone.includes(search) || m.work_area.toLowerCase().includes(search.toLowerCase());
-    const matchService = !filterService || m.services.includes(filterService);
-    const matchLocation = !filterLocation || m.work_area.toLowerCase().includes(filterLocation.toLowerCase());
-    const matchWorkType = !filterWorkType || m.work_type === filterWorkType;
-    return matchSearch && matchService && matchLocation && matchWorkType;
+    // Multi-service: maid must have ALL selected services
+    const matchService = filterServices.length === 0 || filterServices.every((s) => m.services.includes(s));
+    // Multi-location: maid must work in ANY of the selected locations
+    const matchLocation = filterLocations.length === 0 || filterLocations.some((loc) => m.work_area.toLowerCase().includes(loc.toLowerCase()));
+    const matchWorkType = filterWorkTypes.length === 0 || filterWorkTypes.includes(m.work_type);
+    const matchSalaryMin = !filterSalaryMin || (m.salary_expectation && m.salary_expectation >= parseInt(filterSalaryMin));
+    const matchSalaryMax = !filterSalaryMax || (m.salary_expectation && m.salary_expectation <= parseInt(filterSalaryMax));
+    const matchExp = !filterExpMin || (m.experience_years && m.experience_years >= parseInt(filterExpMin));
+    const matchStatus = !filterStatus || m.status === filterStatus;
+    const matchGender = !filterGender || m.gender === filterGender;
+    const matchHours = !filterWorkHours || m.work_hours === filterWorkHours;
+    return matchSearch && matchService && matchLocation && matchWorkType && matchSalaryMin && matchSalaryMax && matchExp && matchStatus && matchGender && matchHours;
   });
 
   const getTemplate = (): ProfileTemplate => {
     const saved = localStorage.getItem("profile_template");
     return saved ? JSON.parse(saved) : DEFAULT_TEMPLATE;
   };
+
+  const activeFilterCount = filterServices.length + filterLocations.length + filterWorkTypes.length + (filterSalaryMin ? 1 : 0) + (filterSalaryMax ? 1 : 0) + (filterExpMin ? 1 : 0) + (filterStatus ? 1 : 0) + (filterGender ? 1 : 0) + (filterWorkHours ? 1 : 0);
 
   return (
     <AppLayout>
@@ -76,45 +122,143 @@ export default function MaidList() {
       </div>
 
       <div className="mb-4 space-y-3">
+        {/* Search */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input placeholder="Search by name, phone, or area..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
         </div>
 
+        {/* Service multi-select badges */}
+        <div>
+          <p className="mb-1.5 text-xs font-medium text-muted-foreground">Services (select multiple)</p>
+          <div className="flex flex-wrap gap-2">
+            <Badge variant={filterServices.length === 0 ? "default" : "outline"} className="cursor-pointer" onClick={() => setFilterServices([])}>All</Badge>
+            {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((s) => (
+              <Badge key={s} variant={filterServices.includes(s) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleService(s)}>
+                {SERVICE_ICONS[s]} {SERVICE_LABELS[s]}
+              </Badge>
+            ))}
+          </div>
+        </div>
+
+        {/* Advanced filters toggle */}
+        <Collapsible open={showAdvanced} onOpenChange={setShowAdvanced}>
+          <CollapsibleTrigger asChild>
+            <Button variant="outline" size="sm" className="w-full justify-between">
+              <span className="flex items-center gap-2">
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                More Filters {activeFilterCount > 0 && <Badge variant="default" className="text-[10px] h-5 px-1.5">{activeFilterCount}</Badge>}
+              </span>
+              {showAdvanced ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="mt-3 space-y-3">
+            {/* Location multi-select */}
+            <div>
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Locations (select multiple)</p>
+              <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                {availableLocations.slice(0, 30).map((loc) => (
+                  <Badge key={loc} variant={filterLocations.includes(loc) ? "default" : "outline"} className="cursor-pointer text-[11px]" onClick={() => toggleLocation(loc)}>
+                    {loc}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+
+            {/* Work type multi-select */}
+            <div>
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Work Type</p>
+              <div className="flex flex-wrap gap-2">
+                {[{ val: "full_time", label: "Full Time" }, { val: "part_time", label: "Part Time" }, { val: "live_in", label: "Live In" }].map(({ val, label }) => (
+                  <Badge key={val} variant={filterWorkTypes.includes(val) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleWorkType(val)}>
+                    {label}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+
+            {/* Row: Salary, Experience, Status, Gender, Hours */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">Salary Min (₹)</p>
+                <Input type="number" placeholder="e.g. 10000" value={filterSalaryMin} onChange={(e) => setFilterSalaryMin(e.target.value)} className="h-8 text-xs" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">Salary Max (₹)</p>
+                <Input type="number" placeholder="e.g. 20000" value={filterSalaryMax} onChange={(e) => setFilterSalaryMax(e.target.value)} className="h-8 text-xs" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">Min Experience (yrs)</p>
+                <Input type="number" placeholder="e.g. 2" value={filterExpMin} onChange={(e) => setFilterExpMin(e.target.value)} className="h-8 text-xs" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">Status</p>
+                <Select value={filterStatus} onValueChange={setFilterStatus}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Any" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="inactive">Inactive</SelectItem>
+                    <SelectItem value="on_hold">On Hold</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">Gender</p>
+                <Select value={filterGender} onValueChange={setFilterGender}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Any" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="female">Female</SelectItem>
+                    <SelectItem value="male">Male</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">Work Hours</p>
+                <Select value={filterWorkHours} onValueChange={setFilterWorkHours}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Any" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="8">8 Hours</SelectItem>
+                    <SelectItem value="10">10 Hours</SelectItem>
+                    <SelectItem value="12">12 Hours</SelectItem>
+                    <SelectItem value="24">24 Hours</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+
         {/* Active filters display */}
         {hasActiveFilters && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-muted-foreground">Filters:</span>
-            {filterService && (
-              <Badge variant="default" className="gap-1 text-xs">
-                {SERVICE_LABELS[filterService]}
-                <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterService("")} />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-muted-foreground">Active:</span>
+            {filterServices.map((s) => (
+              <Badge key={s} variant="default" className="gap-1 text-[10px]">
+                {SERVICE_ICONS[s]} {SERVICE_LABELS[s]}
+                <X className="h-3 w-3 cursor-pointer" onClick={() => toggleService(s)} />
               </Badge>
-            )}
-            {filterLocation && (
-              <Badge variant="default" className="gap-1 text-xs">
-                📍 {filterLocation}
-                <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterLocation("")} />
+            ))}
+            {filterLocations.map((loc) => (
+              <Badge key={loc} variant="default" className="gap-1 text-[10px]">
+                📍 {loc}
+                <X className="h-3 w-3 cursor-pointer" onClick={() => toggleLocation(loc)} />
               </Badge>
-            )}
-            {filterWorkType && (
-              <Badge variant="default" className="gap-1 text-xs">
-                {filterWorkType.replace("_", " ")}
-                <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterWorkType("")} />
+            ))}
+            {filterWorkTypes.map((wt) => (
+              <Badge key={wt} variant="default" className="gap-1 text-[10px]">
+                {wt.replace("_", " ")}
+                <X className="h-3 w-3 cursor-pointer" onClick={() => toggleWorkType(wt)} />
               </Badge>
-            )}
+            ))}
+            {filterSalaryMin && <Badge variant="default" className="gap-1 text-[10px]">₹{filterSalaryMin}+ <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterSalaryMin("")} /></Badge>}
+            {filterSalaryMax && <Badge variant="default" className="gap-1 text-[10px]">≤₹{filterSalaryMax} <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterSalaryMax("")} /></Badge>}
+            {filterExpMin && <Badge variant="default" className="gap-1 text-[10px]">{filterExpMin}y+ exp <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterExpMin("")} /></Badge>}
+            {filterStatus && <Badge variant="default" className="gap-1 text-[10px]">{filterStatus} <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterStatus("")} /></Badge>}
+            {filterGender && <Badge variant="default" className="gap-1 text-[10px]">{filterGender} <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterGender("")} /></Badge>}
+            {filterWorkHours && <Badge variant="default" className="gap-1 text-[10px]">{filterWorkHours}hrs <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterWorkHours("")} /></Badge>}
             <button className="text-xs text-primary hover:underline" onClick={clearFilters}>Clear all</button>
           </div>
         )}
-
-        <div className="flex flex-wrap gap-2">
-          <Badge variant={filterService === "" ? "default" : "outline"} className="cursor-pointer" onClick={() => setFilterService("")}>All</Badge>
-          {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((s) => (
-            <Badge key={s} variant={filterService === s ? "default" : "outline"} className="cursor-pointer" onClick={() => setFilterService(s)}>
-              {SERVICE_ICONS[s]} {SERVICE_LABELS[s]}
-            </Badge>
-          ))}
-        </div>
       </div>
 
       {loading ? (
