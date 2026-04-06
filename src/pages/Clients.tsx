@@ -449,10 +449,24 @@ export default function Clients() {
             <Card><CardContent className="p-8 text-center"><p className="text-muted-foreground">No clients match your filters.</p></CardContent></Card>
           ) : (
             <div className="space-y-3">
+              {/* Select all */}
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  checked={selectedClients.size === filteredClients.length && filteredClients.length > 0}
+                  onCheckedChange={(checked) => setSelectedClients(checked ? new Set(filteredClients.map(c => c.id)) : new Set())}
+                />
+                <span className="text-xs text-muted-foreground">{selectedClients.size > 0 ? `${selectedClients.size} selected` : "Select all"}</span>
+              </div>
                {filteredClients.map((client) => {
                 const completion = getClientCompletion(client);
                 return (
-                <Card key={client.id}>
+                <div key={client.id} className="flex items-start gap-2">
+                  <Checkbox
+                    checked={selectedClients.has(client.id)}
+                    onCheckedChange={() => toggleClientSelect(client.id)}
+                    className="mt-4"
+                  />
+                  <Card className="flex-1">
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between">
                       <div className="flex-1 min-w-0">
