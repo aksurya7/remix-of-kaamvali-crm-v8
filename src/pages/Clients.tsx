@@ -591,7 +591,18 @@ export default function Clients() {
                 </Card>
               )}
 
-              <p className="mb-3 text-sm text-muted-foreground">{matchResults.length} profiles ranked by match score</p>
+              <div className="mb-3 flex items-center justify-between">
+                <p className="text-sm text-muted-foreground">{matchResults.length} profiles ranked by match score</p>
+                <Button size="sm" variant="outline" onClick={() => {
+                  const text = getMatchShareText(
+                    selectedClient!.client_name,
+                    matchResults.slice(0, 5).map(r => ({ name: r.maid.name, score: r.total, area: r.maid.work_area, salary: r.maid.salary_expectation }))
+                  );
+                  window.open(getWhatsAppShareLink(text), "_blank");
+                }}>
+                  <MessageCircle className="mr-1 h-3 w-3" /> Share Results
+                </Button>
+              </div>
 
               <div className="space-y-3">
                 {matchResults.map(({ maid, total, breakdown }) => (
