@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { SERVICE_LABELS, SERVICE_ICONS, ServiceType } from "@/types/maid";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
+import LocationSelect from "@/components/LocationSelect";
+import ClientServiceSkills from "@/components/ClientServiceSkills";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
@@ -158,10 +160,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
             </div>
             <div className="space-y-1.5">
               <Label>Location *</Label>
-              <Select value={form.location} onValueChange={(v) => u("location", v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{MUMBAI_AREAS.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
-              </Select>
+              <LocationSelect value={form.location} onChange={(v) => u("location", v)} />
             </div>
             <div className="space-y-1.5">
               <Label>Hours Needed</Label>
@@ -200,6 +199,26 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                 ))}
               </div>
             </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Services Needed</Label>
+              <div className="flex flex-wrap gap-2">
+                {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((s) => (
+                  <Badge key={s} variant={selectedServices.includes(s) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleService(s)}>
+                    {SERVICE_ICONS[s]} {SERVICE_LABELS[s]}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+            {/* Service skills for client */}
+            {selectedServices.length > 0 && (
+              <div className="sm:col-span-2">
+                <ClientServiceSkills
+                  selectedServices={selectedServices}
+                  skills={form.client_skills || {}}
+                  onSkillsChange={(s) => u("client_skills", s)}
+                />
+              </div>
+            )}
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Special Requirements</Label>
               <Textarea value={form.special_requirements || ""} onChange={(e) => u("special_requirements", e.target.value)} rows={2} />
