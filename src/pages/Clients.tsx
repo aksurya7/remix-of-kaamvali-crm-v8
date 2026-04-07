@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { SERVICE_LABELS, ServiceType, ClientRequirement, MaidProfile, SERVICE_ICONS } from "@/types/maid";
+import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
+import ServiceSelector from "@/components/shared/ServiceSelector";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -451,10 +453,13 @@ export default function Clients() {
       budget_min: parseInt(newReq.budget_min) || 0,
       budget_max: parseInt(newReq.budget_max) || 0,
       hours_needed: newReq.hours_needed || "8",
+      work_type: newReq.work_type || "full_time",
       timing: newReq.timing,
       bhk: newReq.bhk,
       special_requirements: newReq.special,
       pipeline_stage: newReq.pipeline_stage || pipelineStages[0]?.name || "fresh",
+      lost_reason: newReq.lost_reason || null,
+      hold_reason: newReq.hold_reason || null,
     };
     const { error } = await supabase.from("clients").insert(payload);
     if (!error) {
@@ -709,28 +714,21 @@ export default function Clients() {
                   <Label>BHK</Label>
                   <Input placeholder="e.g. 2BHK" value={newReq.bhk || ""} onChange={(e) => update("bhk", e.target.value)} />
                 </div>
-                <div className="space-y-1.5">
-                  <Label>Hours Needed</Label>
-                  <Select value={newReq.hours_needed || ""} onValueChange={(v) => update("hours_needed", v)}>
-                    <SelectTrigger><SelectValue placeholder="Hours" /></SelectTrigger>
-                    <SelectContent>
-                      {["1","2","3","4","5","6","7","8","9","10","11","12","13","24"].map((h) => (
-                        <SelectItem key={h} value={h}>{h === "24" ? "24 Hours (Live-in)" : `${h} Hours`}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
               </div>
-              <div className="space-y-1.5">
-                <Label>Services Needed</Label>
-                <div className="flex flex-wrap gap-2">
-                  {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((s) => (
-                    <Badge key={s} variant={selectedServices.includes(s) ? "default" : "outline"} className="cursor-pointer" onClick={() => {
-                      setSelectedServices((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
-                    }}>{SERVICE_ICONS[s]} {SERVICE_LABELS[s]}</Badge>
-                  ))}
-                </div>
-              </div>
+              {/* Work Type + Hours */}
+              <WorkTypeHoursSelector
+                workType={newReq.work_type || ""}
+                workHours={newReq.hours_needed || ""}
+                onWorkTypeChange={(v) => update("work_type", v)}
+                onWorkHoursChange={(v) => update("hours_needed", v)}
+                showTimePicker={false}
+              />
+              <ServiceSelector
+                selected={selectedServices}
+                onChange={setSelectedServices}
+                variant="badges"
+                label="Services Needed"
+              />
               {/* Service Skills — what tasks they want */}
               {selectedServices.length > 0 && (
                 <ClientServiceSkills
@@ -760,6 +758,18 @@ export default function Clients() {
                   </SelectContent>
                 </Select>
               </div>
+              {(newReq.pipeline_stage === "Lost") && (
+                <div className="space-y-1.5">
+                  <Label>Lost Reason *</Label>
+                  <SmartSelect fieldName="lost_reason" value={newReq.lost_reason || ""} onChange={(v) => update("lost_reason", v)} placeholder="Select reason" />
+                </div>
+              )}
+              {(newReq.pipeline_stage === "On Hold") && (
+                <div className="space-y-1.5">
+                  <Label>Hold Reason *</Label>
+                  <Textarea placeholder="Why is this client on hold?" value={newReq.hold_reason || ""} onChange={(e) => update("hold_reason", e.target.value)} rows={2} />
+                </div>
+              )}
 
               <Button className="w-full" onClick={saveClient}>Save Requirement</Button>
             </CardContent>
