@@ -714,23 +714,6 @@ export default function Clients() {
                         </Button>
                       </div>
                     </div>
-                    {/* Expandable Requirements Section */}
-                    {expandedClientId === client.id && (
-                      <div className="mt-3 border-t pt-3 space-y-3">
-                        <Tabs defaultValue="requirements">
-                          <TabsList className="h-8">
-                            <TabsTrigger value="requirements" className="text-xs px-2 py-1">Requirements</TabsTrigger>
-                            <TabsTrigger value="revenue" className="text-xs px-2 py-1">Revenue</TabsTrigger>
-                          </TabsList>
-                          <TabsContent value="requirements">
-                            <ClientRequirements clientId={client.id} />
-                          </TabsContent>
-                          <TabsContent value="revenue">
-                            <RevenueTracker entityType="client" entityId={client.id} />
-                          </TabsContent>
-                        </Tabs>
-                      </div>
-                    )}
                   </CardContent>
                 </Card>
                 </div>
