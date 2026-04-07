@@ -10,6 +10,7 @@ import ServiceSelectionStep from "@/components/registration/ServiceSelectionStep
 import SkillsStep from "@/components/registration/SkillsStep";
 import DocumentsStep from "@/components/registration/DocumentsStep";
 import ReadinessDialog from "@/components/registration/ReadinessDialog";
+import DuplicateDetectedDialog from "@/components/DuplicateDetectedDialog";
 import { ServiceType } from "@/types/maid";
 import { ArrowLeft, ArrowRight, Save, Loader2 } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
@@ -32,6 +33,7 @@ export default function Register() {
   const [saving, setSaving] = useState(false);
   const [phoneError, setPhoneError] = useState("");
   const [triedNext, setTriedNext] = useState(false);
+  const [duplicate, setDuplicate] = useState<{ name: string; id: string } | null>(null);
   const { toast } = useToast();
 
   const update = (key: string, value: any) => {
