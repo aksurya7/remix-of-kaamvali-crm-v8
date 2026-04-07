@@ -1,116 +1,140 @@
 
 
-# Audit & Fix Plan: UI Visibility, Branding, Public Profile, PDF Templates, Maid ID
+# Plan: Email, Duplicate Detection, Multi-Requirements, Revenue Tracking
 
-## 1. Genie Icon — Theme-Adaptive Visibility
+## Overview
 
-**Problem**: The floating Genie button uses an emoji `🧞` which doesn't adapt to theme colors.
-
-**Fix** in `FloatingChatButton.tsx`:
-- Replace the emoji with an SVG icon or use a text-based icon with `text-primary-foreground` class
-- Since the button already uses `bg-gradient-to-br from-primary to-primary/80`, the emoji is on a colored background — the real fix is ensuring the icon contrasts. Replace `🧞` emoji with a Lucide `Sparkles` or `Bot` icon using `text-primary-foreground` class, which automatically adapts to light/dark primary colors.
-
-## 2. Branding Logo — Fetch & Display Everywhere
-
-**Problem**: `logo_url` is saved in `company_settings` and loaded in `AdminSettings.tsx`, but never rendered in the UI. The sidebar and header show hardcoded `🧹 kaamvali.com`.
-
-**Fix**:
-- **ThemeProvider.tsx**: Extend context to also expose `logoUrl` and `companyName` (fetch alongside `primary_color` from `company_settings`)
-- **AppLayout.tsx**: Use `useTheme()` to get `logoUrl` and `companyName`. If `logoUrl` exists, render `<img>` instead of the `🧹` emoji. Replace hardcoded "kaamvali.com" with `companyName`.
-- **Dashboard header**: Same — use dynamic company name
-- **PublicMaidProfile.tsx**: Already fetches `settings.company_name` ✓, but no logo. Add `<img>` for `settings.logo_url` in the header.
-
-## 3. Public Profile — Complete Fix
-
-**Current state**: Has Call Now button with company phone ✓, but missing "Hire via WhatsApp" button and Maid ID display.
-
-**Fix** in `PublicMaidProfile.tsx`:
-- Add company logo in header (from `settings.logo_url`)
-- Apply `primaryColor` from settings to header gradient/accent
-- Add "Hire via WhatsApp" button that opens `wa.me/{companyPhone}?text=Hi, interested in hiring {maid.name}, Maid ID: {maidId}`
-- Display the generated Maid ID on the profile card
-- Confirm maid phone is never shown (already correct ✓)
-
-## 4. Maid ID System — New Feature
-
-**Current state**: No `maid_id` field exists. Only UUID `id` is used.
-
-**Implementation**:
-- **Database migration**: Add `maid_id TEXT UNIQUE` column to `maids` table
-- **Auto-generation trigger**: Create a PostgreSQL function that generates IDs on INSERT:
-  - Format: `{SERVICE_CODE}-{CITY_CODE}-{HOURS}-{INCREMENT}`
-  - Example: `HM-MUM-24-001`
-  - Service codes: HM (house_maid), CK (cook), BS (babysitter), EC (elder_care), PC (patient_care), JM (japa_maid), HK (housekeeping)
-  - City code: First 3 letters of `work_area` uppercased
-  - Hours: `work_hours` value
-  - Increment: Sequential per prefix, zero-padded to 3 digits
-- **Display**: Show `maid_id` on MaidProfile page, PublicMaidProfile, PDF generation, and WhatsApp share text
-- **Backfill**: Run a one-time update to generate IDs for existing maids
-
-## 5. HTML PDF Template Builder — New Admin Feature
-
-**Current state**: `ProfileTemplateSettings.tsx` only has toggle switches for field visibility and T&C text. No custom HTML/CSS template support.
-
-**Implementation**:
-- Add a new card in `ProfileTemplateSettings.tsx`: "Custom HTML Template"
-- Features:
-  - Textarea for HTML/CSS input with a list of available variables: `{{name}}`, `{{maid_id}}`, `{{photo_url}}`, `{{age}}`, `{{location}}`, `{{skills}}`, `{{experience}}`, `{{salary}}`, `{{services}}`, `{{languages}}`, `{{work_type}}`, `{{work_hours}}`
-  - "Save Template" button → stores in `company_settings` as `pdf_html_template` column
-  - "Preview" button → renders HTML in an iframe with sample data, then converts to PDF
-- **PDF generation**: In `pdfProfile.ts`, if an HTML template exists, use it instead of the jsPDF table approach. Render HTML → open in new window → trigger `window.print()` for PDF (browser-native, supports images and CSS)
-- **Database**: Add `pdf_html_template TEXT` column to `company_settings`
-
-## 6. Consistency Checks
-
-- Remove hardcoded `COMPANY_PHONE = "8828648202"` from `MaidProfile.tsx` line 21 — fetch from `company_settings` instead
-- Ensure `pdfProfile.ts` uses `maid_id` in the generated PDF
-- Ensure `whatsappUtils.ts` `getMaidShareText` includes `maid_id`
+This is a large feature set touching database schema, registration flows, client profiles, and admin views. Here is the implementation plan.
 
 ---
 
 ## Database Migration
 
-```sql
-ALTER TABLE maids ADD COLUMN IF NOT EXISTS maid_id text UNIQUE;
-ALTER TABLE company_settings ADD COLUMN IF NOT EXISTS pdf_html_template text;
+New tables and columns needed:
 
-CREATE OR REPLACE FUNCTION generate_maid_id()
-RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
-DECLARE
-  svc_code text;
-  city_code text;
-  hrs text;
-  seq int;
-  prefix text;
-BEGIN
-  svc_code := CASE (NEW.services[1])
-    WHEN 'house_maid' THEN 'HM' WHEN 'cook' THEN 'CK'
-    WHEN 'babysitter' THEN 'BS' WHEN 'elder_care' THEN 'EC'
-    WHEN 'patient_care' THEN 'PC' WHEN 'japa_maid' THEN 'JM'
-    WHEN 'housekeeping' THEN 'HK' ELSE 'XX' END;
-  city_code := UPPER(LEFT(REGEXP_REPLACE(NEW.work_area, '[^a-zA-Z]', '', 'g'), 3));
-  hrs := COALESCE(NEW.work_hours, '8');
-  prefix := svc_code || '-' || city_code || '-' || hrs;
-  SELECT COUNT(*) + 1 INTO seq FROM maids WHERE maid_id LIKE prefix || '-%';
-  NEW.maid_id := prefix || '-' || LPAD(seq::text, 3, '0');
-  RETURN NEW;
-END; $$;
+```text
+1. maids table:       + email (text, nullable)
+                      + aadhaar_number (text, unique, nullable)
 
-CREATE TRIGGER set_maid_id BEFORE INSERT ON maids
-FOR EACH ROW WHEN (NEW.maid_id IS NULL) EXECUTE FUNCTION generate_maid_id();
+2. clients table:     + email (text, nullable)
+
+3. NEW TABLE: client_requirements
+   - id (uuid PK)
+   - client_id (uuid FK → clients.id ON DELETE CASCADE)
+   - service_type (text)
+   - location (text)
+   - budget_min (int, default 0)
+   - budget_max (int, default 0)
+   - hours_needed (text, default '8')
+   - work_type (text, default 'full_time')
+   - status (text, default 'open')  -- open/in_progress/won/lost
+   - assigned_maid_id (uuid, nullable)
+   - notes (text, nullable)
+   - created_at, updated_at
+
+4. NEW TABLE: revenue_entries
+   - id (uuid PK)
+   - entity_type (text)  -- 'client' or 'maid'
+   - entity_id (uuid)
+   - requirement_id (uuid, nullable FK → client_requirements.id)
+   - amount (integer)
+   - payment_date (date)
+   - payment_type (text)  -- 'contract_fee', 'placement_fee', 'referral', 'other'
+   - notes (text, nullable)
+   - created_by (text, default 'Admin')
+   - created_at
 ```
+
+RLS: Both new tables get anon+authenticated full access (matching existing pattern). Enable realtime on `client_requirements` is optional.
+
+---
+
+## 1. Email Field (Simple)
+
+- **BasicInfoStep.tsx**: Add optional email input below alt_phone
+- **Register.tsx**: Include `email` in insert payload
+- **EditMaid.tsx**: Include email field
+- **Clients.tsx** (Add New form): Add email input
+- **EditClientDialog.tsx**: Add email input
+- Validation: simple regex check, show error inline, never block submission
+
+---
+
+## 2. Duplicate Detection
+
+### Maid Registration
+- **BasicInfoStep.tsx**: Add Aadhaar Number field (optional but checked for uniqueness)
+- **Register.tsx** `handleSubmit`: Before insert, query `maids` table for matching `phone` OR `aadhaar_number`. If found:
+  - Show a dialog: "Maid already exists: {name}" with buttons "View Profile" (navigates to `/maid/:id`) and "Cancel"
+  - Block the insert
+
+### Client Registration
+- **Clients.tsx** `saveClient`: Before insert, query `clients` for matching `phone` OR `email`. If found:
+  - Show dialog: "Client already exists: {name}" with "View Profile" and "Continue Anyway" buttons
+
+### Database
+- Add unique constraint on `maids.aadhaar_number` (WHERE NOT NULL)
+- Phone uniqueness enforced at app level (not DB constraint, since deleted records may share phones)
+
+---
+
+## 3. Multi-Requirement System
+
+### New Table: `client_requirements`
+Each client can have multiple requirements (different services, locations, budgets).
+
+### UI Changes in Clients page
+- **Client card** (list view): Show a count badge "3 requirements" 
+- **New tab or section**: When clicking a client, show a "Requirements" sub-panel with:
+  - List of all requirements for that client
+  - "Add Requirement" button opening an inline form (service, location, budget, hours, status)
+  - Each requirement row shows status badge, assigned maid, location
+  - Click to expand/edit
+
+### Client Profile Detail
+- Create a new expandable section or dialog showing all requirements
+- Each requirement has its own status (open/in_progress/won/lost) and can be independently matched
+
+---
+
+## 4. Revenue Tracking (Admin Only)
+
+### New Table: `revenue_entries`
+Tracks money earned per client or per maid, optionally linked to a requirement.
+
+### UI
+- **Client card**: Add a "Revenue" section (admin-only visibility, controlled by a simple localStorage flag or role check for now)
+- **MaidProfile.tsx**: Add "Revenue" card showing total earnings generated
+- **AdminSettings or Dashboard**: Summary stats — total revenue, per-client, per-maid breakdown
+
+### Admin-Only Visibility
+- Since role-based access is not fully implemented yet, use a simple approach: check `localStorage.getItem("user_role") === "admin"` to conditionally render revenue sections
+- Add a note that this should be replaced with proper RBAC later
+
+---
+
+## 5. Client Profile Improvement
+
+- Add tabs to the client detail view: **Requirements | Revenue | Activity**
+- Requirements tab: list from `client_requirements` table
+- Revenue tab: list from `revenue_entries` filtered by client
+- Activity tab: list from `activity_logs` filtered by entity
+
+---
 
 ## Files to Create/Edit
 
 | File | Changes |
 |------|---------|
-| `src/components/layout/FloatingChatButton.tsx` | Replace emoji with Lucide icon + `text-primary-foreground` |
-| `src/components/ThemeProvider.tsx` | Add `logoUrl`, `companyName` to context |
-| `src/components/layout/AppLayout.tsx` | Render dynamic logo + company name from theme |
-| `src/pages/PublicMaidProfile.tsx` | Add logo, theme color, WhatsApp hire button, maid ID display |
-| `src/pages/MaidProfile.tsx` | Show maid_id, remove hardcoded phone, fetch company_phone from settings |
-| `src/lib/pdfProfile.ts` | Include maid_id in PDF, add HTML template rendering path |
-| `src/lib/whatsappUtils.ts` | Include maid_id in share text |
-| `src/components/admin/ProfileTemplateSettings.tsx` | Add HTML template editor card with variable list + preview |
-| Migration SQL | Add `maid_id` column + trigger, `pdf_html_template` column |
+| Migration SQL | Add email/aadhaar columns, create 2 new tables |
+| `src/components/registration/BasicInfoStep.tsx` | Add email + aadhaar fields |
+| `src/pages/Register.tsx` | Duplicate check before insert, include email/aadhaar in payload |
+| `src/pages/Clients.tsx` | Email field, duplicate check, requirements sub-panel, revenue section |
+| `src/components/EditClientDialog.tsx` | Add email field |
+| `src/pages/EditMaid.tsx` | Add email field |
+| `src/pages/MaidProfile.tsx` | Show aadhaar, email, revenue card |
+| `src/components/DuplicateDetectedDialog.tsx` | **New** — reusable dialog for duplicate warnings |
+| `src/components/ClientRequirements.tsx` | **New** — requirements list + add form for a client |
+| `src/components/RevenueTracker.tsx` | **New** — revenue entries list + add form (admin only) |
+| `src/types/maid.ts` | Add email, aadhaar_number to MaidProfile; add ClientRequirementEntry type |
 
