@@ -358,9 +358,11 @@ export default function Clients() {
 
   // Client list filters
   const [clientSearch, setClientSearch] = useState("");
-  const [clientFilterServices, setClientFilterServices] = useState<ServiceType[]>([]);
-  const [clientFilterLocation, setClientFilterLocation] = useState("");
-  const [clientFilterStatus, setClientFilterStatus] = useState("");
+  const [clientFilterConditions, setClientFilterConditions] = useState<FilterCondition[]>([]);
+  const { categories: serviceCategories, labelMap: svcLabelMap, iconMap: svcIconMap } = useServiceCategories();
+
+  // Quick service filter badges
+  const [clientFilterServices, setClientFilterServices] = useState<string[]>([]);
 
   // Edit/Log state
   const [editClient, setEditClient] = useState<any>(null);
@@ -403,19 +405,54 @@ export default function Clients() {
     setLoading(false);
   };
 
-  const toggleClientService = (s: ServiceType) => {
+  const toggleClientService = (s: string) => {
     setClientFilterServices((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
   };
+
+  const getClientConditionValue = (type: string) => clientFilterConditions.find((c) => c.type === type)?.value;
+
+  const clientFilterDefs: FilterDefinition[] = useMemo(() => [
+    { type: "location", label: "Location", icon: "📍", render: "smart-select", fieldName: "location" },
+    { type: "status", label: "Status", icon: "🔘", render: "select", options: [
+      { value: "open", label: "Open" }, { value: "matched", label: "Matched" }, { value: "closed", label: "Closed" },
+    ]},
+    { type: "pipeline", label: "Pipeline Stage", icon: "📌", render: "select", options: pipelineStages.map((s: any) => ({ value: s.name, label: s.name })) },
+    { type: "lead_type", label: "Lead Type", icon: "🎯", render: "select", options: [
+      { value: "unknown", label: "Unknown" }, { value: "legit", label: "Legit" }, { value: "not_legit", label: "Not Legit" },
+    ]},
+    { type: "budget", label: "Budget Range", icon: "₹", render: "range" },
+    { type: "work_type", label: "Work Type", icon: "⏰", render: "multi-badge", options: [
+      { value: "full_time", label: "Full Time" }, { value: "part_time", label: "Part Time" }, { value: "live_in", label: "Live In" },
+    ]},
+  ], [pipelineStages]);
 
   const filteredClients = useMemo(() => {
     return clients.filter((c) => {
       const matchSearch = !clientSearch || c.client_name.toLowerCase().includes(clientSearch.toLowerCase()) || c.phone.includes(clientSearch) || c.location.toLowerCase().includes(clientSearch.toLowerCase());
       const matchService = clientFilterServices.length === 0 || clientFilterServices.every((s) => c.services_needed.includes(s));
-      const matchLocation = !clientFilterLocation || c.location.toLowerCase().includes(clientFilterLocation.toLowerCase());
-      const matchStatus = !clientFilterStatus || c.status === clientFilterStatus;
-      return matchSearch && matchService && matchLocation && matchStatus;
+
+      const locVal = getClientConditionValue("location");
+      const matchLoc = !locVal || c.location.toLowerCase().includes(locVal.toLowerCase());
+
+      const statusVal = getClientConditionValue("status");
+      const matchStatus = !statusVal || c.status === statusVal;
+
+      const pipeVal = getClientConditionValue("pipeline");
+      const matchPipe = !pipeVal || (c as any).pipeline_stage === pipeVal;
+
+      const ltVal = getClientConditionValue("lead_type");
+      const matchLT = !ltVal || (c as any).lead_type === ltVal;
+
+      const budgetVal = getClientConditionValue("budget") as any;
+      const matchBudMin = !budgetVal?.min || c.budget_max >= parseInt(budgetVal.min);
+      const matchBudMax = !budgetVal?.max || c.budget_min <= parseInt(budgetVal.max);
+
+      const wtVal = getClientConditionValue("work_type") as string[] | undefined;
+      const matchWT = !wtVal || wtVal.length === 0 || wtVal.includes((c as any).work_type || "full_time");
+
+      return matchSearch && matchService && matchLoc && matchStatus && matchPipe && matchLT && matchBudMin && matchBudMax && matchWT;
     });
-  }, [clients, clientSearch, clientFilterServices, clientFilterLocation, clientFilterStatus]);
+  }, [clients, clientSearch, clientFilterServices, clientFilterConditions]);
 
   const matchResults = selectedClient
     ? maids
