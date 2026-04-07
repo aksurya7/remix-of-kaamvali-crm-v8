@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { SERVICE_LABELS, SERVICE_ICONS, ServiceType } from "@/types/maid";
+import { ServiceType } from "@/types/maid";
 import SmartSelect from "@/components/SmartSelect";
 import ClientServiceSkills from "@/components/ClientServiceSkills";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +17,8 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from "@/components/ui/card";
 import { IndianRupee, Calendar, FileText } from "lucide-react";
+import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
+import ServiceSelector from "@/components/shared/ServiceSelector";
 
 interface Props {
   client: any;
@@ -170,17 +172,13 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
               <Label>Location *</Label>
               <SmartSelect fieldName="location" value={form.location} onChange={(v) => u("location", v)} placeholder="Select area" />
             </div>
-            <div className="space-y-1.5">
-              <Label>Hours Needed</Label>
-              <Select value={form.hours_needed} onValueChange={(v) => u("hours_needed", v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {["1","2","3","4","5","6","7","8","10","12","24"].map((h) => (
-                    <SelectItem key={h} value={h}>{h === "24" ? "24 Hrs (Live-in)" : `${h} Hrs`}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <WorkTypeHoursSelector
+              workType={form.work_type || "full_time"}
+              workHours={form.hours_needed || "8"}
+              onWorkTypeChange={(v) => u("work_type", v)}
+              onWorkHoursChange={(v) => u("hours_needed", v)}
+              showTimePicker={false}
+            />
             <div className="space-y-1.5">
               <Label>Budget Min (₹)</Label>
               <Input type="number" value={form.budget_min || ""} onChange={(e) => u("budget_min", e.target.value)} />
@@ -198,14 +196,12 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
               <Input value={form.bhk || ""} onChange={(e) => u("bhk", e.target.value)} />
             </div>
             <div className="space-y-1.5 sm:col-span-2">
-              <Label>Services Needed</Label>
-              <div className="flex flex-wrap gap-2">
-                {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((s) => (
-                  <Badge key={s} variant={selectedServices.includes(s) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleService(s)}>
-                    {SERVICE_ICONS[s]} {SERVICE_LABELS[s]}
-                  </Badge>
-                ))}
-              </div>
+              <ServiceSelector
+                selected={selectedServices}
+                onChange={setSelectedServices}
+                variant="badges"
+                label="Services Needed"
+              />
             </div>
             {/* Service skills for client */}
             {selectedServices.length > 0 && (
