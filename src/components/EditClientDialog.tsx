@@ -7,8 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { SERVICE_LABELS, SERVICE_ICONS, ServiceType } from "@/types/maid";
-import { MUMBAI_AREAS } from "@/data/serviceSkills";
-import LocationSelect from "@/components/LocationSelect";
+import SmartSelect from "@/components/SmartSelect";
 import ClientServiceSkills from "@/components/ClientServiceSkills";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -160,7 +159,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
             </div>
             <div className="space-y-1.5">
               <Label>Location *</Label>
-              <LocationSelect value={form.location} onChange={(v) => u("location", v)} />
+              <SmartSelect fieldName="location" value={form.location} onChange={(v) => u("location", v)} placeholder="Select area" />
             </div>
             <div className="space-y-1.5">
               <Label>Hours Needed</Label>
