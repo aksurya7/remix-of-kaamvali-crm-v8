@@ -4,8 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFieldOptions } from "@/hooks/useFieldOptions";
-import { normalizeValue } from "@/data/fieldDefaults";
+import { normalizeValue, findFuzzyMatch } from "@/data/fieldDefaults";
 import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface SmartComboboxProps {
   fieldName: string;
@@ -27,7 +28,9 @@ export default function SmartCombobox({
   const { getOptions } = useFieldOptions();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [fuzzyHint, setFuzzyHint] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
 
   const options = getOptions(fieldName);
 
@@ -42,7 +45,10 @@ export default function SmartCombobox({
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+        setFuzzyHint(null);
+      }
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -50,8 +56,24 @@ export default function SmartCombobox({
 
   const addItem = async (item: string) => {
     const normalized = normalizeValue(item);
+
+    // Fuzzy duplicate check against all options + already selected
+    const allExisting = [...options, ...selected];
+    const match = findFuzzyMatch(normalized, allExisting);
+    if (match && !selected.includes(match)) {
+      setFuzzyHint(match);
+      return;
+    }
+    if (match && selected.includes(match)) {
+      toast({ title: "Already selected", description: `"${match}" is already in your list` });
+      setQuery("");
+      setFuzzyHint(null);
+      return;
+    }
+
     onToggle(normalized);
     setQuery("");
+    setFuzzyHint(null);
 
     // If it's a truly new value, suggest to admin
     const exists = options.some((o) => o.toLowerCase() === normalized.toLowerCase());
@@ -70,8 +92,17 @@ export default function SmartCombobox({
           created_by: "Caller",
           status: "pending",
         } as any);
+        toast({ title: "Suggestion sent", description: `"${normalized}" sent for admin approval` });
       }
     }
+  };
+
+  const useFuzzyMatch = () => {
+    if (fuzzyHint && !selected.includes(fuzzyHint)) {
+      onToggle(fuzzyHint);
+    }
+    setQuery("");
+    setFuzzyHint(null);
   };
 
   return (
@@ -92,10 +123,21 @@ export default function SmartCombobox({
         onChange={(e) => {
           setQuery(e.target.value);
           setOpen(true);
+          setFuzzyHint(null);
         }}
         onFocus={() => setOpen(true)}
       />
-      {open && (filtered.length > 0 || showAdd) && (
+      {fuzzyHint && (
+        <div className="mt-1 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs dark:bg-amber-950/30 dark:border-amber-700">
+          <p className="text-amber-800 dark:text-amber-300">
+            ⚠️ Similar option already exists: <strong>{fuzzyHint}</strong>
+          </p>
+          <button type="button" onClick={useFuzzyMatch} className="mt-1 text-primary font-medium hover:underline">
+            Use "{fuzzyHint}" instead →
+          </button>
+        </div>
+      )}
+      {open && !fuzzyHint && (filtered.length > 0 || showAdd) && (
         <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-md border border-border bg-popover shadow-lg">
           {filtered.map((item) => (
             <button

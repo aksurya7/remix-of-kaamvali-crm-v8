@@ -39,6 +39,9 @@ export const FIELD_LABELS: Record<string, string> = {
   lost_reason: "Lost Reasons",
 };
 
+// System-managed fields that admin cannot add/remove custom values for
+export const LOCKED_FIELDS = new Set(["lead_type", "work_type"]);
+
 export function normalizeValue(raw: string): string {
   return raw
     .trim()
@@ -46,4 +49,28 @@ export function normalizeValue(raw: string): string {
     .split(" ")
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
     .join(" ");
+}
+
+/**
+ * Slugify for fuzzy matching — strips spaces, hyphens, dots, lowercases
+ * "Mira Road" → "miraroad", "Miraroad" → "miraroad"
+ */
+export function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[\s\-_.,'()]+/g, "")
+    .trim();
+}
+
+/**
+ * Check if a value fuzzy-matches any existing option.
+ * Returns the matching option string if found, null otherwise.
+ */
+export function findFuzzyMatch(value: string, existingOptions: string[]): string | null {
+  const slug = slugify(value);
+  if (!slug) return null;
+  for (const opt of existingOptions) {
+    if (slugify(opt) === slug) return opt;
+  }
+  return null;
 }
