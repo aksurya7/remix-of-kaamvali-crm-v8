@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { SERVICE_LABELS, ServiceType, ClientRequirement, MaidProfile, SERVICE_ICONS } from "@/types/maid";
