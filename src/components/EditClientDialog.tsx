@@ -52,7 +52,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
 
   const getChanges = (): { field: string; old: string; new: string }[] => {
     const changes: { field: string; old: string; new: string }[] = [];
-    const fields = ["client_name", "phone", "email", "location", "budget_min", "budget_max", "hours_needed", "timing", "bhk", "special_requirements", "status", "lead_type", "ready_to_pay", "contract_offer_amount", "lead_score", "score_note", "pipeline_stage", "lost_reason", "enrolled_status", "contract_start_date", "contract_end_date", "payment_details", "payment_mode", "contract_document_url", "payment_screenshot_url"];
+    const fields = ["client_name", "phone", "email", "location", "budget_min", "budget_max", "hours_needed", "timing", "bhk", "special_requirements", "status", "lead_type", "ready_to_pay", "contract_offer_amount", "lead_score", "score_note", "pipeline_stage", "lost_reason", "hold_reason", "enrolled_status", "contract_start_date", "contract_end_date", "payment_details", "payment_mode", "contract_document_url", "payment_screenshot_url", "pref_age_min", "pref_age_max", "pref_religion", "pref_caste", "pref_experience", "pref_experience_years"];
     fields.forEach((f) => {
       if (String(form[f] ?? "") !== String(client[f] ?? "")) {
         changes.push({ field: f, old: String(client[f] ?? ""), new: String(form[f] ?? "") });
@@ -94,6 +94,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
       score_note: form.score_note || null,
       pipeline_stage: form.pipeline_stage || "fresh",
       lost_reason: form.lost_reason || null,
+      hold_reason: form.hold_reason || null,
       enrolled_status: form.enrolled_status || "not_enrolled",
       contract_start_date: form.contract_start_date || null,
       contract_end_date: form.contract_end_date || null,
@@ -101,6 +102,13 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
       payment_mode: form.payment_mode || null,
       contract_document_url: form.contract_document_url || null,
       payment_screenshot_url: form.payment_screenshot_url || null,
+      pref_age_min: parseInt(form.pref_age_min) || null,
+      pref_age_max: parseInt(form.pref_age_max) || null,
+      pref_religion: form.pref_religion || null,
+      pref_caste: form.pref_caste || null,
+      pref_locations: form.pref_locations || [],
+      pref_experience: form.pref_experience || "any",
+      pref_experience_years: parseInt(form.pref_experience_years) || null,
     } as any).eq("id", client.id);
 
     if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
@@ -132,7 +140,8 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
     ? Math.max(0, Math.ceil((new Date(form.contract_end_date).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
     : null;
 
-  const showLostReason = form.pipeline_stage === "Lost" || pipelineStages.find(s => s.name === form.pipeline_stage)?.category === "closed" && form.pipeline_stage === "Lost";
+  const showLostReason = form.pipeline_stage === "Lost" || (pipelineStages.find(s => s.name === form.pipeline_stage)?.category === "closed" && form.pipeline_stage === "Lost");
+  const showHoldReason = form.pipeline_stage === "On Hold";
 
   return (
     <>
@@ -277,6 +286,70 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                   <div className="space-y-1.5 sm:col-span-2">
                     <Label>Lost Reason *</Label>
                     <SmartSelect fieldName="lost_reason" value={form.lost_reason || ""} onChange={(v) => u("lost_reason", v)} placeholder="Select reason" />
+                  </div>
+                )}
+                {showHoldReason && (
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label>Hold Reason *</Label>
+                    <Textarea value={form.hold_reason || ""} onChange={(e) => u("hold_reason", e.target.value)} rows={2} placeholder="Why is this client on hold?" />
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Maid Preferences */}
+          <Card className="mt-4">
+            <CardContent className="p-4 space-y-4">
+              <h3 className="text-sm font-semibold text-primary">👤 Maid Preferences</h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>Age Min</Label>
+                  <Input type="number" value={form.pref_age_min || ""} onChange={(e) => u("pref_age_min", e.target.value)} placeholder="e.g. 25" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Age Max</Label>
+                  <Input type="number" value={form.pref_age_max || ""} onChange={(e) => u("pref_age_max", e.target.value)} placeholder="e.g. 45" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Preferred Religion</Label>
+                  <SmartSelect fieldName="religion" value={form.pref_religion || ""} onChange={(v) => u("pref_religion", v)} placeholder="Any" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Preferred Caste</Label>
+                  <Input value={form.pref_caste || ""} onChange={(e) => u("pref_caste", e.target.value)} placeholder="Any" />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label>Preferred Locations (multi-select)</Label>
+                  <div className="flex flex-wrap gap-1.5 mb-1">
+                    {(form.pref_locations || []).map((loc: string) => (
+                      <Badge key={loc} variant="default" className="gap-1 text-[10px]">
+                        {loc}
+                        <span className="cursor-pointer" onClick={() => u("pref_locations", (form.pref_locations || []).filter((l: string) => l !== loc))}>×</span>
+                      </Badge>
+                    ))}
+                  </div>
+                  <SmartSelect fieldName="location" value="" onChange={(v) => {
+                    if (v && !(form.pref_locations || []).includes(v)) {
+                      u("pref_locations", [...(form.pref_locations || []), v]);
+                    }
+                  }} placeholder="Add location" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Experience Preference</Label>
+                  <Select value={form.pref_experience || "any"} onValueChange={(v) => u("pref_experience", v)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="any">Any</SelectItem>
+                      <SelectItem value="fresher">Fresher</SelectItem>
+                      <SelectItem value="experienced">Experienced</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {form.pref_experience === "experienced" && (
+                  <div className="space-y-1.5">
+                    <Label>Min Experience (Years)</Label>
+                    <Input type="number" value={form.pref_experience_years || ""} onChange={(e) => u("pref_experience_years", e.target.value)} placeholder="e.g. 2" />
                   </div>
                 )}
               </div>

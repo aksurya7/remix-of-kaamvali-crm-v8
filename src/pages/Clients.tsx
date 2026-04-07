@@ -636,6 +636,12 @@ export default function Clients() {
                           {(client as any).pipeline_stage && (client as any).pipeline_stage !== "fresh" && (
                             <Badge variant="secondary" className="text-[10px]">📌 {(client as any).pipeline_stage}</Badge>
                           )}
+                          {(client as any).pipeline_stage === "Lost" && (client as any).lost_reason && (
+                            <Badge variant="destructive" className="text-[10px]">❌ {(client as any).lost_reason}</Badge>
+                          )}
+                          {(client as any).pipeline_stage === "On Hold" && (client as any).hold_reason && (
+                            <Badge className="text-[10px] bg-yellow-100 text-yellow-800">⏸ {(client as any).hold_reason}</Badge>
+                          )}
                           {(client as any).lead_type === "legit" && <Badge className="text-[10px] bg-green-100 text-green-700">✅ Legit</Badge>}
                           {(client as any).lead_type === "not_legit" && <Badge className="text-[10px] bg-red-100 text-red-700">❌ Not Legit</Badge>}
                           {(client as any).enrolled_status === "enrolled" && <Badge className="text-[10px] bg-blue-100 text-blue-700">📄 Enrolled</Badge>}
@@ -897,10 +903,47 @@ export default function Clients() {
                     <div><p className="text-[10px] text-muted-foreground">Location</p><p className="text-xs font-medium">{detailClient.location}</p></div>
                     <div><p className="text-[10px] text-muted-foreground">Budget</p><p className="text-xs font-medium">₹{detailClient.budget_min/1000}-{detailClient.budget_max/1000}K</p></div>
                     <div><p className="text-[10px] text-muted-foreground">Status</p><Badge variant="outline">{detailClient.status}</Badge></div>
+                    {(detailClient as any).pipeline_stage && (
+                      <div><p className="text-[10px] text-muted-foreground">Pipeline</p><Badge variant="secondary">{(detailClient as any).pipeline_stage}</Badge></div>
+                    )}
+                    {(detailClient as any).pipeline_stage === "Lost" && (detailClient as any).lost_reason && (
+                      <div><p className="text-[10px] text-muted-foreground">Lost Reason</p><Badge variant="destructive" className="text-[10px]">{(detailClient as any).lost_reason}</Badge></div>
+                    )}
+                    {(detailClient as any).pipeline_stage === "On Hold" && (detailClient as any).hold_reason && (
+                      <div><p className="text-[10px] text-muted-foreground">Hold Reason</p><Badge className="text-[10px] bg-yellow-100 text-yellow-800">{(detailClient as any).hold_reason}</Badge></div>
+                    )}
                     {detailClient.enrolled_status === "enrolled" && <div><p className="text-[10px] text-muted-foreground">Enrolled</p><Badge className="bg-blue-100 text-blue-700 text-[10px]">📄 Enrolled</Badge></div>}
                   </div>
                 </CardContent>
               </Card>
+
+              {/* Maid Preferences */}
+              {((detailClient as any).pref_age_min || (detailClient as any).pref_age_max || (detailClient as any).pref_religion || (detailClient as any).pref_caste || ((detailClient as any).pref_locations || []).length > 0 || (detailClient as any).pref_experience !== "any") && (
+                <Card>
+                  <CardContent className="p-4">
+                    <h4 className="text-xs font-semibold text-primary mb-2">👤 Maid Preferences</h4>
+                    <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                      {((detailClient as any).pref_age_min || (detailClient as any).pref_age_max) && (
+                        <div><p className="text-[10px] text-muted-foreground">Age Range</p><p className="text-xs font-medium">{(detailClient as any).pref_age_min || "?"} - {(detailClient as any).pref_age_max || "?"} yrs</p></div>
+                      )}
+                      {(detailClient as any).pref_religion && (
+                        <div><p className="text-[10px] text-muted-foreground">Religion</p><p className="text-xs font-medium">{(detailClient as any).pref_religion}</p></div>
+                      )}
+                      {(detailClient as any).pref_caste && (
+                        <div><p className="text-[10px] text-muted-foreground">Caste</p><p className="text-xs font-medium">{(detailClient as any).pref_caste}</p></div>
+                      )}
+                      {(detailClient as any).pref_experience && (detailClient as any).pref_experience !== "any" && (
+                        <div><p className="text-[10px] text-muted-foreground">Experience</p><p className="text-xs font-medium capitalize">{(detailClient as any).pref_experience}{(detailClient as any).pref_experience_years ? ` (${(detailClient as any).pref_experience_years}+ yrs)` : ""}</p></div>
+                      )}
+                      {((detailClient as any).pref_locations || []).length > 0 && (
+                        <div className="col-span-2 sm:col-span-3"><p className="text-[10px] text-muted-foreground">Preferred Locations</p>
+                          <div className="flex flex-wrap gap-1 mt-0.5">{((detailClient as any).pref_locations || []).map((l: string) => <Badge key={l} variant="outline" className="text-[10px]">{l}</Badge>)}</div>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
 
               <Tabs defaultValue="requirements">
                 <TabsList>

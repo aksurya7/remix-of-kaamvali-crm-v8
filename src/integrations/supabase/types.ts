@@ -154,6 +154,7 @@ export type Database = {
           deleted_at: string | null
           email: string | null
           enrolled_status: string | null
+          hold_reason: string | null
           hours_needed: string
           id: string
           lead_score: number | null
@@ -167,6 +168,13 @@ export type Database = {
           payment_screenshot_url: string | null
           phone: string
           pipeline_stage: string | null
+          pref_age_max: number | null
+          pref_age_min: number | null
+          pref_caste: string | null
+          pref_experience: string | null
+          pref_experience_years: number | null
+          pref_locations: string[] | null
+          pref_religion: string | null
           ready_to_pay: boolean | null
           score_note: string | null
           services_needed: string[]
@@ -189,6 +197,7 @@ export type Database = {
           deleted_at?: string | null
           email?: string | null
           enrolled_status?: string | null
+          hold_reason?: string | null
           hours_needed?: string
           id?: string
           lead_score?: number | null
@@ -202,6 +211,13 @@ export type Database = {
           payment_screenshot_url?: string | null
           phone: string
           pipeline_stage?: string | null
+          pref_age_max?: number | null
+          pref_age_min?: number | null
+          pref_caste?: string | null
+          pref_experience?: string | null
+          pref_experience_years?: number | null
+          pref_locations?: string[] | null
+          pref_religion?: string | null
           ready_to_pay?: boolean | null
           score_note?: string | null
           services_needed?: string[]
@@ -224,6 +240,7 @@ export type Database = {
           deleted_at?: string | null
           email?: string | null
           enrolled_status?: string | null
+          hold_reason?: string | null
           hours_needed?: string
           id?: string
           lead_score?: number | null
@@ -237,6 +254,13 @@ export type Database = {
           payment_screenshot_url?: string | null
           phone?: string
           pipeline_stage?: string | null
+          pref_age_max?: number | null
+          pref_age_min?: number | null
+          pref_caste?: string | null
+          pref_experience?: string | null
+          pref_experience_years?: number | null
+          pref_locations?: string[] | null
+          pref_religion?: string | null
           ready_to_pay?: boolean | null
           score_note?: string | null
           services_needed?: string[]
