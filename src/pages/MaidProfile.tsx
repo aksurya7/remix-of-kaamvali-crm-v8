@@ -18,7 +18,7 @@ import { getMaidShareText, getWhatsAppShareLink, getWhatsAppLink } from "@/lib/w
 import ChangeLogViewer from "@/components/ChangeLogViewer";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 
-const COMPANY_PHONE = "8828648202";
+import { useTheme } from "@/components/ThemeProvider";
 
 export default function MaidProfile() {
   const { id } = useParams();
@@ -28,14 +28,15 @@ export default function MaidProfile() {
   const [logOpen, setLogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const { toast } = useToast();
+  const { companyPhone } = useTheme();
 
   useEffect(() => {
-    const fetch = async () => {
+    const fetchMaid = async () => {
       const { data } = await supabase.from("maids").select("*").eq("id", id!).maybeSingle();
       if (data) setMaid(data as unknown as MaidProfileType);
       setLoading(false);
     };
-    fetch();
+    fetchMaid();
   }, [id]);
 
   const getTemplate = (): ProfileTemplate => {
@@ -93,13 +94,14 @@ export default function MaidProfile() {
   };
 
   const callCompany = () => {
-    window.open(`tel:${COMPANY_PHONE}`);
+    if (companyPhone) window.open(`tel:${companyPhone}`);
   };
 
   const whatsappHire = () => {
-    const skills = services.map((s) => SERVICE_LABELS[s]).join(", ");
-    const msg = `Hi, I want to hire ${maid.name} for ${skills} and her Maid ID is: ${maid.id.slice(0, 8)}`;
-    window.open(getWhatsAppLink(COMPANY_PHONE, msg), "_blank");
+    const svcList = services.map((s) => SERVICE_LABELS[s]).join(", ");
+    const maidDisplayId = (maid as any).maid_id || maid.id.slice(0, 8);
+    const msg = `Hi, I want to hire ${maid.name} for ${svcList}. Maid ID: ${maidDisplayId}`;
+    if (companyPhone) window.open(getWhatsAppLink(companyPhone, msg), "_blank");
   };
 
   return (
@@ -149,8 +151,9 @@ export default function MaidProfile() {
                 )}
               </div>
               <div className="flex-1">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h1 className="text-2xl font-bold text-foreground">{maid.name}</h1>
+                  {(maid as any).maid_id && <Badge variant="outline" className="text-[10px] font-mono">{(maid as any).maid_id}</Badge>}
                   <Badge variant={maid.status === "active" ? "default" : maid.status === "on_hold" ? "secondary" : "destructive"}>{maid.status}</Badge>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
