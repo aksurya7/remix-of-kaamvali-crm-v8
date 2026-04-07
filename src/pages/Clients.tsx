@@ -2,8 +2,12 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { SERVICE_LABELS, ServiceType, ClientRequirement, MaidProfile, SERVICE_ICONS } from "@/types/maid";
+import { useServiceCategories } from "@/hooks/useServiceCategories";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import ServiceSelector from "@/components/shared/ServiceSelector";
+import TimingSelector from "@/components/shared/TimingSelector";
+import MaidPreferencesForm from "@/components/shared/MaidPreferencesForm";
+import FilterConditionBuilder, { FilterCondition, FilterDefinition } from "@/components/shared/FilterConditionBuilder";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -344,7 +348,7 @@ export default function Clients() {
   const [tab, setTab] = useState("list");
   const [selectedClient, setSelectedClient] = useState<ClientRequirement | null>(null);
   const [newReq, setNewReq] = useState<Record<string, any>>({});
-  const [selectedServices, setSelectedServices] = useState<ServiceType[]>([]);
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [clients, setClients] = useState<ClientRequirement[]>([]);
   const [maids, setMaids] = useState<MaidProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -354,9 +358,11 @@ export default function Clients() {
 
   // Client list filters
   const [clientSearch, setClientSearch] = useState("");
-  const [clientFilterServices, setClientFilterServices] = useState<ServiceType[]>([]);
-  const [clientFilterLocation, setClientFilterLocation] = useState("");
-  const [clientFilterStatus, setClientFilterStatus] = useState("");
+  const [clientFilterConditions, setClientFilterConditions] = useState<FilterCondition[]>([]);
+  const { categories: serviceCategories, labelMap: svcLabelMap, iconMap: svcIconMap } = useServiceCategories();
+
+  // Quick service filter badges
+  const [clientFilterServices, setClientFilterServices] = useState<string[]>([]);
 
   // Edit/Log state
   const [editClient, setEditClient] = useState<any>(null);
@@ -399,19 +405,54 @@ export default function Clients() {
     setLoading(false);
   };
 
-  const toggleClientService = (s: ServiceType) => {
+  const toggleClientService = (s: string) => {
     setClientFilterServices((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
   };
+
+  const getClientConditionValue = (type: string) => clientFilterConditions.find((c) => c.type === type)?.value;
+
+  const clientFilterDefs: FilterDefinition[] = useMemo(() => [
+    { type: "location", label: "Location", icon: "📍", render: "smart-select", fieldName: "location" },
+    { type: "status", label: "Status", icon: "🔘", render: "select", options: [
+      { value: "open", label: "Open" }, { value: "matched", label: "Matched" }, { value: "closed", label: "Closed" },
+    ]},
+    { type: "pipeline", label: "Pipeline Stage", icon: "📌", render: "select", options: pipelineStages.map((s: any) => ({ value: s.name, label: s.name })) },
+    { type: "lead_type", label: "Lead Type", icon: "🎯", render: "select", options: [
+      { value: "unknown", label: "Unknown" }, { value: "legit", label: "Legit" }, { value: "not_legit", label: "Not Legit" },
+    ]},
+    { type: "budget", label: "Budget Range", icon: "₹", render: "range" },
+    { type: "work_type", label: "Work Type", icon: "⏰", render: "multi-badge", options: [
+      { value: "full_time", label: "Full Time" }, { value: "part_time", label: "Part Time" }, { value: "live_in", label: "Live In" },
+    ]},
+  ], [pipelineStages]);
 
   const filteredClients = useMemo(() => {
     return clients.filter((c) => {
       const matchSearch = !clientSearch || c.client_name.toLowerCase().includes(clientSearch.toLowerCase()) || c.phone.includes(clientSearch) || c.location.toLowerCase().includes(clientSearch.toLowerCase());
-      const matchService = clientFilterServices.length === 0 || clientFilterServices.every((s) => c.services_needed.includes(s));
-      const matchLocation = !clientFilterLocation || c.location.toLowerCase().includes(clientFilterLocation.toLowerCase());
-      const matchStatus = !clientFilterStatus || c.status === clientFilterStatus;
-      return matchSearch && matchService && matchLocation && matchStatus;
+      const matchService = clientFilterServices.length === 0 || clientFilterServices.every((s) => (c.services_needed as string[]).includes(s));
+
+      const locVal = getClientConditionValue("location");
+      const matchLoc = !locVal || c.location.toLowerCase().includes(locVal.toLowerCase());
+
+      const statusVal = getClientConditionValue("status");
+      const matchStatus = !statusVal || c.status === statusVal;
+
+      const pipeVal = getClientConditionValue("pipeline");
+      const matchPipe = !pipeVal || (c as any).pipeline_stage === pipeVal;
+
+      const ltVal = getClientConditionValue("lead_type");
+      const matchLT = !ltVal || (c as any).lead_type === ltVal;
+
+      const budgetVal = getClientConditionValue("budget") as any;
+      const matchBudMin = !budgetVal?.min || c.budget_max >= parseInt(budgetVal.min);
+      const matchBudMax = !budgetVal?.max || c.budget_min <= parseInt(budgetVal.max);
+
+      const wtVal = getClientConditionValue("work_type") as string[] | undefined;
+      const matchWT = !wtVal || wtVal.length === 0 || wtVal.includes((c as any).work_type || "full_time");
+
+      return matchSearch && matchService && matchLoc && matchStatus && matchPipe && matchLT && matchBudMin && matchBudMax && matchWT;
     });
-  }, [clients, clientSearch, clientFilterServices, clientFilterLocation, clientFilterStatus]);
+  }, [clients, clientSearch, clientFilterServices, clientFilterConditions]);
 
   const matchResults = selectedClient
     ? maids
@@ -454,12 +495,22 @@ export default function Clients() {
       budget_max: parseInt(newReq.budget_max) || 0,
       hours_needed: newReq.hours_needed || "8",
       work_type: newReq.work_type || "full_time",
-      timing: newReq.timing,
-      bhk: newReq.bhk,
-      special_requirements: newReq.special,
+      timing: newReq.timing || null,
+      bhk: newReq.bhk || null,
+      special_requirements: newReq.special || null,
       pipeline_stage: newReq.pipeline_stage || pipelineStages[0]?.name || "fresh",
       lost_reason: newReq.lost_reason || null,
       hold_reason: newReq.hold_reason || null,
+      ready_to_pay_status: newReq.ready_to_pay_status || "not_asked",
+      ready_to_pay: newReq.ready_to_pay_status === "yes",
+      pref_age_min: parseInt(newReq.pref_age_min) || null,
+      pref_age_max: parseInt(newReq.pref_age_max) || null,
+      pref_religion: newReq.pref_religion || null,
+      pref_caste: newReq.pref_caste || null,
+      pref_locations: newReq.pref_locations || [],
+      pref_experience: newReq.pref_experience || "any",
+      pref_experience_years: parseInt(newReq.pref_experience_years) || null,
+      pref_notes: newReq.pref_notes || null,
     };
     const { error } = await supabase.from("clients").insert(payload);
     if (!error) {
@@ -504,7 +555,7 @@ export default function Clients() {
     setSelectedClients(new Set());
   };
 
-  const hasClientFilters = clientFilterServices.length > 0 || !!clientFilterLocation || !!clientFilterStatus || !!clientSearch;
+  const hasClientFilters = clientFilterServices.length > 0 || clientFilterConditions.length > 0 || !!clientSearch;
 
   if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
 
@@ -555,35 +606,25 @@ export default function Clients() {
               <p className="mb-1.5 text-xs font-medium text-muted-foreground">Services needed (select multiple)</p>
               <div className="flex flex-wrap gap-2">
                 <Badge variant={clientFilterServices.length === 0 ? "default" : "outline"} className="cursor-pointer" onClick={() => setClientFilterServices([])}>All</Badge>
-                {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((s) => (
-                  <Badge key={s} variant={clientFilterServices.includes(s) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleClientService(s)}>
-                    {SERVICE_ICONS[s]} {SERVICE_LABELS[s]}
+                {serviceCategories.map((svc) => (
+                  <Badge key={svc.key} variant={clientFilterServices.includes(svc.key) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleClientService(svc.key)}>
+                    {svc.icon} {svc.label}
                   </Badge>
                 ))}
               </div>
             </div>
-            <div className="flex gap-3">
-              <div className="w-40">
-                <SmartSelect fieldName="location" value={clientFilterLocation} onChange={setClientFilterLocation} placeholder="Location" />
-              </div>
-              <Select value={clientFilterStatus} onValueChange={setClientFilterStatus}>
-                <SelectTrigger className="h-8 text-xs w-32"><SelectValue placeholder="Status" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="open">Open</SelectItem>
-                  <SelectItem value="matched">Matched</SelectItem>
-                  <SelectItem value="closed">Closed</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            <FilterConditionBuilder
+              definitions={clientFilterDefs}
+              conditions={clientFilterConditions}
+              onChange={setClientFilterConditions}
+            />
             {hasClientFilters && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-xs text-muted-foreground">Active:</span>
                 {clientFilterServices.map((s) => (
-                  <Badge key={s} variant="default" className="gap-1 text-[10px]">{SERVICE_ICONS[s]} {SERVICE_LABELS[s]} <X className="h-3 w-3 cursor-pointer" onClick={() => toggleClientService(s)} /></Badge>
+                  <Badge key={s} variant="default" className="gap-1 text-[10px]">{svcIconMap[s]} {svcLabelMap[s]} <X className="h-3 w-3 cursor-pointer" onClick={() => toggleClientService(s)} /></Badge>
                 ))}
-                {clientFilterLocation && <Badge variant="default" className="gap-1 text-[10px]">📍 {clientFilterLocation} <X className="h-3 w-3 cursor-pointer" onClick={() => setClientFilterLocation("")} /></Badge>}
-                {clientFilterStatus && <Badge variant="default" className="gap-1 text-[10px]">{clientFilterStatus} <X className="h-3 w-3 cursor-pointer" onClick={() => setClientFilterStatus("")} /></Badge>}
-                <button className="text-xs text-primary hover:underline" onClick={() => { setClientFilterServices([]); setClientFilterLocation(""); setClientFilterStatus(""); setClientSearch(""); }}>Clear all</button>
+                <button className="text-xs text-primary hover:underline" onClick={() => { setClientFilterServices([]); setClientFilterConditions([]); setClientSearch(""); }}>Clear all</button>
               </div>
             )}
           </div>
@@ -700,7 +741,11 @@ export default function Clients() {
                 </div>
                 <div className="space-y-1.5">
                   <Label>Timing</Label>
-                  <Input placeholder="e.g. 9 AM to 6 PM" value={newReq.timing || ""} onChange={(e) => update("timing", e.target.value)} />
+                  {(newReq.work_type || "full_time") !== "live_in" ? (
+                    <TimingSelector value={newReq.timing || ""} onChange={(v) => update("timing", v)} />
+                  ) : (
+                    <p className="text-xs text-muted-foreground">24-hour (Live-in)</p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label>Budget Min (₹)</Label>
@@ -746,30 +791,52 @@ export default function Clients() {
                 </div>
               )}
 
-              {/* Pipeline Stage */}
-              <div className="space-y-1.5">
-                <Label>Pipeline Stage</Label>
-                <Select value={newReq.pipeline_stage || pipelineStages[0]?.name || "fresh"} onValueChange={(v) => update("pipeline_stage", v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {pipelineStages.map((s: any) => (
-                      <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {(newReq.pipeline_stage === "Lost") && (
-                <div className="space-y-1.5">
-                  <Label>Lost Reason *</Label>
-                  <SmartSelect fieldName="lost_reason" value={newReq.lost_reason || ""} onChange={(v) => update("lost_reason", v)} placeholder="Select reason" />
-                </div>
-              )}
-              {(newReq.pipeline_stage === "On Hold") && (
-                <div className="space-y-1.5">
-                  <Label>Hold Reason *</Label>
-                  <Textarea placeholder="Why is this client on hold?" value={newReq.hold_reason || ""} onChange={(e) => update("hold_reason", e.target.value)} rows={2} />
-                </div>
-              )}
+              {/* Lead Qualification */}
+              <Card>
+                <CardContent className="p-4 space-y-4">
+                  <h3 className="text-sm font-semibold text-primary">📊 Lead Qualification</h3>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label>Pipeline Stage</Label>
+                      <Select value={newReq.pipeline_stage || pipelineStages[0]?.name || "fresh"} onValueChange={(v) => update("pipeline_stage", v)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {pipelineStages.map((s: any) => (
+                            <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Ready to Pay Agency Fees? *</Label>
+                      <Select value={newReq.ready_to_pay_status || "not_asked"} onValueChange={(v) => update("ready_to_pay_status", v)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="not_asked">Not Asked</SelectItem>
+                          <SelectItem value="yes">Yes</SelectItem>
+                          <SelectItem value="no">No</SelectItem>
+                          <SelectItem value="maybe_later">Maybe Later</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  {(newReq.pipeline_stage === "Lost") && (
+                    <div className="space-y-1.5">
+                      <Label>Lost Reason *</Label>
+                      <SmartSelect fieldName="lost_reason" value={newReq.lost_reason || ""} onChange={(v) => update("lost_reason", v)} placeholder="Select reason" />
+                    </div>
+                  )}
+                  {(newReq.pipeline_stage === "On Hold") && (
+                    <div className="space-y-1.5">
+                      <Label>Hold Reason *</Label>
+                      <Textarea placeholder="Why is this client on hold?" value={newReq.hold_reason || ""} onChange={(e) => update("hold_reason", e.target.value)} rows={2} />
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Maid Preferences */}
+              <MaidPreferencesForm form={newReq} onChange={update} />
 
               <Button className="w-full" onClick={saveClient}>Save Requirement</Button>
             </CardContent>

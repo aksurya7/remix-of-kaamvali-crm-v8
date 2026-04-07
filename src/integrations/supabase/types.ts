@@ -174,8 +174,10 @@ export type Database = {
           pref_experience: string | null
           pref_experience_years: number | null
           pref_locations: string[] | null
+          pref_notes: string | null
           pref_religion: string | null
           ready_to_pay: boolean | null
+          ready_to_pay_status: string | null
           score_note: string | null
           services_needed: string[]
           special_requirements: string | null
@@ -218,8 +220,10 @@ export type Database = {
           pref_experience?: string | null
           pref_experience_years?: number | null
           pref_locations?: string[] | null
+          pref_notes?: string | null
           pref_religion?: string | null
           ready_to_pay?: boolean | null
+          ready_to_pay_status?: string | null
           score_note?: string | null
           services_needed?: string[]
           special_requirements?: string | null
@@ -262,8 +266,10 @@ export type Database = {
           pref_experience?: string | null
           pref_experience_years?: number | null
           pref_locations?: string[] | null
+          pref_notes?: string | null
           pref_religion?: string | null
           ready_to_pay?: boolean | null
+          ready_to_pay_status?: string | null
           score_note?: string | null
           services_needed?: string[]
           special_requirements?: string | null
@@ -669,6 +675,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      service_categories: {
+        Row: {
+          created_at: string
+          icon: string
+          id: string
+          is_active: boolean
+          key: string
+          label: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          icon?: string
+          id?: string
+          is_active?: boolean
+          key: string
+          label: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          icon?: string
+          id?: string
+          is_active?: boolean
+          key?: string
+          label?: string
+          sort_order?: number
+        }
+        Relationships: []
       }
       whatsapp_templates: {
         Row: {

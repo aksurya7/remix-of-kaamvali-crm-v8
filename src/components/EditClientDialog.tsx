@@ -5,8 +5,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { ServiceType } from "@/types/maid";
 import SmartSelect from "@/components/SmartSelect";
 import ClientServiceSkills from "@/components/ClientServiceSkills";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,11 +12,12 @@ import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
 import ChangeReasonDialog from "./ChangeReasonDialog";
 import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from "@/components/ui/card";
 import { IndianRupee, Calendar, FileText } from "lucide-react";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import ServiceSelector from "@/components/shared/ServiceSelector";
+import TimingSelector from "@/components/shared/TimingSelector";
+import MaidPreferencesForm from "@/components/shared/MaidPreferencesForm";
 
 interface Props {
   client: any;
@@ -42,12 +41,12 @@ const LOST_REASONS = [
 export default function EditClientDialog({ client, open, onClose, onSaved, pipelineStages }: Props) {
   const [form, setForm] = useState<any>({ ...client });
   const [showReason, setShowReason] = useState(false);
-  const [selectedServices, setSelectedServices] = useState<ServiceType[]>((client.services_needed || []) as ServiceType[]);
+  const [selectedServices, setSelectedServices] = useState<string[]>((client.services_needed || []) as string[]);
   const { toast } = useToast();
 
   useEffect(() => {
     setForm({ ...client });
-    setSelectedServices((client.services_needed || []) as ServiceType[]);
+    setSelectedServices((client.services_needed || []) as string[]);
   }, [client]);
 
   const u = (k: string, v: any) => setForm((p: any) => ({ ...p, [k]: v }));
@@ -92,6 +91,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
       status: form.status,
       lead_type: form.lead_type || "unknown",
       ready_to_pay: form.ready_to_pay || false,
+      ready_to_pay_status: form.ready_to_pay_status || "not_asked",
       contract_offer_amount: parseInt(form.contract_offer_amount) || 0,
       lead_score: parseInt(form.lead_score) || 0,
       score_note: form.score_note || null,
@@ -112,6 +112,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
       pref_locations: form.pref_locations || [],
       pref_experience: form.pref_experience || "any",
       pref_experience_years: parseInt(form.pref_experience_years) || null,
+      pref_notes: form.pref_notes || null,
     } as any).eq("id", client.id);
 
     if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
@@ -135,7 +136,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
     onClose();
   };
 
-  const toggleService = (s: ServiceType) => {
+  const toggleService = (s: string) => {
     setSelectedServices((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
   };
 
@@ -188,10 +189,11 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
               <Label>Budget Max (₹)</Label>
               <Input type="number" value={form.budget_max || ""} onChange={(e) => u("budget_max", e.target.value)} />
             </div>
-            <div className="space-y-1.5">
-              <Label>Timing</Label>
-              <Input value={form.timing || ""} onChange={(e) => u("timing", e.target.value)} />
-            </div>
+            {(form.work_type || "full_time") !== "live_in" && (
+              <div className="space-y-1.5 sm:col-span-2">
+                <TimingSelector value={form.timing || ""} onChange={(v) => u("timing", v)} />
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label>BHK</Label>
               <Input value={form.bhk || ""} onChange={(e) => u("bhk", e.target.value)} />
@@ -258,14 +260,19 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label>Ready to Pay Agency Fees?</Label>
-                  <div className="flex items-center gap-2">
-                    <Switch checked={form.ready_to_pay || false} onCheckedChange={(v) => u("ready_to_pay", v)} />
-                    <span className="text-sm">{form.ready_to_pay ? "Yes" : "No"}</span>
-                  </div>
+                <div className="space-y-1.5">
+                  <Label>Ready to Pay Agency Fees? *</Label>
+                  <Select value={form.ready_to_pay_status || (form.ready_to_pay ? "yes" : "not_asked")} onValueChange={(v) => { u("ready_to_pay_status", v); u("ready_to_pay", v === "yes"); }}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="not_asked">Not Asked</SelectItem>
+                      <SelectItem value="yes">Yes</SelectItem>
+                      <SelectItem value="no">No</SelectItem>
+                      <SelectItem value="maybe_later">Maybe Later</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
-                {form.ready_to_pay && (
+                {(form.ready_to_pay_status === "yes" || form.ready_to_pay) && (
                   <div className="space-y-1.5">
                     <Label>Contract Offer Amount (₹)</Label>
                     <Input type="number" value={form.contract_offer_amount || ""} onChange={(e) => u("contract_offer_amount", e.target.value)} />
@@ -296,62 +303,9 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
           </Card>
 
           {/* Maid Preferences */}
-          <Card className="mt-4">
-            <CardContent className="p-4 space-y-4">
-              <h3 className="text-sm font-semibold text-primary">👤 Maid Preferences</h3>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label>Age Min</Label>
-                  <Input type="number" value={form.pref_age_min || ""} onChange={(e) => u("pref_age_min", e.target.value)} placeholder="e.g. 25" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Age Max</Label>
-                  <Input type="number" value={form.pref_age_max || ""} onChange={(e) => u("pref_age_max", e.target.value)} placeholder="e.g. 45" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Preferred Religion</Label>
-                  <SmartSelect fieldName="religion" value={form.pref_religion || ""} onChange={(v) => u("pref_religion", v)} placeholder="Any" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Preferred Caste</Label>
-                  <Input value={form.pref_caste || ""} onChange={(e) => u("pref_caste", e.target.value)} placeholder="Any" />
-                </div>
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label>Preferred Locations (multi-select)</Label>
-                  <div className="flex flex-wrap gap-1.5 mb-1">
-                    {(form.pref_locations || []).map((loc: string) => (
-                      <Badge key={loc} variant="default" className="gap-1 text-[10px]">
-                        {loc}
-                        <span className="cursor-pointer" onClick={() => u("pref_locations", (form.pref_locations || []).filter((l: string) => l !== loc))}>×</span>
-                      </Badge>
-                    ))}
-                  </div>
-                  <SmartSelect fieldName="location" value="" onChange={(v) => {
-                    if (v && !(form.pref_locations || []).includes(v)) {
-                      u("pref_locations", [...(form.pref_locations || []), v]);
-                    }
-                  }} placeholder="Add location" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Experience Preference</Label>
-                  <Select value={form.pref_experience || "any"} onValueChange={(v) => u("pref_experience", v)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="any">Any</SelectItem>
-                      <SelectItem value="fresher">Fresher</SelectItem>
-                      <SelectItem value="experienced">Experienced</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                {form.pref_experience === "experienced" && (
-                  <div className="space-y-1.5">
-                    <Label>Min Experience (Years)</Label>
-                    <Input type="number" value={form.pref_experience_years || ""} onChange={(e) => u("pref_experience_years", e.target.value)} placeholder="e.g. 2" />
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          <div className="mt-4">
+            <MaidPreferencesForm form={form} onChange={u} />
+          </div>
 
           {/* Contract Management (when enrolled) */}
           {form.enrolled_status === "enrolled" && (

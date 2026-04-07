@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 
 interface ClientServiceSkillsProps {
-  selectedServices: ServiceType[];
+  selectedServices: string[];
   skills: Record<string, string[]>;
   onSkillsChange: (skills: Record<string, string[]>) => void;
   notes?: string;
@@ -41,7 +41,7 @@ export default function ClientServiceSkills({
   }, []);
 
   const getSkillsForService = useCallback(
-    (svc: ServiceType): string[] => {
+    (svc: string): string[] => {
       const db = dbSkills[svc] || [];
       const staticS = SERVICE_SKILLS[svc] || [];
       const merged = [...db];
@@ -53,7 +53,7 @@ export default function ClientServiceSkills({
     [dbSkills]
   );
 
-  const toggleSkill = (service: ServiceType, skill: string) => {
+  const toggleSkill = (service: string, skill: string) => {
     const current = skills[service] || [];
     const updated = current.includes(skill)
       ? current.filter((s) => s !== skill)
