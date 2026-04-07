@@ -424,19 +424,27 @@ export default function Clients() {
   const update = (k: string, v: any) => setNewReq((p) => ({ ...p, [k]: v }));
 
   const saveClient = async () => {
+    // Mandatory field validation
+    if (!newReq.client_name?.trim()) {
+      toast({ title: "Name is required", variant: "destructive" });
+      return;
+    }
+    const phone = (newReq.phone || "").replace(/\s/g, "");
+    if (!phone || !/^\d{10}$/.test(phone)) {
+      toast({ title: "Valid 10-digit phone is required", variant: "destructive" });
+      return;
+    }
+
     // Duplicate detection
-    const phone = newReq.phone || "";
-    if (phone) {
-      const { data: phoneDup } = await supabase.from("clients").select("id, client_name").eq("phone", phone).is("deleted_at", null).limit(1);
-      if (phoneDup && phoneDup.length > 0) {
-        setClientDuplicate({ name: (phoneDup[0] as any).client_name, id: (phoneDup[0] as any).id });
-        return;
-      }
+    const { data: phoneDup } = await supabase.from("clients").select("id, client_name").eq("phone", phone).is("deleted_at", null).limit(1);
+    if (phoneDup && phoneDup.length > 0) {
+      setClientDuplicate({ name: (phoneDup[0] as any).client_name, id: (phoneDup[0] as any).id });
+      return;
     }
 
     const payload: any = {
-      client_name: newReq.client_name || "Unknown",
-      phone: newReq.phone || "0000000000",
+      client_name: newReq.client_name.trim(),
+      phone,
       email: newReq.email || null,
       location: newReq.location || "",
       services_needed: selectedServices,
