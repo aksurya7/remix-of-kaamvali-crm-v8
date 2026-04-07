@@ -265,6 +265,13 @@ export default function MaidProfile() {
           </CardContent>
         </Card>
 
+        {/* Revenue (Admin Only) */}
+        <Card className="mb-3">
+          <CardContent className="p-4">
+            <RevenueTracker entityType="maid" entityId={maid.id} />
+          </CardContent>
+        </Card>
+
         <div className="flex gap-3 pb-6">
           <Button variant="outline" className="flex-1" onClick={callCompany}>
             <Phone className="mr-1 h-4 w-4" /> Call Kaamvali
