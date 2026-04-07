@@ -232,5 +232,17 @@ export default function Register() {
         </Card>
       </div>
     </AppLayout>
+
+    {duplicate && (
+      <DuplicateDetectedDialog
+        open={!!duplicate}
+        onClose={() => setDuplicate(null)}
+        entityType="maid"
+        entityName={duplicate.name}
+        entityId={duplicate.id}
+        onView={() => { setDuplicate(null); navigate(`/maid/${duplicate.id}`); }}
+      />
+    )}
+    </>
   );
 }
