@@ -84,6 +84,12 @@ export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar 
             </div>
           )}
         </div>
+        {showAadhaar && (
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="aadhaar">Aadhaar Number (Optional)</Label>
+            <Input id="aadhaar" placeholder="12-digit Aadhaar number" value={data.aadhaar_number || ""} onChange={(e) => onChange("aadhaar_number", e.target.value.replace(/\D/g, "").slice(0, 12))} />
+          </div>
+        )}
       </div>
     </div>
   );
