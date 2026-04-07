@@ -887,7 +887,11 @@ export default function Clients() {
                   <RevenueTracker entityType="client" entityId={detailClient.id} />
                 </TabsContent>
                 <TabsContent value="activity">
-                  <ChangeLogViewer entityType="client" entityId={detailClient.id} entityName={detailClient.client_name} open={true} onClose={() => {}} inline />
+                  <p className="text-xs text-muted-foreground py-4 text-center">
+                    <Button variant="outline" size="sm" onClick={() => setLogClient(detailClient)}>
+                      <History className="mr-1 h-3 w-3" /> View Activity Log
+                    </Button>
+                  </p>
                 </TabsContent>
               </Tabs>
             </div>
