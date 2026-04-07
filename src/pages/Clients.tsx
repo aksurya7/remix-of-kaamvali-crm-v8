@@ -446,14 +446,8 @@ export default function Clients() {
       timing: newReq.timing,
       bhk: newReq.bhk,
       special_requirements: newReq.special,
-      enrolled_status: newReq.enrolled_status || "not_enrolled",
+      pipeline_stage: newReq.pipeline_stage || pipelineStages[0]?.name || "fresh",
     };
-    if (newReq.enrolled_status === "enrolled") {
-      payload.contract_start_date = newReq.contract_start_date || null;
-      payload.contract_end_date = newReq.contract_end_date || null;
-      payload.contract_document_url = newReq.contract_document_url || null;
-      payload.payment_screenshot_url = newReq.payment_screenshot_url || null;
-    }
     const { error } = await supabase.from("clients").insert(payload);
     if (!error) {
       logActivity("client_added", `Added client "${newReq.client_name}"`, "client");
