@@ -611,6 +611,10 @@ export default function Clients() {
                   <Input type="tel" placeholder="Phone" value={newReq.phone || ""} onChange={(e) => update("phone", e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
+                  <Label>Email (Optional)</Label>
+                  <Input type="email" placeholder="email@example.com" value={newReq.email || ""} onChange={(e) => update("email", e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
                   <Label>Location</Label>
                   <Select value={newReq.location || ""} onValueChange={(v) => update("location", v)}>
                     <SelectTrigger><SelectValue placeholder="Select area" /></SelectTrigger>
