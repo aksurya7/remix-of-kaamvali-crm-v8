@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { SERVICE_LABELS, ServiceType, MaidProfile, MaidStatus } from "@/types/maid";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
+import CommunitySelect from "@/components/shared/CommunitySelect";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -29,7 +30,7 @@ export default function EditMaidDialog({ maid, open, onClose, onSaved }: Props) 
 
   const getChanges = (): { field: string; old: string; new: string }[] => {
     const changes: { field: string; old: string; new: string }[] = [];
-    const fields = ["name", "phone", "alt_phone", "age", "gender", "religion", "work_area", "current_address", "native_place", "work_type", "work_hours", "salary_expectation", "experience_years", "status", "caller_notes", "lead_source"] as const;
+    const fields = ["name", "phone", "alt_phone", "age", "gender", "religion", "community", "work_area", "current_address", "native_place", "work_type", "work_hours", "salary_expectation", "experience_years", "status", "caller_notes", "lead_source"] as const;
     fields.forEach((f) => {
       if (String(form[f] ?? "") !== String(maid[f] ?? "")) {
         changes.push({ field: f, old: String(maid[f] ?? ""), new: String(form[f] ?? "") });
@@ -56,6 +57,7 @@ export default function EditMaidDialog({ maid, open, onClose, onSaved }: Props) 
       age: form.age || null,
       gender: form.gender,
       religion: form.religion || null,
+      community: (form as any).community || null,
       work_area: form.work_area,
       current_address: form.current_address,
       native_place: form.native_place || null,
@@ -137,6 +139,10 @@ export default function EditMaidDialog({ maid, open, onClose, onSaved }: Props) 
             <div className="space-y-1.5">
               <Label>Religion</Label>
               <Input value={form.religion || ""} onChange={(e) => u("religion", e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Community</Label>
+              <CommunitySelect religion={form.religion || ""} value={(form as any).community || ""} onChange={(v) => u("community", v)} />
             </div>
             <div className="space-y-1.5">
               <Label>Work Area *</Label>

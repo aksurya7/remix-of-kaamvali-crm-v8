@@ -155,6 +155,7 @@ export default function PublicMaidProfile() {
               {maid.age && <Detail label="Age" value={`${maid.age} years`} />}
               <Detail label="Gender" value={maid.gender?.charAt(0).toUpperCase() + maid.gender?.slice(1)} />
               {maid.religion && <Detail label="Religion" value={maid.religion} />}
+              {maid.community && <Detail label="Community" value={maid.community} />}
               {maid.languages?.length > 0 && <Detail label="Languages" value={maid.languages.join(", ")} />}
               <Detail label="Work Type" value={maid.work_type?.replace("_", " ").replace(/\b\w/g, (c: string) => c.toUpperCase())} />
             </div>
