@@ -31,7 +31,7 @@ import DuplicateDetectedDialog from "@/components/DuplicateDetectedDialog";
 import ClientRequirements from "@/components/ClientRequirements";
 import RevenueTracker from "@/components/RevenueTracker";
 
-import { useRef, useCallback } from "react";
+
 
 function ClientPhoneField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [status, setStatus] = useState<"idle"|"checking"|"valid"|"duplicate"|"invalid">("idle");
