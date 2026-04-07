@@ -47,7 +47,12 @@ export default function DocumentsStep({ data, onChange, existingReferrers = [] }
 
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-
+    const file = e.target.files?.[0];
+    if (file) {
+      onChange("photo_file", file);
+      onChange("photo_preview", URL.createObjectURL(file));
+    }
+  };
   return (
     <div className="space-y-5">
       {/* Salary & Experience */}
