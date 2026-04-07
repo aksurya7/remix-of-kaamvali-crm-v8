@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { SERVICE_LABELS, ServiceType, ClientRequirement, MaidProfile, SERVICE_ICONS } from "@/types/maid";
+import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
+import ServiceSelector from "@/components/shared/ServiceSelector";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -451,10 +453,13 @@ export default function Clients() {
       budget_min: parseInt(newReq.budget_min) || 0,
       budget_max: parseInt(newReq.budget_max) || 0,
       hours_needed: newReq.hours_needed || "8",
+      work_type: newReq.work_type || "full_time",
       timing: newReq.timing,
       bhk: newReq.bhk,
       special_requirements: newReq.special,
       pipeline_stage: newReq.pipeline_stage || pipelineStages[0]?.name || "fresh",
+      lost_reason: newReq.lost_reason || null,
+      hold_reason: newReq.hold_reason || null,
     };
     const { error } = await supabase.from("clients").insert(payload);
     if (!error) {
