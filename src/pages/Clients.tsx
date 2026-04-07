@@ -557,7 +557,7 @@ export default function Clients() {
             </div>
             <div className="flex gap-3">
               <div className="w-40">
-                <LocationSelect value={clientFilterLocation} onChange={setClientFilterLocation} placeholder="Location" />
+                <SmartSelect fieldName="location" value={clientFilterLocation} onChange={setClientFilterLocation} placeholder="Location" />
               </div>
               <Select value={clientFilterStatus} onValueChange={setClientFilterStatus}>
                 <SelectTrigger className="h-8 text-xs w-32"><SelectValue placeholder="Status" /></SelectTrigger>
@@ -683,7 +683,7 @@ export default function Clients() {
                 <ClientEmailField value={newReq.email || ""} onChange={(v) => update("email", v)} />
                 <div className="space-y-1.5">
                   <Label>Location</Label>
-                  <LocationSelect value={newReq.location || ""} onChange={(v) => update("location", v)} />
+                  <SmartSelect fieldName="location" value={newReq.location || ""} onChange={(v) => update("location", v)} placeholder="Select area" />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Timing</Label>
