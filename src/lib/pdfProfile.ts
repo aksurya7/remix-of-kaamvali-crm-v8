@@ -125,9 +125,22 @@ export async function generateMaidPDF(maid: MaidProfile, template: ProfileTempla
   doc.setFontSize(14);
   doc.setFont("helvetica", "bold");
   doc.text(maid.name, pageWidth / 2, y, { align: "center" });
-  y += 10;
+  y += 6;
+  
+  // Show Maid ID if available
+  const maidId = (maid as any).maid_id;
+  if (maidId) {
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(100);
+    doc.text(`ID: ${maidId}`, pageWidth / 2, y, { align: "center" });
+    doc.setTextColor(0);
+    y += 6;
+  }
+  y += 4;
 
   const basicInfo: string[][] = [];
+  if (maidId) basicInfo.push(["Maid ID", maidId]);
   basicInfo.push(["Phone", maid.phone]);
   if (maid.alt_phone) basicInfo.push(["Alt Phone", maid.alt_phone]);
   if (template.showAge && maid.age) basicInfo.push(["Age", `${maid.age} years`]);

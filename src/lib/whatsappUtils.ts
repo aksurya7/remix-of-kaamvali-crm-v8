@@ -6,8 +6,10 @@ export function getMaidShareText(maid: MaidProfile, companyPhone?: string): stri
   const areas = maid.work_area;
   const salary = maid.salary_expectation ? `₹${maid.salary_expectation.toLocaleString()}` : "Negotiable";
   const exp = maid.experience_years ? `${maid.experience_years} years` : "Fresher";
+  const maidId = (maid as any).maid_id || maid.id?.slice(0, 8) || "";
 
   let text = `*${maid.name}*\n`;
+  if (maidId) text += `🆔 ID: ${maidId}\n`;
   text += `📋 Services: ${services}\n`;
   text += `📍 Area: ${areas}\n`;
   text += `💰 Salary: ${salary}\n`;

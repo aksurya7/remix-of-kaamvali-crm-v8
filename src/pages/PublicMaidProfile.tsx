@@ -4,10 +4,11 @@ import { SERVICE_LABELS, ServiceType } from "@/types/maid";
 import { SERVICE_SKILLS } from "@/data/serviceSkills";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { MapPin, Clock, IndianRupee, Star, CheckCircle2, Loader2, Copy, Share2, Phone } from "lucide-react";
+import { MapPin, Clock, IndianRupee, Star, CheckCircle2, Loader2, Copy, Share2, Phone, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { getWhatsAppLink } from "@/lib/whatsappUtils";
 
 interface PublicFields {
   name?: boolean;
@@ -45,7 +46,7 @@ export default function PublicMaidProfile() {
 
   const shareWhatsApp = () => {
     const url = encodeURIComponent(window.location.href);
-    const text = encodeURIComponent(`Check out this profile on kaamvali.com: ${maid?.name}`);
+    const text = encodeURIComponent(`Check out this profile: ${maid?.name}`);
     window.open(`https://wa.me/?text=${text}%20${url}`, "_blank");
   };
 
@@ -72,12 +73,25 @@ export default function PublicMaidProfile() {
   const skills = (maid.skills || {}) as Record<string, string[]>;
   const companyPhone = settings?.company_phone || "";
   const companyName = settings?.company_name || "kaamvali.com";
+  const logoUrl = settings?.logo_url || "";
+  const maidDisplayId = maid.maid_id || maid.id?.slice(0, 8);
   const workAreas = maid.work_area?.split(",").map((a: string) => a.trim()).filter(Boolean) || [];
+
+  const hireWhatsApp = () => {
+    if (!companyPhone) return;
+    const msg = `Hi, I am interested in hiring ${maid.name}, Maid ID: ${maidDisplayId}`;
+    window.open(getWhatsAppLink(companyPhone, msg), "_blank");
+  };
 
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card/80 px-4 backdrop-blur-sm">
-        <span className="font-bold text-foreground">{companyName}</span>
+        <div className="flex items-center gap-2">
+          {logoUrl ? (
+            <img src={logoUrl} alt={companyName} className="h-8 w-8 rounded object-contain" />
+          ) : null}
+          <span className="font-bold text-foreground">{companyName}</span>
+        </div>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={copyLink}><Copy className="mr-1 h-3 w-3" /> Copy Link</Button>
           <Button size="sm" variant="outline" onClick={shareWhatsApp}><Share2 className="mr-1 h-3 w-3" /> WhatsApp</Button>
@@ -96,7 +110,12 @@ export default function PublicMaidProfile() {
                 </div>
               )}
               <div className="flex-1">
-                {pf.name && <h1 className="text-2xl font-bold text-foreground">{maid.name}</h1>}
+                {pf.name && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h1 className="text-2xl font-bold text-foreground">{maid.name}</h1>
+                    {maidDisplayId && <Badge variant="outline" className="text-[10px] font-mono">{maidDisplayId}</Badge>}
+                  </div>
+                )}
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {services.map((s) => (
                     <Badge key={s} className="text-xs">{SERVICE_LABELS[s]}</Badge>
@@ -142,7 +161,7 @@ export default function PublicMaidProfile() {
           </CardContent>
         </Card>
 
-        {/* Skills - admin controlled */}
+        {/* Skills */}
         {pf.skills && services.map((service) => {
           const allSkills = SERVICE_SKILLS[service] || [];
           const maidSkills: string[] = skills[service] || [];
@@ -166,16 +185,21 @@ export default function PublicMaidProfile() {
           );
         })}
 
-        {/* Contact - always company number, never maid number */}
+        {/* Contact buttons */}
         {companyPhone && (
           <Card className="mb-3">
-            <CardContent className="p-4 text-center">
-              <p className="text-sm text-muted-foreground mb-2">Interested? Contact us:</p>
-              <a href={`tel:${companyPhone}`}>
-                <Button className="gap-2">
-                  <Phone className="h-4 w-4" /> Call Now: {companyPhone}
+            <CardContent className="p-4 text-center space-y-3">
+              <p className="text-sm text-muted-foreground">Interested? Contact us:</p>
+              <div className="flex flex-col sm:flex-row gap-2 justify-center">
+                <a href={`tel:${companyPhone}`}>
+                  <Button className="gap-2 w-full sm:w-auto">
+                    <Phone className="h-4 w-4" /> Call Now: {companyPhone}
+                  </Button>
+                </a>
+                <Button variant="outline" className="gap-2" onClick={hireWhatsApp}>
+                  <MessageCircle className="h-4 w-4" /> Hire via WhatsApp
                 </Button>
-              </a>
+              </div>
             </CardContent>
           </Card>
         )}
