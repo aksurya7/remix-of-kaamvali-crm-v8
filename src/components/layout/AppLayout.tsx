@@ -7,6 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useTheme } from "@/components/ThemeProvider";
 
 const navItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -26,14 +27,19 @@ const mobileMoreItems = navItems.slice(4);
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
+  const { logoUrl, companyName } = useTheme();
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0 md:pl-56">
       {/* Desktop sidebar */}
       <aside className="fixed left-0 top-0 z-40 hidden h-full w-56 border-r border-border bg-card md:block">
         <div className="flex h-14 items-center gap-2 border-b border-border px-4">
-          <span className="text-xl">🧹</span>
-          <span className="font-bold text-foreground">kaamvali.com</span>
+          {logoUrl ? (
+            <img src={logoUrl} alt={companyName} className="h-8 w-8 rounded object-contain" />
+          ) : (
+            <span className="text-xl">🧹</span>
+          )}
+          <span className="font-bold text-foreground truncate">{companyName}</span>
         </div>
         <nav className="flex flex-col gap-1 p-3">
           {navItems.map((item) => (
@@ -53,7 +59,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </nav>
       </aside>
 
-      {/* Mobile bottom nav - 4 main + More dropdown */}
+      {/* Mobile bottom nav */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-border bg-card md:hidden">
         {mobileMainItems.map((item) => (
           <Link
@@ -94,7 +100,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       {/* Main content */}
       <main className="min-h-screen">
         <header className="sticky top-0 z-30 flex h-14 items-center border-b border-border bg-card/80 px-4 backdrop-blur-sm md:px-6">
-          <h1 className="text-lg font-semibold text-foreground">kaamvali.com</h1>
+          {logoUrl ? (
+            <img src={logoUrl} alt={companyName} className="h-7 w-7 rounded object-contain mr-2" />
+          ) : null}
+          <h1 className="text-lg font-semibold text-foreground">{companyName}</h1>
         </header>
         <div className="p-4 md:p-6">{children}</div>
       </main>

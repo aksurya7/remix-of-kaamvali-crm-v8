@@ -4,11 +4,17 @@ import { supabase } from "@/integrations/supabase/client";
 interface ThemeContextType {
   primaryColor: string;
   setPrimaryColor: (color: string) => void;
+  logoUrl: string;
+  companyName: string;
+  companyPhone: string;
 }
 
 const ThemeContext = createContext<ThemeContextType>({
   primaryColor: "#f97316",
   setPrimaryColor: () => {},
+  logoUrl: "",
+  companyName: "kaamvali.com",
+  companyPhone: "",
 });
 
 export const useTheme = () => useContext(ThemeContext);
@@ -32,12 +38,16 @@ function hexToHsl(hex: string): string {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [primaryColor, setPrimaryColor] = useState("#f97316");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [companyName, setCompanyName] = useState("kaamvali.com");
+  const [companyPhone, setCompanyPhone] = useState("");
 
   useEffect(() => {
-    supabase.from("company_settings").select("primary_color").limit(1).maybeSingle().then(({ data }) => {
-      if (data?.primary_color) {
-        setPrimaryColor(data.primary_color);
-      }
+    supabase.from("company_settings").select("primary_color, logo_url, company_name, company_phone").limit(1).maybeSingle().then(({ data }) => {
+      if (data?.primary_color) setPrimaryColor(data.primary_color);
+      if (data?.logo_url) setLogoUrl(data.logo_url);
+      if (data?.company_name) setCompanyName(data.company_name);
+      if (data?.company_phone) setCompanyPhone(data.company_phone);
     });
   }, []);
 
@@ -53,7 +63,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [primaryColor]);
 
   return (
-    <ThemeContext.Provider value={{ primaryColor, setPrimaryColor }}>
+    <ThemeContext.Provider value={{ primaryColor, setPrimaryColor, logoUrl, companyName, companyPhone }}>
       {children}
     </ThemeContext.Provider>
   );
