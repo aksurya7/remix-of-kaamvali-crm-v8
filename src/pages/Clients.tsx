@@ -27,6 +27,9 @@ import ChangeLogViewer from "@/components/ChangeLogViewer";
 import { Checkbox } from "@/components/ui/checkbox";
 import WhatsAppMessageDialog from "@/components/WhatsAppMessageDialog";
 import BulkCampaignDialog from "@/components/BulkCampaignDialog";
+import DuplicateDetectedDialog from "@/components/DuplicateDetectedDialog";
+import ClientRequirements from "@/components/ClientRequirements";
+import RevenueTracker from "@/components/RevenueTracker";
 
 interface MatchWeights {
   service: number;
