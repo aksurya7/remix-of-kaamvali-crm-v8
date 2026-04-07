@@ -15,7 +15,6 @@ import { logActivity } from "@/lib/activityLogger";
 import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getMaidCompletion } from "@/lib/profileCompletion";
 import { getMaidShareText, getWhatsAppShareLink, getWhatsAppLink } from "@/lib/whatsappUtils";
-import EditMaidDialog from "@/components/EditMaidDialog";
 import ChangeLogViewer from "@/components/ChangeLogViewer";
 import {
   AlertDialog,
@@ -36,7 +35,7 @@ export default function MaidProfile() {
   const navigate = useNavigate();
   const [maid, setMaid] = useState<MaidProfileType | null>(null);
   const [loading, setLoading] = useState(true);
-  const [editOpen, setEditOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const { toast } = useToast();
 
