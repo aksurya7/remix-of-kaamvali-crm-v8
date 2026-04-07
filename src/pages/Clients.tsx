@@ -610,14 +610,8 @@ export default function Clients() {
                   <Label>Client Name</Label>
                   <Input placeholder="Name" value={newReq.client_name || ""} onChange={(e) => update("client_name", e.target.value)} />
                 </div>
-                <div className="space-y-1.5">
-                  <Label>Phone</Label>
-                  <Input type="tel" placeholder="Phone" value={newReq.phone || ""} onChange={(e) => update("phone", e.target.value)} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Email (Optional)</Label>
-                  <Input type="email" placeholder="email@example.com" value={newReq.email || ""} onChange={(e) => update("email", e.target.value)} />
-                </div>
+              <ClientPhoneField value={newReq.phone || ""} onChange={(v) => update("phone", v)} />
+                <ClientEmailField value={newReq.email || ""} onChange={(v) => update("email", v)} />
                 <div className="space-y-1.5">
                   <Label>Location</Label>
                   <Select value={newReq.location || ""} onValueChange={(v) => update("location", v)}>
