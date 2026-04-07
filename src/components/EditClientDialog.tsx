@@ -258,14 +258,19 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label>Ready to Pay Agency Fees?</Label>
-                  <div className="flex items-center gap-2">
-                    <Switch checked={form.ready_to_pay || false} onCheckedChange={(v) => u("ready_to_pay", v)} />
-                    <span className="text-sm">{form.ready_to_pay ? "Yes" : "No"}</span>
-                  </div>
+                <div className="space-y-1.5">
+                  <Label>Ready to Pay Agency Fees? *</Label>
+                  <Select value={form.ready_to_pay_status || (form.ready_to_pay ? "yes" : "not_asked")} onValueChange={(v) => { u("ready_to_pay_status", v); u("ready_to_pay", v === "yes"); }}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="not_asked">Not Asked</SelectItem>
+                      <SelectItem value="yes">Yes</SelectItem>
+                      <SelectItem value="no">No</SelectItem>
+                      <SelectItem value="maybe_later">Maybe Later</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
-                {form.ready_to_pay && (
+                {(form.ready_to_pay_status === "yes" || form.ready_to_pay) && (
                   <div className="space-y-1.5">
                     <Label>Contract Offer Amount (₹)</Label>
                     <Input type="number" value={form.contract_offer_amount || ""} onChange={(e) => u("contract_offer_amount", e.target.value)} />
@@ -296,62 +301,9 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
           </Card>
 
           {/* Maid Preferences */}
-          <Card className="mt-4">
-            <CardContent className="p-4 space-y-4">
-              <h3 className="text-sm font-semibold text-primary">👤 Maid Preferences</h3>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label>Age Min</Label>
-                  <Input type="number" value={form.pref_age_min || ""} onChange={(e) => u("pref_age_min", e.target.value)} placeholder="e.g. 25" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Age Max</Label>
-                  <Input type="number" value={form.pref_age_max || ""} onChange={(e) => u("pref_age_max", e.target.value)} placeholder="e.g. 45" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Preferred Religion</Label>
-                  <SmartSelect fieldName="religion" value={form.pref_religion || ""} onChange={(v) => u("pref_religion", v)} placeholder="Any" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Preferred Caste</Label>
-                  <Input value={form.pref_caste || ""} onChange={(e) => u("pref_caste", e.target.value)} placeholder="Any" />
-                </div>
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label>Preferred Locations (multi-select)</Label>
-                  <div className="flex flex-wrap gap-1.5 mb-1">
-                    {(form.pref_locations || []).map((loc: string) => (
-                      <Badge key={loc} variant="default" className="gap-1 text-[10px]">
-                        {loc}
-                        <span className="cursor-pointer" onClick={() => u("pref_locations", (form.pref_locations || []).filter((l: string) => l !== loc))}>×</span>
-                      </Badge>
-                    ))}
-                  </div>
-                  <SmartSelect fieldName="location" value="" onChange={(v) => {
-                    if (v && !(form.pref_locations || []).includes(v)) {
-                      u("pref_locations", [...(form.pref_locations || []), v]);
-                    }
-                  }} placeholder="Add location" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Experience Preference</Label>
-                  <Select value={form.pref_experience || "any"} onValueChange={(v) => u("pref_experience", v)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="any">Any</SelectItem>
-                      <SelectItem value="fresher">Fresher</SelectItem>
-                      <SelectItem value="experienced">Experienced</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                {form.pref_experience === "experienced" && (
-                  <div className="space-y-1.5">
-                    <Label>Min Experience (Years)</Label>
-                    <Input type="number" value={form.pref_experience_years || ""} onChange={(e) => u("pref_experience_years", e.target.value)} placeholder="e.g. 2" />
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          <div className="mt-4">
+            <MaidPreferencesForm form={form} onChange={u} />
+          </div>
 
           {/* Contract Management (when enrolled) */}
           {form.enrolled_status === "enrolled" && (
