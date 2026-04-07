@@ -965,6 +965,25 @@ export default function Clients() {
           entityType="client"
         />
       )}
+
+      {/* Client Duplicate Detection Dialog */}
+      {clientDuplicate && (
+        <DuplicateDetectedDialog
+          open={!!clientDuplicate}
+          onClose={() => setClientDuplicate(null)}
+          entityType="client"
+          entityName={clientDuplicate.name}
+          entityId={clientDuplicate.id}
+          onView={() => {
+            const c = clients.find((cl) => cl.id === clientDuplicate.id);
+            if (c) { setDetailClient(c); setTab("detail"); }
+            setClientDuplicate(null);
+          }}
+          onContinue={() => {
+            setClientDuplicate(null);
+          }}
+        />
+      )}
     </AppLayout>
   );
 }
