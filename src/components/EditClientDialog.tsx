@@ -187,10 +187,11 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
               <Label>Budget Max (₹)</Label>
               <Input type="number" value={form.budget_max || ""} onChange={(e) => u("budget_max", e.target.value)} />
             </div>
-            <div className="space-y-1.5">
-              <Label>Timing</Label>
-              <Input value={form.timing || ""} onChange={(e) => u("timing", e.target.value)} />
-            </div>
+            {(form.work_type || "full_time") !== "live_in" && (
+              <div className="space-y-1.5 sm:col-span-2">
+                <TimingSelector value={form.timing || ""} onChange={(v) => u("timing", v)} />
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label>BHK</Label>
               <Input value={form.bhk || ""} onChange={(e) => u("bhk", e.target.value)} />
