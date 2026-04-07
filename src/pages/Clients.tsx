@@ -377,6 +377,8 @@ export default function Clients() {
   const [clientDuplicate, setClientDuplicate] = useState<{ name: string; id: string } | null>(null);
   const [detailClient, setDetailClient] = useState<any>(null);
   const [expandedClientId, setExpandedClientId] = useState<string | null>(null);
+  const [savedClientId, setSavedClientId] = useState<string | null>(null);
+  const [savedClientName, setSavedClientName] = useState<string>("");
 
   const toggleClientSelect = (id: string) => {
     setSelectedClients((prev) => {
@@ -513,16 +515,15 @@ export default function Clients() {
       pref_experience_years: parseInt(newReq.pref_experience_years) || null,
       pref_notes: newReq.pref_notes || null,
     };
-    const { error } = await supabase.from("clients").insert(payload);
-    if (!error) {
+    const { data: inserted, error } = await supabase.from("clients").insert(payload).select("id").single();
+    if (!error && inserted) {
       logActivity("client_added", `Added client "${newReq.client_name}"`, "client");
-      toast({ title: "Client Saved ✅" });
-      setNewReq({});
-      setSelectedServices([]);
+      toast({ title: "Client Saved ✅", description: "Now add requirements for this client below." });
+      setSavedClientId(inserted.id);
+      setSavedClientName(newReq.client_name.trim());
       fetchData();
-      setTab("list");
     } else {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error?.message, variant: "destructive" });
     }
   };
 
@@ -696,10 +697,6 @@ export default function Clients() {
                         </div>
                       </div>
                       <div className="flex flex-col gap-1 shrink-0 ml-2">
-                        <Button size="sm" variant="outline" onClick={() => setExpandedClientId(expandedClientId === client.id ? null : client.id)}>
-                          {expandedClientId === client.id ? <ChevronUp className="mr-1 h-3 w-3" /> : <ChevronDown className="mr-1 h-3 w-3" />}
-                          📋
-                        </Button>
                         <Button size="sm" variant="outline" onClick={() => setEditClient(client)}>
                           <Edit className="mr-1 h-3 w-3" /> Edit
                         </Button>
@@ -857,7 +854,38 @@ export default function Clients() {
               {/* Maid Preferences */}
               <MaidPreferencesForm form={newReq} onChange={update} />
 
-              <Button className="w-full" onClick={saveClient}>Save Requirement</Button>
+              <Button className="w-full" onClick={saveClient} disabled={!!savedClientId}>
+                {savedClientId ? "✅ Client Saved" : "Save Requirement"}
+              </Button>
+
+              {/* After saving: show Requirements & Revenue inline */}
+              {savedClientId && (
+                <div className="space-y-4 mt-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-primary">📋 {savedClientName} — Requirements & Revenue</h3>
+                    <Button size="sm" variant="outline" onClick={() => {
+                      setSavedClientId(null);
+                      setSavedClientName("");
+                      setNewReq({});
+                      setSelectedServices([]);
+                    }}>
+                      <Plus className="mr-1 h-3 w-3" /> New Client
+                    </Button>
+                  </div>
+                  <Tabs defaultValue="requirements">
+                    <TabsList className="h-8">
+                      <TabsTrigger value="requirements" className="text-xs px-2 py-1">Requirements</TabsTrigger>
+                      <TabsTrigger value="revenue" className="text-xs px-2 py-1">Revenue</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="requirements">
+                      <ClientRequirements clientId={savedClientId} />
+                    </TabsContent>
+                    <TabsContent value="revenue">
+                      <RevenueTracker entityType="client" entityId={savedClientId} />
+                    </TabsContent>
+                  </Tabs>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
