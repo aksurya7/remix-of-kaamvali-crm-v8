@@ -17,6 +17,7 @@ import { getMaidCompletion } from "@/lib/profileCompletion";
 import { getMaidShareText, getWhatsAppShareLink, getWhatsAppLink } from "@/lib/whatsappUtils";
 import ChangeLogViewer from "@/components/ChangeLogViewer";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import RevenueTracker from "@/components/RevenueTracker";
 
 import { useTheme } from "@/components/ThemeProvider";
 
@@ -186,6 +187,8 @@ export default function MaidProfile() {
               <Detail label="Current Address" value={maid.current_address} />
               {maid.native_place && <Detail label="Native Place" value={maid.native_place} />}
               {maid.lead_source && <Detail label="Lead Source" value={maid.lead_source.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())} />}
+              {(maid as any).email && <Detail label="Email" value={(maid as any).email} />}
+              {(maid as any).aadhaar_number && <Detail label="Aadhaar" value={(maid as any).aadhaar_number} />}
             </div>
 
             {documents.length > 0 && (
