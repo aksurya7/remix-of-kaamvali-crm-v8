@@ -14,7 +14,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
-import LocationSelect from "@/components/LocationSelect";
+import SmartSelect from "@/components/SmartSelect";
 import ClientServiceSkills from "@/components/ClientServiceSkills";
 import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2, Trash2, Search, X, Zap, Users, Briefcase, ChevronDown, ChevronUp, MessageCircle, Edit, History, CheckSquare, CheckCircle2, XCircle } from "lucide-react";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
