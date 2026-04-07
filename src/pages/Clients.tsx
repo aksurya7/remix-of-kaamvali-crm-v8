@@ -27,6 +27,9 @@ import ChangeLogViewer from "@/components/ChangeLogViewer";
 import { Checkbox } from "@/components/ui/checkbox";
 import WhatsAppMessageDialog from "@/components/WhatsAppMessageDialog";
 import BulkCampaignDialog from "@/components/BulkCampaignDialog";
+import DuplicateDetectedDialog from "@/components/DuplicateDetectedDialog";
+import ClientRequirements from "@/components/ClientRequirements";
+import RevenueTracker from "@/components/RevenueTracker";
 
 interface MatchWeights {
   service: number;
@@ -293,6 +296,8 @@ export default function Clients() {
   const [showClientCampaign, setShowClientCampaign] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [bulkDeleteLimit, setBulkDeleteLimit] = useState(10);
+  const [clientDuplicate, setClientDuplicate] = useState<{ name: string; id: string } | null>(null);
+  const [detailClient, setDetailClient] = useState<any>(null);
 
   const toggleClientSelect = (id: string) => {
     setSelectedClients((prev) => {
@@ -349,9 +354,20 @@ export default function Clients() {
   const update = (k: string, v: any) => setNewReq((p) => ({ ...p, [k]: v }));
 
   const saveClient = async () => {
+    // Duplicate detection
+    const phone = newReq.phone || "";
+    if (phone) {
+      const { data: phoneDup } = await supabase.from("clients").select("id, client_name").eq("phone", phone).is("deleted_at", null).limit(1);
+      if (phoneDup && phoneDup.length > 0) {
+        setClientDuplicate({ name: (phoneDup[0] as any).client_name, id: (phoneDup[0] as any).id });
+        return;
+      }
+    }
+
     const payload: any = {
       client_name: newReq.client_name || "Unknown",
       phone: newReq.phone || "0000000000",
+      email: newReq.email || null,
       location: newReq.location || "",
       services_needed: selectedServices,
       budget_min: parseInt(newReq.budget_min) || 0,
@@ -448,6 +464,7 @@ export default function Clients() {
           <TabsTrigger value="auto"><Zap className="mr-1 h-3 w-3" /> Auto Match</TabsTrigger>
           <TabsTrigger value="add"><Plus className="mr-1 h-3 w-3" /> Add New</TabsTrigger>
           {selectedClient && <TabsTrigger value="match"><Target className="mr-1 h-3 w-3" /> Matches</TabsTrigger>}
+          {detailClient && <TabsTrigger value="detail">📋 {detailClient.client_name}</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="list">
@@ -555,6 +572,9 @@ export default function Clients() {
                         </div>
                       </div>
                       <div className="flex flex-col gap-1 shrink-0 ml-2">
+                        <Button size="sm" variant="outline" onClick={() => { setDetailClient(client); setTab("detail"); }}>
+                          📋 View
+                        </Button>
                         <Button size="sm" variant="outline" onClick={() => setEditClient(client)}>
                           <Edit className="mr-1 h-3 w-3" /> Edit
                         </Button>
@@ -593,6 +613,10 @@ export default function Clients() {
                 <div className="space-y-1.5">
                   <Label>Phone</Label>
                   <Input type="tel" placeholder="Phone" value={newReq.phone || ""} onChange={(e) => update("phone", e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Email (Optional)</Label>
+                  <Input type="email" placeholder="email@example.com" value={newReq.email || ""} onChange={(e) => update("email", e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Location</Label>
@@ -826,6 +850,53 @@ export default function Clients() {
         <TabsContent value="auto">
           <AutoMatchView clients={clients} maids={maids} weights={weights} onSelectClient={(c) => { setSelectedClient(c); setTab("match"); }} />
         </TabsContent>
+
+        {/* Client Detail View with Requirements & Revenue */}
+        <TabsContent value="detail">
+          {detailClient && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-foreground">{detailClient.client_name}</h3>
+                <Button size="sm" variant="ghost" onClick={() => { setDetailClient(null); setTab("list"); }}>
+                  <X className="mr-1 h-3 w-3" /> Close
+                </Button>
+              </div>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                    <div><p className="text-[10px] text-muted-foreground">Phone</p><p className="text-xs font-medium">{detailClient.phone}</p></div>
+                    {detailClient.email && <div><p className="text-[10px] text-muted-foreground">Email</p><p className="text-xs font-medium">{detailClient.email}</p></div>}
+                    <div><p className="text-[10px] text-muted-foreground">Location</p><p className="text-xs font-medium">{detailClient.location}</p></div>
+                    <div><p className="text-[10px] text-muted-foreground">Budget</p><p className="text-xs font-medium">₹{detailClient.budget_min/1000}-{detailClient.budget_max/1000}K</p></div>
+                    <div><p className="text-[10px] text-muted-foreground">Status</p><Badge variant="outline">{detailClient.status}</Badge></div>
+                    {detailClient.enrolled_status === "enrolled" && <div><p className="text-[10px] text-muted-foreground">Enrolled</p><Badge className="bg-blue-100 text-blue-700 text-[10px]">📄 Enrolled</Badge></div>}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Tabs defaultValue="requirements">
+                <TabsList>
+                  <TabsTrigger value="requirements">Requirements</TabsTrigger>
+                  <TabsTrigger value="revenue">Revenue</TabsTrigger>
+                  <TabsTrigger value="activity">Activity</TabsTrigger>
+                </TabsList>
+                <TabsContent value="requirements">
+                  <ClientRequirements clientId={detailClient.id} />
+                </TabsContent>
+                <TabsContent value="revenue">
+                  <RevenueTracker entityType="client" entityId={detailClient.id} />
+                </TabsContent>
+                <TabsContent value="activity">
+                  <p className="text-xs text-muted-foreground py-4 text-center">
+                    <Button variant="outline" size="sm" onClick={() => setLogClient(detailClient)}>
+                      <History className="mr-1 h-3 w-3" /> View Activity Log
+                    </Button>
+                  </p>
+                </TabsContent>
+              </Tabs>
+            </div>
+          )}
+        </TabsContent>
       </Tabs>
 
       {editClient && (
@@ -892,6 +963,25 @@ export default function Clients() {
           onConfirm={() => softDeleteClient(deleteTarget.id, deleteTarget.name)}
           entityName={deleteTarget.name}
           entityType="client"
+        />
+      )}
+
+      {/* Client Duplicate Detection Dialog */}
+      {clientDuplicate && (
+        <DuplicateDetectedDialog
+          open={!!clientDuplicate}
+          onClose={() => setClientDuplicate(null)}
+          entityType="client"
+          entityName={clientDuplicate.name}
+          entityId={clientDuplicate.id}
+          onView={() => {
+            const c = clients.find((cl) => cl.id === clientDuplicate.id);
+            if (c) { setDetailClient(c); setTab("detail"); }
+            setClientDuplicate(null);
+          }}
+          onContinue={() => {
+            setClientDuplicate(null);
+          }}
         />
       )}
     </AppLayout>

@@ -8,9 +8,10 @@ interface BasicInfoStepProps {
   data: Record<string, any>;
   onChange: (key: string, value: any) => void;
   phoneError?: string;
+  showAadhaar?: boolean;
 }
 
-export default function BasicInfoStep({ data, onChange, phoneError }: BasicInfoStepProps) {
+export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar = true }: BasicInfoStepProps) {
   const [customReligion, setCustomReligion] = useState("");
 
   return (
@@ -35,6 +36,10 @@ export default function BasicInfoStep({ data, onChange, phoneError }: BasicInfoS
         <div className="space-y-1.5">
           <Label htmlFor="alt_phone">Alt Phone</Label>
           <Input id="alt_phone" type="tel" placeholder="Alternative number" value={data.alt_phone || ""} onChange={(e) => onChange("alt_phone", e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="email">Email (Optional)</Label>
+          <Input id="email" type="email" placeholder="email@example.com" value={data.email || ""} onChange={(e) => onChange("email", e.target.value)} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="age">Age</Label>
@@ -79,6 +84,12 @@ export default function BasicInfoStep({ data, onChange, phoneError }: BasicInfoS
             </div>
           )}
         </div>
+        {showAadhaar && (
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="aadhaar">Aadhaar Number (Optional)</Label>
+            <Input id="aadhaar" placeholder="12-digit Aadhaar number" value={data.aadhaar_number || ""} onChange={(e) => onChange("aadhaar_number", e.target.value.replace(/\D/g, "").slice(0, 12))} />
+          </div>
+        )}
       </div>
     </div>
   );

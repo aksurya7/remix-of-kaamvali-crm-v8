@@ -10,6 +10,7 @@ import ServiceSelectionStep from "@/components/registration/ServiceSelectionStep
 import SkillsStep from "@/components/registration/SkillsStep";
 import DocumentsStep from "@/components/registration/DocumentsStep";
 import ReadinessDialog from "@/components/registration/ReadinessDialog";
+import DuplicateDetectedDialog from "@/components/DuplicateDetectedDialog";
 import { ServiceType } from "@/types/maid";
 import { ArrowLeft, ArrowRight, Save, Loader2 } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
@@ -32,6 +33,7 @@ export default function Register() {
   const [saving, setSaving] = useState(false);
   const [phoneError, setPhoneError] = useState("");
   const [triedNext, setTriedNext] = useState(false);
+  const [duplicate, setDuplicate] = useState<{ name: string; id: string } | null>(null);
   const { toast } = useToast();
 
   const update = (key: string, value: any) => {
@@ -70,6 +72,23 @@ export default function Register() {
   const handleSubmit = async () => {
     setSaving(true);
     try {
+      // Duplicate detection
+      const phone = formData.phone.trim();
+      let dupQuery = supabase.from("maids").select("id, name").eq("phone", phone).is("deleted_at", null).limit(1);
+      const { data: phoneDup } = await dupQuery;
+      if (phoneDup && phoneDup.length > 0) {
+        setDuplicate({ name: (phoneDup[0] as any).name, id: (phoneDup[0] as any).id });
+        setSaving(false);
+        return;
+      }
+      if (formData.aadhaar_number && formData.aadhaar_number.length === 12) {
+        const { data: aadhaarDup } = await supabase.from("maids").select("id, name").eq("aadhaar_number", formData.aadhaar_number).is("deleted_at", null).limit(1);
+        if (aadhaarDup && aadhaarDup.length > 0) {
+          setDuplicate({ name: (aadhaarDup[0] as any).name, id: (aadhaarDup[0] as any).id });
+          setSaving(false);
+          return;
+        }
+      }
       const skills: Record<string, string[]> = {};
       selectedServices.forEach((s) => {
         const sk = formData[`skills_${s}`];
@@ -130,6 +149,8 @@ export default function Register() {
         name: formData.name.trim(),
         phone: formData.phone.trim(),
         alt_phone: formData.alt_phone || null,
+        email: formData.email || null,
+        aadhaar_number: formData.aadhaar_number || null,
         age: formData.age ? parseInt(formData.age) : null,
         gender: formData.gender || "female",
         religion: formData.religion || null,
@@ -153,7 +174,7 @@ export default function Register() {
         lead_source: formData.lead_source || "other",
         acquisition_cost: formData.acquisition_cost ? parseInt(formData.acquisition_cost) : 0,
         documents,
-      });
+      } as any);
 
       if (error) {
         toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -172,6 +193,7 @@ export default function Register() {
   };
 
   return (
+    <>
     <AppLayout>
       <ReadinessDialog
         open={showReadiness && !started}
@@ -211,5 +233,17 @@ export default function Register() {
         </Card>
       </div>
     </AppLayout>
+
+    {duplicate && (
+      <DuplicateDetectedDialog
+        open={!!duplicate}
+        onClose={() => setDuplicate(null)}
+        entityType="maid"
+        entityName={duplicate.name}
+        entityId={duplicate.id}
+        onView={() => { setDuplicate(null); navigate(`/maid/${duplicate.id}`); }}
+      />
+    )}
+    </>
   );
 }

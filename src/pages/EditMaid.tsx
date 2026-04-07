@@ -44,6 +44,8 @@ export default function EditMaid() {
         name: m.name,
         phone: m.phone,
         alt_phone: m.alt_phone || "",
+        email: m.email || "",
+        aadhaar_number: m.aadhaar_number || "",
         age: m.age?.toString() || "",
         gender: m.gender,
         religion: m.religion || "",
@@ -162,6 +164,8 @@ export default function EditMaid() {
         name: formData.name.trim(),
         phone: formData.phone.trim(),
         alt_phone: formData.alt_phone || null,
+        email: formData.email || null,
+        aadhaar_number: formData.aadhaar_number || null,
         age: formData.age ? parseInt(formData.age) : null,
         gender: formData.gender || "female",
         religion: formData.religion || null,
@@ -186,7 +190,7 @@ export default function EditMaid() {
         acquisition_cost: formData.acquisition_cost ? parseInt(formData.acquisition_cost) : 0,
       };
 
-      const { error } = await supabase.from("maids").update(updateData).eq("id", id!);
+      const { error } = await supabase.from("maids").update(updateData as any).eq("id", id!);
 
       if (error) {
         toast({ title: "Error", description: error.message, variant: "destructive" });
