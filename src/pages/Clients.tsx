@@ -545,7 +545,7 @@ export default function Clients() {
     setSelectedClients(new Set());
   };
 
-  const hasClientFilters = clientFilterServices.length > 0 || !!clientFilterLocation || !!clientFilterStatus || !!clientSearch;
+  const hasClientFilters = clientFilterServices.length > 0 || clientFilterConditions.length > 0 || !!clientSearch;
 
   if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
 
