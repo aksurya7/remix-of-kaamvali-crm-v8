@@ -429,7 +429,7 @@ export default function Clients() {
   const filteredClients = useMemo(() => {
     return clients.filter((c) => {
       const matchSearch = !clientSearch || c.client_name.toLowerCase().includes(clientSearch.toLowerCase()) || c.phone.includes(clientSearch) || c.location.toLowerCase().includes(clientSearch.toLowerCase());
-      const matchService = clientFilterServices.length === 0 || clientFilterServices.every((s) => c.services_needed.includes(s));
+      const matchService = clientFilterServices.length === 0 || clientFilterServices.every((s) => (c.services_needed as string[]).includes(s));
 
       const locVal = getClientConditionValue("location");
       const matchLoc = !locVal || c.location.toLowerCase().includes(locVal.toLowerCase());
