@@ -1,75 +1,62 @@
 
 
-# WhatsApp Integration Enhancement — Honest Technical Assessment & Plan
+# Fix Plan: Multiple UX Improvements + Build Error
 
-## Important Limitation
+## 1. Fix Build Error — ChatAssistant.tsx
+Cast `data` as `any` on lines 258 and 262 to fix TypeScript strict typing with Supabase's `RejectExcessProperties`.
 
-**WhatsApp Web QR-based automation (web.whatsapp.com session hijacking) is not possible** in a browser-based React app. Libraries like `whatsapp-web.js` require a Node.js server with Puppeteer/Chromium running 24/7 — this cannot run in Supabase Edge Functions or client-side code. Additionally, WhatsApp actively blocks unofficial automation and can permanently ban accounts.
+## 2. Work Hours Dropdown — Context-Sensitive Options
+In `SkillsStep.tsx`, replace the single `WORK_HOURS_OPTIONS` dropdown with filtered options based on `work_type`:
+- **Part Time**: 0.5, 1, 2, 3, 4, 5, 6 hours
+- **Full Time**: 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 hours
+- **Live In**: Auto-set to 24, dropdown disabled
 
-## What We CAN Build (Realistic & Effective)
+When user changes work type, auto-clear incompatible work_hours value.
 
-### Approach: Hybrid System
+## 3. Edit Maid — Full Page Instead of Dialog
+- Create a new route `/maid/:id/edit` in `App.tsx`
+- Create `src/pages/EditMaid.tsx` — reuses the same step components (`BasicInfoStep`, `LocationStep`, `ServiceSelectionStep`, `SkillsStep`, `DocumentsStep`) pre-populated with existing maid data
+- In `MaidProfile.tsx`, change Edit button to navigate to `/maid/${id}/edit` instead of opening `EditMaidDialog`
+- Keep change tracking and reason dialog on save
+- Remove `EditMaidDialog.tsx` usage from MaidProfile
 
-| Method | Use Case | How |
-|--------|----------|-----|
-| **wa.me links** | Single messages from profiles | Already built — enhance with message preview/edit |
-| **Bulk Campaign via wa.me** | Send to multiple contacts sequentially | Open wa.me tabs one-by-one with delay, user clicks "Send" in each |
-| **WhatsApp Business API** | Fully automated sending (optional) | Via Twilio connector — requires business account |
+## 4. Cook Diet Type — Multi-Select Checkboxes
+In `SkillsStep.tsx` `CookExtras`, replace the single `Select` dropdown for Diet Type with checkboxes:
+- Veg, Non-Veg, Vegan, Jain, Eggetarian
+- Store as array in `diet_type` (e.g. `["veg", "jain"]`)
 
----
+## 5. CAC — Conditional on Lead Source
+In `DocumentsStep.tsx`:
+- Hide Acquisition Cost field by default
+- Show only when `lead_source === "referral"`
+- When referral: show radio "Free Referral" / "Paid Referral"
+- If Paid: show cost input
+- If Free: set cost to 0
 
-## Plan
+## 6. "Other" Input Fields — Show Only When Selected
+In `BasicInfoStep.tsx` (religion field) and anywhere else an "Other" custom input is always visible:
+- Hide the custom input box by default
+- Only show when user selects "Other" from the dropdown
 
-### 1. Message Templates System
-- Create `whatsapp_templates` table (name, body with `{{variables}}`, category)
-- Admin UI in Settings to create/edit/delete templates
-- Variable support: `{{name}}`, `{{maid_id}}`, `{{location}}`, `{{services}}`, `{{salary}}`
+## 7. ReadinessDialog — "Not Ready" Goes to Dashboard
+In `Register.tsx`, when user clicks "Not Ready" in the readiness dialog, navigate to `/` (dashboard) instead of just closing the dialog.
 
-### 2. Single Message Enhancement
-- Add "Send WhatsApp" button on Maid & Client profiles
-- Opens a **message preview dialog** with:
-  - Template selector dropdown
-  - Editable message textarea with variable auto-fill
-  - Preview of final message
-  - "Send via WhatsApp" button → opens wa.me link
+## 8. Skills Validation — Require At Least 1 Skill Per Service
+In `Register.tsx` `canNext()` for step 3: check that every selected service has at least 1 skill. Show inline warning in `SkillsStep.tsx` for services missing skills.
 
-### 3. Bulk Campaign System
-- **Selection UI**: Checkboxes on MaidList and Clients pages for multi-select
-- **Campaign Dialog**:
-  - Shows selected recipients count
-  - Template picker + custom message option
-  - Variable preview per recipient
-  - Daily limit warning display
-- **Sequential Sending**:
-  - Opens wa.me links one-by-one with 5-8 second configurable delay
-  - User confirms each send in WhatsApp (safer than automation)
-  - Progress bar: "5/50 sent" with Sent/Pending/Skipped status
-  - Pause/Resume/Cancel controls
-- **Safety**: Daily limit setting in Admin, warning banners
+## Database Changes
+None required — all changes are frontend logic.
 
-### 4. Message Log System
-- Create `message_logs` table (sender, recipient_name, recipient_phone, message, status, template_used, campaign_id, created_at)
-- Log every message attempt with status tracking
-- Admin view: filterable by date, status, sender
-- Campaign summary view with stats
+## Files to Edit
 
-### 5. WhatsApp Business API (Optional Upgrade Path)
-- Add Twilio connector option in Settings
-- If connected, enable true automated sending (no manual confirm needed)
-- Same campaign UI, but sends automatically via API
-- Keep both modes available as toggle
-
-### Database Changes
-- New table: `whatsapp_templates` (id, name, body, category, created_at)
-- New table: `message_logs` (id, campaign_id, sender, recipient_name, recipient_phone, message_body, status, template_id, created_at)
-- New column in `company_settings`: `daily_whatsapp_limit` (default 50)
-
-### Files to Create/Edit
-- `src/components/WhatsAppMessageDialog.tsx` — message preview + template selector
-- `src/components/BulkCampaignDialog.tsx` — bulk selection + sequential sending UI
-- `src/pages/MessageLogs.tsx` — admin log viewer with filters
-- `src/lib/whatsappUtils.ts` — extend with template variable replacement
-- `src/pages/MaidList.tsx` — add multi-select checkboxes + campaign button
-- `src/pages/Clients.tsx` — add multi-select checkboxes + campaign button
-- `src/pages/AdminSettings.tsx` — add templates manager + daily limit setting
+| File | Changes |
+|------|---------|
+| `src/pages/ChatAssistant.tsx` | Cast data as `any` (lines 258, 262) |
+| `src/components/registration/SkillsStep.tsx` | Context-sensitive work hours, diet type checkboxes, skill validation warnings |
+| `src/pages/EditMaid.tsx` | **New file** — full-page edit using registration step components |
+| `src/App.tsx` | Add `/maid/:id/edit` route |
+| `src/pages/MaidProfile.tsx` | Navigate to edit page instead of dialog |
+| `src/components/registration/DocumentsStep.tsx` | Conditional CAC (referral → free/paid) |
+| `src/components/registration/BasicInfoStep.tsx` | Hide "Other" input unless selected |
+| `src/pages/Register.tsx` | Skills validation in canNext(), "Not Ready" navigates to dashboard |
 
