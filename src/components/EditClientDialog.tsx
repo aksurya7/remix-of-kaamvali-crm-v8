@@ -288,6 +288,70 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                     <SmartSelect fieldName="lost_reason" value={form.lost_reason || ""} onChange={(v) => u("lost_reason", v)} placeholder="Select reason" />
                   </div>
                 )}
+                {showHoldReason && (
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label>Hold Reason *</Label>
+                    <Textarea value={form.hold_reason || ""} onChange={(e) => u("hold_reason", e.target.value)} rows={2} placeholder="Why is this client on hold?" />
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Maid Preferences */}
+          <Card className="mt-4">
+            <CardContent className="p-4 space-y-4">
+              <h3 className="text-sm font-semibold text-primary">👤 Maid Preferences</h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>Age Min</Label>
+                  <Input type="number" value={form.pref_age_min || ""} onChange={(e) => u("pref_age_min", e.target.value)} placeholder="e.g. 25" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Age Max</Label>
+                  <Input type="number" value={form.pref_age_max || ""} onChange={(e) => u("pref_age_max", e.target.value)} placeholder="e.g. 45" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Preferred Religion</Label>
+                  <SmartSelect fieldName="religion" value={form.pref_religion || ""} onChange={(v) => u("pref_religion", v)} placeholder="Any" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Preferred Caste</Label>
+                  <Input value={form.pref_caste || ""} onChange={(e) => u("pref_caste", e.target.value)} placeholder="Any" />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label>Preferred Locations (multi-select)</Label>
+                  <div className="flex flex-wrap gap-1.5 mb-1">
+                    {(form.pref_locations || []).map((loc: string) => (
+                      <Badge key={loc} variant="default" className="gap-1 text-[10px]">
+                        {loc}
+                        <span className="cursor-pointer" onClick={() => u("pref_locations", (form.pref_locations || []).filter((l: string) => l !== loc))}>×</span>
+                      </Badge>
+                    ))}
+                  </div>
+                  <SmartSelect fieldName="location" value="" onChange={(v) => {
+                    if (v && !(form.pref_locations || []).includes(v)) {
+                      u("pref_locations", [...(form.pref_locations || []), v]);
+                    }
+                  }} placeholder="Add location" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Experience Preference</Label>
+                  <Select value={form.pref_experience || "any"} onValueChange={(v) => u("pref_experience", v)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="any">Any</SelectItem>
+                      <SelectItem value="fresher">Fresher</SelectItem>
+                      <SelectItem value="experienced">Experienced</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {form.pref_experience === "experienced" && (
+                  <div className="space-y-1.5">
+                    <Label>Min Experience (Years)</Label>
+                    <Input type="number" value={form.pref_experience_years || ""} onChange={(e) => u("pref_experience_years", e.target.value)} placeholder="e.g. 2" />
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

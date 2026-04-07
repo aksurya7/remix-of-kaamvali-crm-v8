@@ -636,6 +636,12 @@ export default function Clients() {
                           {(client as any).pipeline_stage && (client as any).pipeline_stage !== "fresh" && (
                             <Badge variant="secondary" className="text-[10px]">📌 {(client as any).pipeline_stage}</Badge>
                           )}
+                          {(client as any).pipeline_stage === "Lost" && (client as any).lost_reason && (
+                            <Badge variant="destructive" className="text-[10px]">❌ {(client as any).lost_reason}</Badge>
+                          )}
+                          {(client as any).pipeline_stage === "On Hold" && (client as any).hold_reason && (
+                            <Badge className="text-[10px] bg-yellow-100 text-yellow-800">⏸ {(client as any).hold_reason}</Badge>
+                          )}
                           {(client as any).lead_type === "legit" && <Badge className="text-[10px] bg-green-100 text-green-700">✅ Legit</Badge>}
                           {(client as any).lead_type === "not_legit" && <Badge className="text-[10px] bg-red-100 text-red-700">❌ Not Legit</Badge>}
                           {(client as any).enrolled_status === "enrolled" && <Badge className="text-[10px] bg-blue-100 text-blue-700">📄 Enrolled</Badge>}
