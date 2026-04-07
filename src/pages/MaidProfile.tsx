@@ -36,7 +36,6 @@ export default function MaidProfile() {
   const [maid, setMaid] = useState<MaidProfileType | null>(null);
   const [loading, setLoading] = useState(true);
   const [logOpen, setLogOpen] = useState(false);
-  const [logOpen, setLogOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
