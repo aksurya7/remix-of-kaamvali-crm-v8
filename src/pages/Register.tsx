@@ -72,6 +72,23 @@ export default function Register() {
   const handleSubmit = async () => {
     setSaving(true);
     try {
+      // Duplicate detection
+      const phone = formData.phone.trim();
+      let dupQuery = supabase.from("maids").select("id, name").eq("phone", phone).is("deleted_at", null).limit(1);
+      const { data: phoneDup } = await dupQuery;
+      if (phoneDup && phoneDup.length > 0) {
+        setDuplicate({ name: (phoneDup[0] as any).name, id: (phoneDup[0] as any).id });
+        setSaving(false);
+        return;
+      }
+      if (formData.aadhaar_number && formData.aadhaar_number.length === 12) {
+        const { data: aadhaarDup } = await supabase.from("maids").select("id, name").eq("aadhaar_number", formData.aadhaar_number).is("deleted_at", null).limit(1);
+        if (aadhaarDup && aadhaarDup.length > 0) {
+          setDuplicate({ name: (aadhaarDup[0] as any).name, id: (aadhaarDup[0] as any).id });
+          setSaving(false);
+          return;
+        }
+      }
       const skills: Record<string, string[]> = {};
       selectedServices.forEach((s) => {
         const sk = formData[`skills_${s}`];
