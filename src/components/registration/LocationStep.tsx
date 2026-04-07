@@ -1,7 +1,6 @@
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { MUMBAI_AREAS } from "@/data/serviceSkills";
-import ComboboxInput from "@/components/ui/combobox-input";
+import SmartCombobox from "@/components/SmartCombobox";
 
 interface LocationStepProps {
   data: Record<string, any>;
@@ -22,8 +21,8 @@ export default function LocationStep({ data, onChange }: LocationStepProps) {
     <div className="space-y-5">
       <div className="space-y-2">
         <Label>Where she wants to work * (select or type to add)</Label>
-        <ComboboxInput
-          options={MUMBAI_AREAS}
+        <SmartCombobox
+          fieldName="location"
           selected={selectedAreas}
           onToggle={toggleArea}
           placeholder="Search area or type new..."
@@ -44,8 +43,8 @@ export default function LocationStep({ data, onChange }: LocationStepProps) {
 
       <div className="space-y-1.5">
         <Label htmlFor="native_place">Native Place</Label>
-        <ComboboxInput
-          options={["Mumbai", "Delhi", "Bihar", "UP", "Rajasthan", "West Bengal", "Jharkhand", "Odisha", "Maharashtra", "Gujarat", "Tamil Nadu", "Kerala", "Karnataka"]}
+        <SmartCombobox
+          fieldName="native_place"
           selected={data.native_place ? [data.native_place] : []}
           onToggle={(place) => onChange("native_place", data.native_place === place ? "" : place)}
           placeholder="Type or select native place..."

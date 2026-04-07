@@ -4,6 +4,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { FieldOptionsProvider } from "@/hooks/useFieldOptions";
 import FloatingChatButton from "@/components/layout/FloatingChatButton";
 import Dashboard from "./pages/Dashboard";
 import Register from "./pages/Register";
@@ -26,6 +27,7 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider>
+      <FieldOptionsProvider>
       <TooltipProvider>
         <Toaster />
         <Sonner />
@@ -50,6 +52,7 @@ const App = () => (
           <FloatingChatButton />
         </BrowserRouter>
       </TooltipProvider>
+      </FieldOptionsProvider>
     </ThemeProvider>
   </QueryClientProvider>
 );

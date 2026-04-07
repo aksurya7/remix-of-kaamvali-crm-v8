@@ -14,7 +14,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
-import LocationSelect from "@/components/LocationSelect";
+import SmartSelect from "@/components/SmartSelect";
 import ClientServiceSkills from "@/components/ClientServiceSkills";
 import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2, Trash2, Search, X, Zap, Users, Briefcase, ChevronDown, ChevronUp, MessageCircle, Edit, History, CheckSquare, CheckCircle2, XCircle } from "lucide-react";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -557,7 +557,7 @@ export default function Clients() {
             </div>
             <div className="flex gap-3">
               <div className="w-40">
-                <LocationSelect value={clientFilterLocation} onChange={setClientFilterLocation} placeholder="Location" />
+                <SmartSelect fieldName="location" value={clientFilterLocation} onChange={setClientFilterLocation} placeholder="Location" />
               </div>
               <Select value={clientFilterStatus} onValueChange={setClientFilterStatus}>
                 <SelectTrigger className="h-8 text-xs w-32"><SelectValue placeholder="Status" /></SelectTrigger>
@@ -683,7 +683,7 @@ export default function Clients() {
                 <ClientEmailField value={newReq.email || ""} onChange={(v) => update("email", v)} />
                 <div className="space-y-1.5">
                   <Label>Location</Label>
-                  <LocationSelect value={newReq.location || ""} onChange={(v) => update("location", v)} />
+                  <SmartSelect fieldName="location" value={newReq.location || ""} onChange={(v) => update("location", v)} placeholder="Select area" />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Timing</Label>

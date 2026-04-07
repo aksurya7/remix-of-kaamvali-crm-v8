@@ -7,8 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { SERVICE_LABELS, SERVICE_ICONS, ServiceType } from "@/types/maid";
-import { MUMBAI_AREAS } from "@/data/serviceSkills";
-import LocationSelect from "@/components/LocationSelect";
+import SmartSelect from "@/components/SmartSelect";
 import ClientServiceSkills from "@/components/ClientServiceSkills";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -160,7 +159,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
             </div>
             <div className="space-y-1.5">
               <Label>Location *</Label>
-              <LocationSelect value={form.location} onChange={(v) => u("location", v)} />
+              <SmartSelect fieldName="location" value={form.location} onChange={(v) => u("location", v)} placeholder="Select area" />
             </div>
             <div className="space-y-1.5">
               <Label>Hours Needed</Label>
@@ -287,12 +286,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                 {showLostReason && (
                   <div className="space-y-1.5 sm:col-span-2">
                     <Label>Lost Reason *</Label>
-                    <Select value={form.lost_reason || ""} onValueChange={(v) => u("lost_reason", v)}>
-                      <SelectTrigger><SelectValue placeholder="Select reason" /></SelectTrigger>
-                      <SelectContent>
-                        {LOST_REASONS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
+                    <SmartSelect fieldName="lost_reason" value={form.lost_reason || ""} onChange={(v) => u("lost_reason", v)} placeholder="Select reason" />
                   </div>
                 )}
               </div>
@@ -323,15 +317,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                   )}
                   <div className="space-y-1.5">
                     <Label>Payment Mode</Label>
-                    <Select value={form.payment_mode || ""} onValueChange={(v) => u("payment_mode", v)}>
-                      <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="cash">Cash</SelectItem>
-                        <SelectItem value="upi">UPI</SelectItem>
-                        <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                        <SelectItem value="cheque">Cheque</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <SmartSelect fieldName="payment_mode" value={form.payment_mode || ""} onChange={(v) => u("payment_mode", v)} placeholder="Select" />
                   </div>
                   <div className="space-y-1.5">
                     <Label>Payment Details</Label>
