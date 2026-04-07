@@ -572,6 +572,9 @@ export default function Clients() {
                         </div>
                       </div>
                       <div className="flex flex-col gap-1 shrink-0 ml-2">
+                        <Button size="sm" variant="outline" onClick={() => { setDetailClient(client); setTab("detail"); }}>
+                          📋 View
+                        </Button>
                         <Button size="sm" variant="outline" onClick={() => setEditClient(client)}>
                           <Edit className="mr-1 h-3 w-3" /> Edit
                         </Button>
