@@ -15,7 +15,6 @@ import { logActivity } from "@/lib/activityLogger";
 import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getMaidCompletion } from "@/lib/profileCompletion";
 import { getMaidShareText, getWhatsAppShareLink, getWhatsAppLink } from "@/lib/whatsappUtils";
-import EditMaidDialog from "@/components/EditMaidDialog";
 import ChangeLogViewer from "@/components/ChangeLogViewer";
 import {
   AlertDialog,
@@ -36,7 +35,6 @@ export default function MaidProfile() {
   const navigate = useNavigate();
   const [maid, setMaid] = useState<MaidProfileType | null>(null);
   const [loading, setLoading] = useState(true);
-  const [editOpen, setEditOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const { toast } = useToast();
 
@@ -128,7 +126,7 @@ export default function MaidProfile() {
               <SelectItem value="on_hold">⏸️ On Hold</SelectItem>
             </SelectContent>
           </Select>
-          <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
+          <Button size="sm" variant="outline" onClick={() => navigate(`/maid/${id}/edit`)}>
             <Edit className="mr-1 h-3 w-3" /> Edit
           </Button>
           <Button size="sm" variant="outline" onClick={() => setLogOpen(true)}>
@@ -291,7 +289,7 @@ export default function MaidProfile() {
         </div>
       </div>
 
-      {maid && <EditMaidDialog maid={maid} open={editOpen} onClose={() => setEditOpen(false)} onSaved={(updated) => setMaid(updated)} />}
+      
       {maid && <ChangeLogViewer entityType="maid" entityId={maid.id} entityName={maid.name} open={logOpen} onClose={() => setLogOpen(false)} />}
     </AppLayout>
   );

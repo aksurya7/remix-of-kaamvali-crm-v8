@@ -255,11 +255,11 @@ export default function ChatAssistant() {
         error = res.error;
         if (!error) logActivity("client_added", `Added client "${data.client_name}" via chat`, "client");
       } else if (type === "update_maid" && entityId) {
-        const res = await supabase.from("maids").update(data).eq("id", entityId);
+        const res = await supabase.from("maids").update(data as any).eq("id", entityId);
         error = res.error;
         if (!error) logActivity("maid_edited", `Edited maid via chat`, "maid", entityId);
       } else if (type === "update_client" && entityId) {
-        const res = await supabase.from("clients").update(data).eq("id", entityId);
+        const res = await supabase.from("clients").update(data as any).eq("id", entityId);
         error = res.error;
         if (!error) logActivity("client_edited", `Edited client via chat`, "client", entityId);
       }

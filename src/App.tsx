@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import FloatingChatButton from "@/components/layout/FloatingChatButton";
 import Dashboard from "./pages/Dashboard";
 import Register from "./pages/Register";
+import EditMaid from "./pages/EditMaid";
 import MaidList from "./pages/MaidList";
 import MaidProfile from "./pages/MaidProfile";
 import Clients from "./pages/Clients";
@@ -34,6 +35,7 @@ const App = () => (
             <Route path="/register" element={<Register />} />
             <Route path="/maids" element={<MaidList />} />
             <Route path="/maid/:id" element={<MaidProfile />} />
+            <Route path="/maid/:id/edit" element={<EditMaid />} />
             <Route path="/clients" element={<Clients />} />
             <Route path="/chat" element={<ChatAssistant />} />
             <Route path="/upload" element={<BulkUpload />} />

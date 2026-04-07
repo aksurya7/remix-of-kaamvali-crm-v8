@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { LANGUAGES, LANGUAGE_PROFICIENCY } from "@/data/serviceSkills";
 import { Upload, Plus, X, Camera } from "lucide-react";
 import { useRef, useState } from "react";
@@ -55,6 +56,9 @@ export default function DocumentsStep({ data, onChange, existingReferrers = [] }
       onChange("photo_preview", URL.createObjectURL(file));
     }
   };
+
+  const isReferral = data.lead_source === "referral";
+  const referralType = data.referral_type || "free"; // "free" or "paid"
 
   return (
     <div className="space-y-5">
@@ -111,26 +115,52 @@ export default function DocumentsStep({ data, onChange, existingReferrers = [] }
       {/* Referral & Source */}
       <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
         <Label className="text-sm font-semibold">Referral & Source</Label>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label>Lead Source</Label>
-            <Select value={data.lead_source || ""} onValueChange={(v) => onChange("lead_source", v)}>
-              <SelectTrigger><SelectValue placeholder="How did she find us?" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="whatsapp_ad">WhatsApp Ad</SelectItem>
-                <SelectItem value="facebook_ad">Facebook Ad</SelectItem>
-                <SelectItem value="referral">Referral</SelectItem>
-                <SelectItem value="walk_in">Walk-in</SelectItem>
-                <SelectItem value="phone_call">Phone Call</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="acq_cost">Acquisition Cost (₹)</Label>
-            <Input id="acq_cost" type="number" placeholder="Cost to acquire" value={data.acquisition_cost || ""} onChange={(e) => onChange("acquisition_cost", e.target.value)} />
-          </div>
+        <div className="space-y-1.5">
+          <Label>Lead Source</Label>
+          <Select value={data.lead_source || ""} onValueChange={(v) => {
+            onChange("lead_source", v);
+            if (v !== "referral") {
+              onChange("referral_type", "free");
+              onChange("acquisition_cost", "0");
+            }
+          }}>
+            <SelectTrigger><SelectValue placeholder="How did she find us?" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="whatsapp_ad">WhatsApp Ad</SelectItem>
+              <SelectItem value="facebook_ad">Facebook Ad</SelectItem>
+              <SelectItem value="referral">Referral</SelectItem>
+              <SelectItem value="walk_in">Walk-in</SelectItem>
+              <SelectItem value="phone_call">Phone Call</SelectItem>
+              <SelectItem value="other">Other</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
+
+        {/* CAC - only for referral */}
+        {isReferral && (
+          <div className="space-y-3 mt-2">
+            <Label className="text-xs">Referral Type</Label>
+            <RadioGroup value={referralType} onValueChange={(v) => {
+              onChange("referral_type", v);
+              if (v === "free") onChange("acquisition_cost", "0");
+            }} className="flex gap-4">
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <RadioGroupItem value="free" />
+                Free Referral
+              </label>
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <RadioGroupItem value="paid" />
+                Paid Referral
+              </label>
+            </RadioGroup>
+            {referralType === "paid" && (
+              <div className="space-y-1.5">
+                <Label htmlFor="acq_cost">Acquisition Cost (₹)</Label>
+                <Input id="acq_cost" type="number" placeholder="Cost to acquire" value={data.acquisition_cost || ""} onChange={(e) => onChange("acquisition_cost", e.target.value)} />
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="space-y-1.5">
           <Label>Referred By</Label>
@@ -165,11 +195,9 @@ export default function DocumentsStep({ data, onChange, existingReferrers = [] }
         <Textarea id="notes" placeholder="Any additional notes about this maid..." value={data.caller_notes || ""} onChange={(e) => onChange("caller_notes", e.target.value)} rows={3} />
       </div>
 
-      {/* Photo & Document uploads — kept last */}
+      {/* Photo & Document uploads */}
       <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
         <Label className="text-sm font-semibold">Photo & Documents</Label>
-
-        {/* Maid photo */}
         <div className="flex items-center gap-4">
           <button
             type="button"
@@ -189,14 +217,12 @@ export default function DocumentsStep({ data, onChange, existingReferrers = [] }
           <p className="text-xs text-muted-foreground">Maid's profile photo (optional)</p>
         </div>
 
-        {/* Aadhaar & other docs */}
         <div className="grid gap-3 sm:grid-cols-3">
           <DocUpload docKey="aadhaar_front" label="Aadhaar Front" data={data} onChange={onChange} />
           <DocUpload docKey="aadhaar_back" label="Aadhaar Back" data={data} onChange={onChange} />
           <DocUpload docKey="maid_photo" label="ID Photo" data={data} onChange={onChange} />
         </div>
 
-        {/* Extra documents */}
         <Label className="text-xs text-muted-foreground">Additional Documents (optional)</Label>
         <div className="flex flex-wrap gap-2">
           {extraDocs.map((doc, i) => (
