@@ -23,6 +23,7 @@ import PublicMaidProfile from "./pages/PublicMaidProfile";
 import PublicClientProfile from "./pages/PublicClientProfile";
 import MessageLogs from "./pages/MessageLogs";
 import TrashBin from "./pages/TrashBin";
+import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -55,6 +56,7 @@ const App = () => (
                 <Route path="/admin/logs" element={<ProtectedRoute><ActivityLogs /></ProtectedRoute>} />
                 <Route path="/admin/messages" element={<ProtectedRoute><MessageLogs /></ProtectedRoute>} />
                 <Route path="/admin/trash" element={<ProtectedRoute><TrashBin /></ProtectedRoute>} />
+                <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
               <FloatingChatButton />
