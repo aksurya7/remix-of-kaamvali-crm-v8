@@ -1,41 +1,30 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
-import { SERVICE_LABELS, ServiceType, SERVICE_ICONS, MaidProfile } from "@/types/maid";
+import { MaidProfile } from "@/types/maid";
+import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Phone, Download, FileText, Loader2, X, SlidersHorizontal, ChevronDown, ChevronUp, MessageCircle, CheckSquare, Trash2 } from "lucide-react";
+import { Search, Phone, Download, FileText, Loader2, X, MessageCircle, CheckSquare, Trash2 } from "lucide-react";
 import { exportMaidsToExcel } from "@/lib/exportUtils";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
 import { logActivity } from "@/lib/activityLogger";
 import { supabase } from "@/integrations/supabase/client";
 import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getMaidCompletion } from "@/lib/profileCompletion";
-import { MUMBAI_AREAS } from "@/data/serviceSkills";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { getMaidShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
 import { Checkbox } from "@/components/ui/checkbox";
 import WhatsAppMessageDialog from "@/components/WhatsAppMessageDialog";
 import BulkCampaignDialog from "@/components/BulkCampaignDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { useToast } from "@/hooks/use-toast";
+import FilterConditionBuilder, { FilterCondition, FilterDefinition } from "@/components/shared/FilterConditionBuilder";
 
 export default function MaidList() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
-  const [filterServices, setFilterServices] = useState<ServiceType[]>([]);
-  const [filterLocations, setFilterLocations] = useState<string[]>([]);
-  const [filterWorkTypes, setFilterWorkTypes] = useState<string[]>([]);
-  const [filterSalaryMin, setFilterSalaryMin] = useState<string>("");
-  const [filterSalaryMax, setFilterSalaryMax] = useState<string>("");
-  const [filterExpMin, setFilterExpMin] = useState<string>("");
-  const [filterStatus, setFilterStatus] = useState<string>("");
-  const [filterGender, setFilterGender] = useState<string>("");
-  const [filterWorkHours, setFilterWorkHours] = useState<string>("");
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [filterConditions, setFilterConditions] = useState<FilterCondition[]>([]);
   const [maids, setMaids] = useState<MaidProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectionMode, setSelectionMode] = useState(false);
@@ -44,15 +33,18 @@ export default function MaidList() {
   const [showCampaign, setShowCampaign] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [bulkDeleteLimit, setBulkDeleteLimit] = useState(10);
+  const { toast } = useToast();
+  const { categories, labelMap, iconMap } = useServiceCategories();
+
+  // Service filter badges (quick access, not part of condition builder)
+  const [filterServices, setFilterServices] = useState<string[]>([]);
 
   // Apply URL-based filters from dashboard clicks
   useEffect(() => {
     const filterKey = searchParams.get("filter");
     const filterValue = searchParams.get("value");
     if (filterKey && filterValue) {
-      if (filterKey === "service") setFilterServices([filterValue as ServiceType]);
-      else if (filterKey === "location") setFilterLocations([filterValue]);
-      else if (filterKey === "work_type") setFilterWorkTypes([filterValue]);
+      if (filterKey === "service") setFilterServices([filterValue]);
     }
   }, [searchParams]);
 
@@ -62,8 +54,6 @@ export default function MaidList() {
     const { data } = await supabase.from("company_settings").select("bulk_delete_limit").limit(1).maybeSingle();
     if (data && (data as any).bulk_delete_limit) setBulkDeleteLimit((data as any).bulk_delete_limit);
   };
-
-  const { toast } = useToast();
 
   const fetchMaids = async () => {
     setLoading(true);
@@ -81,7 +71,7 @@ export default function MaidList() {
 
   const bulkSoftDelete = async () => {
     if (selectedMaids.size > bulkDeleteLimit) {
-      toast({ title: "Limit Exceeded", description: `You can only delete ${bulkDeleteLimit} records at a time. Contact admin to increase.`, variant: "destructive" });
+      toast({ title: "Limit Exceeded", description: `You can only delete ${bulkDeleteLimit} records at a time.`, variant: "destructive" });
       return;
     }
     for (const id of selectedMaids) {
@@ -93,83 +83,94 @@ export default function MaidList() {
     fetchMaids();
   };
 
-  const exitSelectionMode = () => {
-    setSelectionMode(false);
-    setSelectedMaids(new Set());
-  };
+  const exitSelectionMode = () => { setSelectionMode(false); setSelectedMaids(new Set()); };
 
-  const toggleService = (s: ServiceType) => {
+  const toggleService = (s: string) => {
     setFilterServices((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
   };
 
-  const toggleLocation = (loc: string) => {
-    setFilterLocations((prev) => prev.includes(loc) ? prev.filter((x) => x !== loc) : [...prev, loc]);
+  const toggleMaidSelect = (id: string) => {
+    setSelectedMaids((prev) => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
   };
+  const selectAllFiltered = () => setSelectedMaids(new Set(filtered.map((m) => m.id)));
+  const clearSelection = () => setSelectedMaids(new Set());
 
-  const toggleWorkType = (wt: string) => {
-    setFilterWorkTypes((prev) => prev.includes(wt) ? prev.filter((x) => x !== wt) : [...prev, wt]);
-  };
+  // Get filter value helpers
+  const getConditionValue = (type: string) => filterConditions.find((c) => c.type === type)?.value;
+
+  // Filter definitions for condition builder
+  const filterDefinitions: FilterDefinition[] = useMemo(() => [
+    { type: "location", label: "Location", icon: "📍", render: "smart-select", fieldName: "location" },
+    { type: "work_type", label: "Work Type", icon: "⏰", render: "multi-badge", options: [
+      { value: "full_time", label: "Full Time" }, { value: "part_time", label: "Part Time" }, { value: "live_in", label: "Live In" },
+    ]},
+    { type: "salary", label: "Salary Range", icon: "₹", render: "range" },
+    { type: "experience", label: "Min Experience", icon: "📊", render: "range" },
+    { type: "status", label: "Status", icon: "🔘", render: "select", options: [
+      { value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }, { value: "on_hold", label: "On Hold" },
+    ]},
+    { type: "gender", label: "Gender", icon: "👤", render: "select", options: [
+      { value: "female", label: "Female" }, { value: "male", label: "Male" },
+    ]},
+    { type: "hours", label: "Work Hours", icon: "🕐", render: "select", options: [
+      { value: "8", label: "8 Hours" }, { value: "10", label: "10 Hours" }, { value: "12", label: "12 Hours" }, { value: "24", label: "24 Hours" },
+    ]},
+    { type: "religion", label: "Religion", icon: "🙏", render: "smart-select", fieldName: "religion" },
+    { type: "age", label: "Age Range", icon: "🎂", render: "range" },
+  ], []);
+
+  const filtered = useMemo(() => {
+    return maids.filter((m) => {
+      const matchSearch = !search || m.name.toLowerCase().includes(search.toLowerCase()) || m.phone.includes(search) || m.work_area.toLowerCase().includes(search.toLowerCase());
+      const matchService = filterServices.length === 0 || filterServices.every((s) => m.services.includes(s));
+
+      // Condition builder filters
+      const locVal = getConditionValue("location");
+      const matchLoc = !locVal || m.work_area.toLowerCase().includes(locVal.toLowerCase());
+
+      const wtVal = getConditionValue("work_type") as string[] | undefined;
+      const matchWT = !wtVal || wtVal.length === 0 || wtVal.includes(m.work_type);
+
+      const salVal = getConditionValue("salary") as any;
+      const matchSalMin = !salVal?.min || (m.salary_expectation && m.salary_expectation >= parseInt(salVal.min));
+      const matchSalMax = !salVal?.max || (m.salary_expectation && m.salary_expectation <= parseInt(salVal.max));
+
+      const expVal = getConditionValue("experience") as any;
+      const matchExp = !expVal?.min || (m.experience_years && m.experience_years >= parseInt(expVal.min));
+
+      const statusVal = getConditionValue("status");
+      const matchStatus = !statusVal || m.status === statusVal;
+
+      const genderVal = getConditionValue("gender");
+      const matchGender = !genderVal || m.gender === genderVal;
+
+      const hoursVal = getConditionValue("hours");
+      const matchHours = !hoursVal || m.work_hours === hoursVal;
+
+      const relVal = getConditionValue("religion");
+      const matchRel = !relVal || m.religion?.toLowerCase() === relVal.toLowerCase();
+
+      const ageVal = getConditionValue("age") as any;
+      const matchAgeMin = !ageVal?.min || (m.age && m.age >= parseInt(ageVal.min));
+      const matchAgeMax = !ageVal?.max || (m.age && m.age <= parseInt(ageVal.max));
+
+      return matchSearch && matchService && matchLoc && matchWT && matchSalMin && matchSalMax && matchExp && matchStatus && matchGender && matchHours && matchRel && matchAgeMin && matchAgeMax;
+    });
+  }, [maids, search, filterServices, filterConditions]);
+
+  const hasActiveFilters = filterServices.length > 0 || filterConditions.length > 0 || !!search;
 
   const clearFilters = () => {
     setFilterServices([]);
-    setFilterLocations([]);
-    setFilterWorkTypes([]);
-    setFilterSalaryMin("");
-    setFilterSalaryMax("");
-    setFilterExpMin("");
-    setFilterStatus("");
-    setFilterGender("");
-    setFilterWorkHours("");
+    setFilterConditions([]);
     setSearch("");
     setSearchParams({});
   };
-
-  const hasActiveFilters = filterServices.length > 0 || filterLocations.length > 0 || filterWorkTypes.length > 0 || !!filterSalaryMin || !!filterSalaryMax || !!filterExpMin || !!filterStatus || !!filterGender || !!filterWorkHours || !!search;
-
-  const toggleMaidSelect = (id: string) => {
-    setSelectedMaids((prev) => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  };
-
-  const selectAllFiltered = () => {
-    setSelectedMaids(new Set(filtered.map((m) => m.id)));
-  };
-
-  const clearSelection = () => setSelectedMaids(new Set());
-
-  // Unique locations from data
-  const availableLocations = useMemo(() => {
-    const locs = new Set<string>();
-    maids.forEach((m) => m.work_area.split(",").forEach((a) => locs.add(a.trim())));
-    MUMBAI_AREAS.forEach((a) => locs.add(a));
-    return Array.from(locs).sort();
-  }, [maids]);
-
-  const filtered = maids.filter((m) => {
-    const matchSearch = !search || m.name.toLowerCase().includes(search.toLowerCase()) || m.phone.includes(search) || m.work_area.toLowerCase().includes(search.toLowerCase());
-    // Multi-service: maid must have ALL selected services
-    const matchService = filterServices.length === 0 || filterServices.every((s) => m.services.includes(s));
-    // Multi-location: maid must work in ANY of the selected locations
-    const matchLocation = filterLocations.length === 0 || filterLocations.some((loc) => m.work_area.toLowerCase().includes(loc.toLowerCase()));
-    const matchWorkType = filterWorkTypes.length === 0 || filterWorkTypes.includes(m.work_type);
-    const matchSalaryMin = !filterSalaryMin || (m.salary_expectation && m.salary_expectation >= parseInt(filterSalaryMin));
-    const matchSalaryMax = !filterSalaryMax || (m.salary_expectation && m.salary_expectation <= parseInt(filterSalaryMax));
-    const matchExp = !filterExpMin || (m.experience_years && m.experience_years >= parseInt(filterExpMin));
-    const matchStatus = !filterStatus || m.status === filterStatus;
-    const matchGender = !filterGender || m.gender === filterGender;
-    const matchHours = !filterWorkHours || m.work_hours === filterWorkHours;
-    return matchSearch && matchService && matchLocation && matchWorkType && matchSalaryMin && matchSalaryMax && matchExp && matchStatus && matchGender && matchHours;
-  });
 
   const getTemplate = (): ProfileTemplate => {
     const saved = localStorage.getItem("profile_template");
     return saved ? JSON.parse(saved) : DEFAULT_TEMPLATE;
   };
-
-  const activeFilterCount = filterServices.length + filterLocations.length + filterWorkTypes.length + (filterSalaryMin ? 1 : 0) + (filterSalaryMax ? 1 : 0) + (filterExpMin ? 1 : 0) + (filterStatus ? 1 : 0) + (filterGender ? 1 : 0) + (filterWorkHours ? 1 : 0);
 
   return (
     <AppLayout>
@@ -201,7 +202,7 @@ export default function MaidList() {
         </div>
       </div>
 
-      {/* Multi-select controls — only in selection mode */}
+      {/* Multi-select controls */}
       {selectionMode && filtered.length > 0 && (
         <div className="mb-2 flex items-center gap-2">
           <Checkbox
@@ -221,134 +222,36 @@ export default function MaidList() {
           <Input placeholder="Search by name, phone, or area..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
         </div>
 
-        {/* Service multi-select badges */}
+        {/* Service quick-select badges */}
         <div>
           <p className="mb-1.5 text-xs font-medium text-muted-foreground">Services (select multiple)</p>
           <div className="flex flex-wrap gap-2">
             <Badge variant={filterServices.length === 0 ? "default" : "outline"} className="cursor-pointer" onClick={() => setFilterServices([])}>All</Badge>
-            {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((s) => (
-              <Badge key={s} variant={filterServices.includes(s) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleService(s)}>
-                {SERVICE_ICONS[s]} {SERVICE_LABELS[s]}
+            {categories.map((svc) => (
+              <Badge key={svc.key} variant={filterServices.includes(svc.key) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleService(svc.key)}>
+                {svc.icon} {svc.label}
               </Badge>
             ))}
           </div>
         </div>
 
-        {/* Advanced filters toggle */}
-        <Collapsible open={showAdvanced} onOpenChange={setShowAdvanced}>
-          <CollapsibleTrigger asChild>
-            <Button variant="outline" size="sm" className="w-full justify-between">
-              <span className="flex items-center gap-2">
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                More Filters {activeFilterCount > 0 && <Badge variant="default" className="text-[10px] h-5 px-1.5">{activeFilterCount}</Badge>}
-              </span>
-              {showAdvanced ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-            </Button>
-          </CollapsibleTrigger>
-          <CollapsibleContent className="mt-3 space-y-3">
-            {/* Location multi-select */}
-            <div>
-              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Locations (select multiple)</p>
-              <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
-                {availableLocations.slice(0, 30).map((loc) => (
-                  <Badge key={loc} variant={filterLocations.includes(loc) ? "default" : "outline"} className="cursor-pointer text-[11px]" onClick={() => toggleLocation(loc)}>
-                    {loc}
-                  </Badge>
-                ))}
-              </div>
-            </div>
+        {/* Advanced condition builder */}
+        <FilterConditionBuilder
+          definitions={filterDefinitions}
+          conditions={filterConditions}
+          onChange={setFilterConditions}
+        />
 
-            {/* Work type multi-select */}
-            <div>
-              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Work Type</p>
-              <div className="flex flex-wrap gap-2">
-                {[{ val: "full_time", label: "Full Time" }, { val: "part_time", label: "Part Time" }, { val: "live_in", label: "Live In" }].map(({ val, label }) => (
-                  <Badge key={val} variant={filterWorkTypes.includes(val) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleWorkType(val)}>
-                    {label}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-
-            {/* Row: Salary, Experience, Status, Gender, Hours */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Salary Min (₹)</p>
-                <Input type="number" placeholder="e.g. 10000" value={filterSalaryMin} onChange={(e) => setFilterSalaryMin(e.target.value)} className="h-8 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Salary Max (₹)</p>
-                <Input type="number" placeholder="e.g. 20000" value={filterSalaryMax} onChange={(e) => setFilterSalaryMax(e.target.value)} className="h-8 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Min Experience (yrs)</p>
-                <Input type="number" placeholder="e.g. 2" value={filterExpMin} onChange={(e) => setFilterExpMin(e.target.value)} className="h-8 text-xs" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Status</p>
-                <Select value={filterStatus} onValueChange={setFilterStatus}>
-                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Any" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="inactive">Inactive</SelectItem>
-                    <SelectItem value="on_hold">On Hold</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Gender</p>
-                <Select value={filterGender} onValueChange={setFilterGender}>
-                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Any" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="female">Female</SelectItem>
-                    <SelectItem value="male">Male</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Work Hours</p>
-                <Select value={filterWorkHours} onValueChange={setFilterWorkHours}>
-                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Any" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="8">8 Hours</SelectItem>
-                    <SelectItem value="10">10 Hours</SelectItem>
-                    <SelectItem value="12">12 Hours</SelectItem>
-                    <SelectItem value="24">24 Hours</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
-
-        {/* Active filters display */}
+        {/* Active filter summary */}
         {hasActiveFilters && (
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs text-muted-foreground">Active:</span>
             {filterServices.map((s) => (
               <Badge key={s} variant="default" className="gap-1 text-[10px]">
-                {SERVICE_ICONS[s]} {SERVICE_LABELS[s]}
+                {iconMap[s]} {labelMap[s]}
                 <X className="h-3 w-3 cursor-pointer" onClick={() => toggleService(s)} />
               </Badge>
             ))}
-            {filterLocations.map((loc) => (
-              <Badge key={loc} variant="default" className="gap-1 text-[10px]">
-                📍 {loc}
-                <X className="h-3 w-3 cursor-pointer" onClick={() => toggleLocation(loc)} />
-              </Badge>
-            ))}
-            {filterWorkTypes.map((wt) => (
-              <Badge key={wt} variant="default" className="gap-1 text-[10px]">
-                {wt.replace("_", " ")}
-                <X className="h-3 w-3 cursor-pointer" onClick={() => toggleWorkType(wt)} />
-              </Badge>
-            ))}
-            {filterSalaryMin && <Badge variant="default" className="gap-1 text-[10px]">₹{filterSalaryMin}+ <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterSalaryMin("")} /></Badge>}
-            {filterSalaryMax && <Badge variant="default" className="gap-1 text-[10px]">≤₹{filterSalaryMax} <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterSalaryMax("")} /></Badge>}
-            {filterExpMin && <Badge variant="default" className="gap-1 text-[10px]">{filterExpMin}y+ exp <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterExpMin("")} /></Badge>}
-            {filterStatus && <Badge variant="default" className="gap-1 text-[10px]">{filterStatus} <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterStatus("")} /></Badge>}
-            {filterGender && <Badge variant="default" className="gap-1 text-[10px]">{filterGender} <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterGender("")} /></Badge>}
-            {filterWorkHours && <Badge variant="default" className="gap-1 text-[10px]">{filterWorkHours}hrs <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterWorkHours("")} /></Badge>}
             <button className="text-xs text-primary hover:underline" onClick={clearFilters}>Clear all</button>
           </div>
         )}
@@ -377,10 +280,7 @@ export default function MaidList() {
                 <div key={maid.id} className="flex items-center gap-2">
                   {selectionMode && (
                     <div onClick={(e) => e.stopPropagation()}>
-                      <Checkbox
-                        checked={selectedMaids.has(maid.id)}
-                        onCheckedChange={() => toggleMaidSelect(maid.id)}
-                      />
+                      <Checkbox checked={selectedMaids.has(maid.id)} onCheckedChange={() => toggleMaidSelect(maid.id)} />
                     </div>
                   )}
                   <Link to={`/maid/${maid.id}`} className="block flex-1">
@@ -404,7 +304,7 @@ export default function MaidList() {
                           </div>
                           <div className="mt-1 flex flex-wrap gap-1">
                             {maid.services.map((s) => (
-                              <span key={s} className="text-[10px] text-muted-foreground">{SERVICE_ICONS[s]} {SERVICE_LABELS[s]}</span>
+                              <span key={s} className="text-[10px] text-muted-foreground">{iconMap[s] || "🔧"} {labelMap[s] || s}</span>
                             ))}
                           </div>
                           <div className="mt-1.5">
@@ -421,16 +321,10 @@ export default function MaidList() {
                             <button onClick={(e) => { e.preventDefault(); generateMaidPDF(maid, getTemplate()); }} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
                               <FileText className="h-3 w-3" /> PDF
                             </button>
-                            <button onClick={(e) => {
-                              e.preventDefault();
-                              setWaDialog({ maid });
-                            }} className="inline-flex items-center gap-1 text-xs text-green-600 hover:underline">
+                            <button onClick={(e) => { e.preventDefault(); setWaDialog({ maid }); }} className="inline-flex items-center gap-1 text-xs text-green-600 hover:underline">
                               <MessageCircle className="h-3 w-3" /> WA
                             </button>
-                            <button onClick={(e) => {
-                              e.preventDefault();
-                              setDeleteTarget({ id: maid.id, name: maid.name });
-                            }} className="inline-flex items-center gap-1 text-xs text-destructive hover:underline">
+                            <button onClick={(e) => { e.preventDefault(); setDeleteTarget({ id: maid.id, name: maid.name }); }} className="inline-flex items-center gap-1 text-xs text-destructive hover:underline">
                               <Trash2 className="h-3 w-3" /> Del
                             </button>
                           </div>
@@ -445,7 +339,6 @@ export default function MaidList() {
         </>
       )}
 
-      {/* WhatsApp Message Dialog */}
       {waDialog && (
         <WhatsAppMessageDialog
           open={!!waDialog}
@@ -456,14 +349,13 @@ export default function MaidList() {
           variables={{
             name: waDialog.maid.name,
             location: waDialog.maid.work_area,
-            services: waDialog.maid.services.map((s) => SERVICE_LABELS[s]).join(", "),
+            services: waDialog.maid.services.map((s) => labelMap[s] || s).join(", "),
             salary: waDialog.maid.salary_expectation?.toLocaleString() || "N/A",
             experience: String(waDialog.maid.experience_years || 0),
           }}
         />
       )}
 
-      {/* Bulk Campaign Dialog */}
       <BulkCampaignDialog
         open={showCampaign}
         onClose={() => setShowCampaign(false)}
@@ -474,14 +366,13 @@ export default function MaidList() {
           variables: {
             name: m.name,
             location: m.work_area,
-            services: m.services.map((s) => SERVICE_LABELS[s]).join(", "),
+            services: m.services.map((s) => labelMap[s] || s).join(", "),
             salary: m.salary_expectation?.toLocaleString() || "N/A",
             experience: String(m.experience_years || 0),
           },
         }))}
       />
 
-      {/* Delete confirmation */}
       {deleteTarget && (
         <DeleteConfirmDialog
           open={!!deleteTarget}
