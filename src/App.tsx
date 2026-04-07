@@ -23,6 +23,7 @@ import PublicMaidProfile from "./pages/PublicMaidProfile";
 import PublicClientProfile from "./pages/PublicClientProfile";
 import MessageLogs from "./pages/MessageLogs";
 import TrashBin from "./pages/TrashBin";
+import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
