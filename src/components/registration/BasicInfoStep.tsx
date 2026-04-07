@@ -12,8 +12,6 @@ interface BasicInfoStepProps {
 
 export default function BasicInfoStep({ data, onChange, phoneError }: BasicInfoStepProps) {
   const [customReligion, setCustomReligion] = useState("");
-  const allReligions = [...RELIGIONS];
-  if (data.religion && !allReligions.includes(data.religion)) allReligions.push(data.religion);
 
   return (
     <div className="space-y-4">
@@ -55,26 +53,31 @@ export default function BasicInfoStep({ data, onChange, phoneError }: BasicInfoS
         </div>
         <div className="space-y-1.5">
           <Label>Religion</Label>
-          <Select value={data.religion || ""} onValueChange={(v) => onChange("religion", v)}>
+          <Select value={data.religion || ""} onValueChange={(v) => {
+            onChange("religion", v);
+            if (v !== "Other") setCustomReligion("");
+          }}>
             <SelectTrigger><SelectValue placeholder="Select religion" /></SelectTrigger>
             <SelectContent>
-              {allReligions.map((r) => (
+              {RELIGIONS.map((r) => (
                 <SelectItem key={r} value={r}>{r}</SelectItem>
               ))}
             </SelectContent>
           </Select>
-          <div className="flex gap-2 mt-1">
-            <Input placeholder="Or type religion..." value={customReligion} onChange={(e) => setCustomReligion(e.target.value)} className="text-xs h-8" />
-            {customReligion.trim() && (
-              <button
-                type="button"
-                className="text-xs text-primary font-medium whitespace-nowrap"
-                onClick={() => { onChange("religion", customReligion.trim()); setCustomReligion(""); }}
-              >
-                + Add
-              </button>
-            )}
-          </div>
+          {data.religion === "Other" && (
+            <div className="flex gap-2 mt-1">
+              <Input placeholder="Type religion..." value={customReligion} onChange={(e) => setCustomReligion(e.target.value)} className="text-xs h-8" />
+              {customReligion.trim() && (
+                <button
+                  type="button"
+                  className="text-xs text-primary font-medium whitespace-nowrap"
+                  onClick={() => { onChange("religion", customReligion.trim()); setCustomReligion(""); }}
+                >
+                  + Add
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
@@ -22,6 +23,7 @@ function isValidPhone(phone: string): boolean {
 }
 
 export default function Register() {
+  const navigate = useNavigate();
   const [showReadiness, setShowReadiness] = useState(true);
   const [started, setStarted] = useState(false);
   const [step, setStep] = useState(0);
@@ -29,6 +31,7 @@ export default function Register() {
   const [selectedServices, setSelectedServices] = useState<ServiceType[]>([]);
   const [saving, setSaving] = useState(false);
   const [phoneError, setPhoneError] = useState("");
+  const [triedNext, setTriedNext] = useState(false);
   const { toast } = useToast();
 
   const update = (key: string, value: any) => {
@@ -43,22 +46,36 @@ export default function Register() {
       case 0: return formData.name?.trim() && formData.phone && isValidPhone(formData.phone);
       case 1: return (formData.work_areas?.length > 0 || formData.work_area_other) && formData.current_address;
       case 2: return selectedServices.length > 0;
-      case 3: return formData.work_type && formData.work_hours;
+      case 3: {
+        if (!formData.work_type || !formData.work_hours) return false;
+        // Every selected service must have at least 1 skill
+        return selectedServices.every((s) => (formData[`skills_${s}`]?.length || 0) > 0);
+      }
       default: return true;
     }
+  };
+
+  const handleNext = () => {
+    if (!canNext()) {
+      setTriedNext(true);
+      if (step === 3) {
+        toast({ title: "Missing Skills", description: "Please select at least 1 skill for each service", variant: "destructive" });
+      }
+      return;
+    }
+    setTriedNext(false);
+    setStep(step + 1);
   };
 
   const handleSubmit = async () => {
     setSaving(true);
     try {
-      // Build skills object
       const skills: Record<string, string[]> = {};
       selectedServices.forEach((s) => {
         const sk = formData[`skills_${s}`];
         if (sk?.length) skills[s] = sk;
       });
 
-      // Build cook_details
       let cook_details = null;
       if (selectedServices.includes("cook")) {
         cook_details = {
@@ -69,12 +86,10 @@ export default function Register() {
         };
       }
 
-      // Work area string from selected areas
       const workAreas = [...(formData.work_areas || [])];
       if (formData.work_area_other?.trim()) workAreas.push(formData.work_area_other.trim());
       const work_area = workAreas.join(", ");
 
-      // Upload photo if present
       let photo_url = null;
       if (formData.photo_file) {
         const ext = formData.photo_file.name.split(".").pop();
@@ -86,7 +101,6 @@ export default function Register() {
         }
       }
 
-      // Upload documents
       const documents: { type: string; url: string; name: string }[] = [];
       for (const docKey of ["maid_photo", "aadhaar_front", "aadhaar_back"]) {
         if (formData[`${docKey}_file`]) {
@@ -100,7 +114,6 @@ export default function Register() {
           }
         }
       }
-      // Extra documents
       if (formData.extra_documents?.length) {
         for (const doc of formData.extra_documents) {
           const ext = doc.name.split(".").pop();
@@ -163,7 +176,7 @@ export default function Register() {
       <ReadinessDialog
         open={showReadiness && !started}
         onConfirm={() => { setShowReadiness(false); setStarted(true); }}
-        onCancel={() => { setShowReadiness(false); }}
+        onCancel={() => { setShowReadiness(false); navigate("/"); }}
       />
       <div className="mx-auto max-w-2xl">
         <h2 className="mb-4 text-xl font-bold text-foreground">Register New Maid</h2>
@@ -174,7 +187,7 @@ export default function Register() {
             {step === 0 && <BasicInfoStep data={formData} onChange={update} phoneError={phoneError} />}
             {step === 1 && <LocationStep data={formData} onChange={update} />}
             {step === 2 && <ServiceSelectionStep selected={selectedServices} onChange={setSelectedServices} />}
-            {step === 3 && <SkillsStep services={selectedServices} data={formData} onChange={update} />}
+            {step === 3 && <SkillsStep services={selectedServices} data={formData} onChange={update} showValidation={triedNext} />}
             {step === 4 && <DocumentsStep data={formData} onChange={update} />}
 
             <div className="mt-6 flex gap-3">
@@ -184,7 +197,7 @@ export default function Register() {
                 </Button>
               )}
               {step < STEPS.length - 1 ? (
-                <Button onClick={() => setStep(step + 1)} disabled={!canNext()} className="flex-1">
+                <Button onClick={handleNext} className="flex-1">
                   Next <ArrowRight className="ml-1 h-4 w-4" />
                 </Button>
               ) : (
