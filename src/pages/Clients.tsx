@@ -292,6 +292,7 @@ export default function Clients() {
   const [waClientDialog, setWaClientDialog] = useState<any>(null);
   const [showClientCampaign, setShowClientCampaign] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [bulkDeleteLimit, setBulkDeleteLimit] = useState(10);
 
   const toggleClientSelect = (id: string) => {
     setSelectedClients((prev) => {
@@ -301,7 +302,12 @@ export default function Clients() {
     });
   };
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => { fetchData(); fetchBulkLimit(); }, []);
+
+  const fetchBulkLimit = async () => {
+    const { data } = await supabase.from("company_settings").select("bulk_delete_limit").limit(1).maybeSingle();
+    if (data && (data as any).bulk_delete_limit) setBulkDeleteLimit((data as any).bulk_delete_limit);
+  };
 
   const fetchData = async () => {
     setLoading(true);
@@ -343,7 +349,7 @@ export default function Clients() {
   const update = (k: string, v: any) => setNewReq((p) => ({ ...p, [k]: v }));
 
   const saveClient = async () => {
-    const { error } = await supabase.from("clients").insert({
+    const payload: any = {
       client_name: newReq.client_name || "Unknown",
       phone: newReq.phone || "0000000000",
       location: newReq.location || "",
@@ -354,7 +360,15 @@ export default function Clients() {
       timing: newReq.timing,
       bhk: newReq.bhk,
       special_requirements: newReq.special,
-    });
+      enrolled_status: newReq.enrolled_status || "not_enrolled",
+    };
+    if (newReq.enrolled_status === "enrolled") {
+      payload.contract_start_date = newReq.contract_start_date || null;
+      payload.contract_end_date = newReq.contract_end_date || null;
+      payload.contract_document_url = newReq.contract_document_url || null;
+      payload.payment_screenshot_url = newReq.payment_screenshot_url || null;
+    }
+    const { error } = await supabase.from("clients").insert(payload);
     if (!error) {
       logActivity("client_added", `Added client "${newReq.client_name}"`, "client");
       toast({ title: "Client Saved ✅" });
@@ -375,6 +389,20 @@ export default function Clients() {
     await supabase.from("clients").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
     logActivity("record_deleted", `Soft-deleted client "${name}"`, "client", id);
     toast({ title: `${name} moved to trash` });
+    fetchData();
+  };
+
+  const bulkSoftDeleteClients = async () => {
+    if (selectedClients.size > bulkDeleteLimit) {
+      toast({ title: "Limit Exceeded", description: `You can only delete ${bulkDeleteLimit} records at a time. Contact admin to increase.`, variant: "destructive" });
+      return;
+    }
+    for (const id of selectedClients) {
+      await supabase.from("clients").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
+    }
+    logActivity("bulk_deleted", `Bulk soft-deleted ${selectedClients.size} clients`, "client");
+    toast({ title: `${selectedClients.size} clients moved to trash` });
+    exitSelectionMode();
     fetchData();
   };
 
@@ -402,9 +430,14 @@ export default function Clients() {
             </Button>
           )}
           {selectionMode && selectedClients.size > 0 && (
-            <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowClientCampaign(true)}>
-              <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedClients.size})
-            </Button>
+            <>
+              <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowClientCampaign(true)}>
+                <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedClients.size})
+              </Button>
+              <Button size="sm" variant="destructive" onClick={bulkSoftDeleteClients}>
+                <Trash2 className="mr-1 h-3 w-3" /> Delete ({selectedClients.size})
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -610,6 +643,66 @@ export default function Clients() {
                 <Label>Special Requirements</Label>
                 <Textarea placeholder="Any special needs..." value={newReq.special || ""} onChange={(e) => update("special", e.target.value)} rows={2} />
               </div>
+
+              {/* Enrolled section — contract & payment uploads */}
+              <div className="space-y-1.5">
+                <Label>Enrollment Status</Label>
+                <Select value={newReq.enrolled_status || "not_enrolled"} onValueChange={(v) => update("enrolled_status", v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="not_enrolled">Not Enrolled</SelectItem>
+                    <SelectItem value="enrolled">Enrolled</SelectItem>
+                    <SelectItem value="old_followup">Old Follow-up</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {newReq.enrolled_status === "enrolled" && (
+                <Card className="border-dashed">
+                  <CardContent className="p-4 space-y-4">
+                    <p className="text-sm font-semibold text-primary">📄 Contract & Payment</p>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label>Contract Start Date</Label>
+                        <Input type="date" value={newReq.contract_start_date || ""} onChange={(e) => update("contract_start_date", e.target.value)} />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Contract End Date</Label>
+                        <Input type="date" value={newReq.contract_end_date || ""} onChange={(e) => update("contract_end_date", e.target.value)} />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Contract Document</Label>
+                        <Input type="file" accept=".pdf,.jpg,.png,.jpeg" onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const path = `contracts/client_${Date.now()}_${file.name}`;
+                          const { error } = await supabase.storage.from("maid-documents").upload(path, file);
+                          if (!error) {
+                            const { data } = supabase.storage.from("maid-documents").getPublicUrl(path);
+                            update("contract_document_url", data.publicUrl);
+                            toast({ title: "Contract uploaded ✅" });
+                          }
+                        }} />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Payment Screenshot</Label>
+                        <Input type="file" accept=".jpg,.png,.jpeg,.pdf" onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const path = `payments/client_${Date.now()}_${file.name}`;
+                          const { error } = await supabase.storage.from("maid-documents").upload(path, file);
+                          if (!error) {
+                            const { data } = supabase.storage.from("maid-documents").getPublicUrl(path);
+                            update("payment_screenshot_url", data.publicUrl);
+                            toast({ title: "Payment screenshot uploaded ✅" });
+                          }
+                        }} />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               <Button className="w-full" onClick={saveClient}>Save Requirement</Button>
             </CardContent>
           </Card>

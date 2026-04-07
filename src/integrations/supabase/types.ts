@@ -107,6 +107,7 @@ export type Database = {
           num_persons: number | null
           payment_details: string | null
           payment_mode: string | null
+          payment_screenshot_url: string | null
           phone: string
           pipeline_stage: string | null
           ready_to_pay: boolean | null
@@ -140,6 +141,7 @@ export type Database = {
           num_persons?: number | null
           payment_details?: string | null
           payment_mode?: string | null
+          payment_screenshot_url?: string | null
           phone: string
           pipeline_stage?: string | null
           ready_to_pay?: boolean | null
@@ -173,6 +175,7 @@ export type Database = {
           num_persons?: number | null
           payment_details?: string | null
           payment_mode?: string | null
+          payment_screenshot_url?: string | null
           phone?: string
           pipeline_stage?: string | null
           ready_to_pay?: boolean | null
@@ -187,6 +190,7 @@ export type Database = {
       }
       company_settings: {
         Row: {
+          bulk_delete_limit: number | null
           company_name: string
           company_phone: string | null
           created_at: string
@@ -202,6 +206,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          bulk_delete_limit?: number | null
           company_name?: string
           company_phone?: string | null
           created_at?: string
@@ -217,6 +222,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          bulk_delete_limit?: number | null
           company_name?: string
           company_phone?: string | null
           created_at?: string

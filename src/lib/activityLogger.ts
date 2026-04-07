@@ -12,7 +12,8 @@ export type ActionType =
   | "chat_action"
   | "record_deleted"
   | "record_restored"
-  | "record_permanently_deleted";
+  | "record_permanently_deleted"
+  | "bulk_deleted";
 
 export async function logActivity(
   actionType: ActionType,

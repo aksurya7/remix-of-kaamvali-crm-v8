@@ -245,6 +245,7 @@ export default function AdminSettings() {
   const [sharingEnabled, setSharingEnabled] = useState(true);
   const [exportEnabled, setExportEnabled] = useState(true);
   const [dailyWhatsappLimit, setDailyWhatsappLimit] = useState(50);
+  const [bulkDeleteLimit, setBulkDeleteLimit] = useState(10);
   const [publicFields, setPublicFields] = useState<Record<string, boolean>>({
     name: true, location: true, skills: true, salary: true, photo: true, experience: true,
   });
@@ -268,6 +269,7 @@ export default function AdminSettings() {
       setSharingEnabled((data as any).sharing_enabled ?? true);
       setExportEnabled((data as any).export_enabled ?? true);
       setDailyWhatsappLimit((data as any).daily_whatsapp_limit || 50);
+      setBulkDeleteLimit((data as any).bulk_delete_limit || 10);
       if ((data as any).public_fields) setPublicFields((data as any).public_fields);
     }
   };
@@ -288,6 +290,7 @@ export default function AdminSettings() {
       sharing_enabled: sharingEnabled,
       export_enabled: exportEnabled,
       daily_whatsapp_limit: dailyWhatsappLimit,
+      bulk_delete_limit: bulkDeleteLimit,
       public_fields: publicFields,
     };
     const { data: existing } = await supabase.from("company_settings").select("id").limit(1).maybeSingle();
@@ -392,6 +395,11 @@ export default function AdminSettings() {
               <div className="flex items-center gap-3">
                 <Switch checked={exportEnabled} onCheckedChange={setExportEnabled} />
                 <Label>Enable Excel Data Export</Label>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Bulk Delete Limit (max records per batch)</Label>
+                <Input type="number" value={bulkDeleteLimit} onChange={(e) => setBulkDeleteLimit(parseInt(e.target.value) || 10)} min={1} max={100} />
+                <p className="text-[10px] text-muted-foreground">Controls how many records can be deleted at once in selection mode.</p>
               </div>
               <Button onClick={saveSettings}><Save className="mr-2 h-4 w-4" /> Save Settings</Button>
             </CardContent>

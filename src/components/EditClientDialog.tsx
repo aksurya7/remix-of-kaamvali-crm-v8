@@ -51,7 +51,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
 
   const getChanges = (): { field: string; old: string; new: string }[] => {
     const changes: { field: string; old: string; new: string }[] = [];
-    const fields = ["client_name", "phone", "location", "budget_min", "budget_max", "hours_needed", "timing", "bhk", "special_requirements", "status", "lead_type", "ready_to_pay", "contract_offer_amount", "lead_score", "score_note", "pipeline_stage", "lost_reason", "enrolled_status", "contract_start_date", "contract_end_date", "payment_details", "payment_mode"];
+    const fields = ["client_name", "phone", "location", "budget_min", "budget_max", "hours_needed", "timing", "bhk", "special_requirements", "status", "lead_type", "ready_to_pay", "contract_offer_amount", "lead_score", "score_note", "pipeline_stage", "lost_reason", "enrolled_status", "contract_start_date", "contract_end_date", "payment_details", "payment_mode", "contract_document_url", "payment_screenshot_url"];
     fields.forEach((f) => {
       if (String(form[f] ?? "") !== String(client[f] ?? "")) {
         changes.push({ field: f, old: String(client[f] ?? ""), new: String(form[f] ?? "") });
@@ -97,6 +97,8 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
       contract_end_date: form.contract_end_date || null,
       payment_details: form.payment_details || null,
       payment_mode: form.payment_mode || null,
+      contract_document_url: form.contract_document_url || null,
+      payment_screenshot_url: form.payment_screenshot_url || null,
     }).eq("id", client.id);
 
     if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
@@ -310,6 +312,34 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                   <div className="space-y-1.5">
                     <Label>Payment Details</Label>
                     <Input value={form.payment_details || ""} onChange={(e) => u("payment_details", e.target.value)} placeholder="Transaction ID, reference..." />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Contract Document</Label>
+                    <Input type="file" accept=".pdf,.jpg,.png,.jpeg" onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const path = `contracts/client_${Date.now()}_${file.name}`;
+                      const { error } = await supabase.storage.from("maid-documents").upload(path, file);
+                      if (!error) {
+                        const { data } = supabase.storage.from("maid-documents").getPublicUrl(path);
+                        u("contract_document_url", data.publicUrl);
+                      }
+                    }} />
+                    {form.contract_document_url && <a href={form.contract_document_url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">View current document</a>}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Payment Screenshot</Label>
+                    <Input type="file" accept=".jpg,.png,.jpeg,.pdf" onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const path = `payments/client_${Date.now()}_${file.name}`;
+                      const { error } = await supabase.storage.from("maid-documents").upload(path, file);
+                      if (!error) {
+                        const { data } = supabase.storage.from("maid-documents").getPublicUrl(path);
+                        u("payment_screenshot_url", data.publicUrl);
+                      }
+                    }} />
+                    {form.payment_screenshot_url && <a href={form.payment_screenshot_url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">View current screenshot</a>}
                   </div>
                 </div>
               </CardContent>
