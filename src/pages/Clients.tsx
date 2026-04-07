@@ -292,6 +292,7 @@ export default function Clients() {
   const [waClientDialog, setWaClientDialog] = useState<any>(null);
   const [showClientCampaign, setShowClientCampaign] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [bulkDeleteLimit, setBulkDeleteLimit] = useState(10);
 
   const toggleClientSelect = (id: string) => {
     setSelectedClients((prev) => {
@@ -301,7 +302,12 @@ export default function Clients() {
     });
   };
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => { fetchData(); fetchBulkLimit(); }, []);
+
+  const fetchBulkLimit = async () => {
+    const { data } = await supabase.from("company_settings").select("bulk_delete_limit").limit(1).maybeSingle();
+    if (data && (data as any).bulk_delete_limit) setBulkDeleteLimit((data as any).bulk_delete_limit);
+  };
 
   const fetchData = async () => {
     setLoading(true);
@@ -375,6 +381,20 @@ export default function Clients() {
     await supabase.from("clients").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
     logActivity("record_deleted", `Soft-deleted client "${name}"`, "client", id);
     toast({ title: `${name} moved to trash` });
+    fetchData();
+  };
+
+  const bulkSoftDeleteClients = async () => {
+    if (selectedClients.size > bulkDeleteLimit) {
+      toast({ title: "Limit Exceeded", description: `You can only delete ${bulkDeleteLimit} records at a time. Contact admin to increase.`, variant: "destructive" });
+      return;
+    }
+    for (const id of selectedClients) {
+      await supabase.from("clients").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
+    }
+    logActivity("bulk_deleted", `Bulk soft-deleted ${selectedClients.size} clients`, "client");
+    toast({ title: `${selectedClients.size} clients moved to trash` });
+    exitSelectionMode();
     fetchData();
   };
 
