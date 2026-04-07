@@ -731,7 +731,11 @@ export default function Clients() {
                 </div>
                 <div className="space-y-1.5">
                   <Label>Timing</Label>
-                  <Input placeholder="e.g. 9 AM to 6 PM" value={newReq.timing || ""} onChange={(e) => update("timing", e.target.value)} />
+                  {(newReq.work_type || "full_time") !== "live_in" ? (
+                    <TimingSelector value={newReq.timing || ""} onChange={(v) => update("timing", v)} />
+                  ) : (
+                    <p className="text-xs text-muted-foreground">24-hour (Live-in)</p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label>Budget Min (₹)</Label>
@@ -777,30 +781,52 @@ export default function Clients() {
                 </div>
               )}
 
-              {/* Pipeline Stage */}
-              <div className="space-y-1.5">
-                <Label>Pipeline Stage</Label>
-                <Select value={newReq.pipeline_stage || pipelineStages[0]?.name || "fresh"} onValueChange={(v) => update("pipeline_stage", v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {pipelineStages.map((s: any) => (
-                      <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {(newReq.pipeline_stage === "Lost") && (
-                <div className="space-y-1.5">
-                  <Label>Lost Reason *</Label>
-                  <SmartSelect fieldName="lost_reason" value={newReq.lost_reason || ""} onChange={(v) => update("lost_reason", v)} placeholder="Select reason" />
-                </div>
-              )}
-              {(newReq.pipeline_stage === "On Hold") && (
-                <div className="space-y-1.5">
-                  <Label>Hold Reason *</Label>
-                  <Textarea placeholder="Why is this client on hold?" value={newReq.hold_reason || ""} onChange={(e) => update("hold_reason", e.target.value)} rows={2} />
-                </div>
-              )}
+              {/* Lead Qualification */}
+              <Card>
+                <CardContent className="p-4 space-y-4">
+                  <h3 className="text-sm font-semibold text-primary">📊 Lead Qualification</h3>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label>Pipeline Stage</Label>
+                      <Select value={newReq.pipeline_stage || pipelineStages[0]?.name || "fresh"} onValueChange={(v) => update("pipeline_stage", v)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {pipelineStages.map((s: any) => (
+                            <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Ready to Pay Agency Fees? *</Label>
+                      <Select value={newReq.ready_to_pay_status || "not_asked"} onValueChange={(v) => update("ready_to_pay_status", v)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="not_asked">Not Asked</SelectItem>
+                          <SelectItem value="yes">Yes</SelectItem>
+                          <SelectItem value="no">No</SelectItem>
+                          <SelectItem value="maybe_later">Maybe Later</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  {(newReq.pipeline_stage === "Lost") && (
+                    <div className="space-y-1.5">
+                      <Label>Lost Reason *</Label>
+                      <SmartSelect fieldName="lost_reason" value={newReq.lost_reason || ""} onChange={(v) => update("lost_reason", v)} placeholder="Select reason" />
+                    </div>
+                  )}
+                  {(newReq.pipeline_stage === "On Hold") && (
+                    <div className="space-y-1.5">
+                      <Label>Hold Reason *</Label>
+                      <Textarea placeholder="Why is this client on hold?" value={newReq.hold_reason || ""} onChange={(e) => update("hold_reason", e.target.value)} rows={2} />
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Maid Preferences */}
+              <MaidPreferencesForm form={newReq} onChange={update} />
 
               <Button className="w-full" onClick={saveClient}>Save Requirement</Button>
             </CardContent>
