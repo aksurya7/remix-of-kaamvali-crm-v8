@@ -1,0 +1,88 @@
+import { useEffect, useRef } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { COMMUNITY_BY_RELIGION } from "@/data/fieldDefaults";
+import { Input } from "@/components/ui/input";
+import { useState } from "react";
+
+interface Props {
+  religion: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  className?: string;
+}
+
+export default function CommunitySelect({ religion, value, onChange, placeholder = "Select community", className }: Props) {
+  const [showCustom, setShowCustom] = useState(false);
+  const [customValue, setCustomValue] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const prevReligion = useRef(religion);
+
+  const options = religion ? COMMUNITY_BY_RELIGION[religion] || ["Other"] : [];
+
+  // Reset community when religion changes and current value not in new list
+  useEffect(() => {
+    if (prevReligion.current !== religion && value) {
+      const newOptions = religion ? COMMUNITY_BY_RELIGION[religion] || ["Other"] : [];
+      if (!newOptions.includes(value)) {
+        onChange("");
+      }
+    }
+    prevReligion.current = religion;
+  }, [religion, value, onChange]);
+
+  if (!religion) {
+    return (
+      <Select disabled>
+        <SelectTrigger className={className}>
+          <SelectValue placeholder="Select religion first" />
+        </SelectTrigger>
+        <SelectContent />
+      </Select>
+    );
+  }
+
+  if (showCustom) {
+    return (
+      <div className={`flex gap-2 ${className || ""}`}>
+        <Input
+          ref={inputRef}
+          placeholder="Type community..."
+          value={customValue}
+          onChange={(e) => setCustomValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && customValue.trim()) { e.preventDefault(); onChange(customValue.trim()); setShowCustom(false); }
+            if (e.key === "Escape") setShowCustom(false);
+          }}
+          className="flex-1"
+        />
+        <button type="button" onClick={() => { if (customValue.trim()) { onChange(customValue.trim()); setShowCustom(false); } }} className="rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground">Add</button>
+        <button type="button" onClick={() => setShowCustom(false)} className="text-xs text-muted-foreground hover:text-foreground">Cancel</button>
+      </div>
+    );
+  }
+
+  return (
+    <Select value={value || ""} onValueChange={(v) => {
+      if (v === "__other__") {
+        setShowCustom(true);
+        setCustomValue("");
+        setTimeout(() => inputRef.current?.focus(), 100);
+      } else {
+        onChange(v);
+      }
+    }}>
+      <SelectTrigger className={className}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((opt) => (
+          <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+        ))}
+        <SelectItem value="__other__">
+          <span className="font-medium text-primary">+ Other (type custom)</span>
+        </SelectItem>
+      </SelectContent>
+    </Select>
+  );
+}

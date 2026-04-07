@@ -1,0 +1,1 @@
+ALTER TABLE public.maids ADD COLUMN community text;
