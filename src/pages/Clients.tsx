@@ -14,7 +14,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
-import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2, Trash2, Search, X, Zap, Users, Briefcase, ChevronDown, ChevronUp, MessageCircle, Edit, History, CheckSquare } from "lucide-react";
+import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2, Trash2, Search, X, Zap, Users, Briefcase, ChevronDown, ChevronUp, MessageCircle, Edit, History, CheckSquare, CheckCircle2, XCircle } from "lucide-react";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { getMatchShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,6 +30,74 @@ import BulkCampaignDialog from "@/components/BulkCampaignDialog";
 import DuplicateDetectedDialog from "@/components/DuplicateDetectedDialog";
 import ClientRequirements from "@/components/ClientRequirements";
 import RevenueTracker from "@/components/RevenueTracker";
+
+import { useRef, useCallback } from "react";
+
+function ClientPhoneField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [status, setStatus] = useState<"idle"|"checking"|"valid"|"duplicate"|"invalid">("idle");
+  const [dupInfo, setDupInfo] = useState<{ name: string; id: string } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const isValid = (p: string) => /^\d{10}$/.test(p.replace(/\s/g, ""));
+
+  useEffect(() => {
+    clearTimeout(timer.current);
+    if (!value) { setStatus("idle"); setDupInfo(null); return; }
+    if (!isValid(value)) { setStatus("invalid"); setDupInfo(null); return; }
+    setStatus("checking");
+    timer.current = setTimeout(async () => {
+      try {
+        const { data: dups } = await supabase.from("clients").select("id, client_name").eq("phone", value.replace(/\s/g, "")).is("deleted_at", null).limit(1);
+        if (dups && dups.length > 0) {
+          setStatus("duplicate");
+          setDupInfo({ name: (dups[0] as any).client_name, id: (dups[0] as any).id });
+        } else { setStatus("valid"); setDupInfo(null); }
+      } catch { setStatus("valid"); setDupInfo(null); }
+    }, 500);
+    return () => clearTimeout(timer.current);
+  }, [value]);
+
+  return (
+    <div className="space-y-1.5">
+      <Label>Phone *</Label>
+      <div className="relative">
+        <Input type="tel" placeholder="10-digit phone" value={value} onChange={(e) => onChange(e.target.value)}
+          className={status === "duplicate" || status === "invalid" ? "border-destructive pr-8" : status === "valid" ? "border-green-500 pr-8" : "pr-8"} />
+        <span className="absolute right-2 top-1/2 -translate-y-1/2">
+          {status === "checking" && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+          {status === "valid" && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+          {(status === "duplicate" || status === "invalid") && <XCircle className="h-4 w-4 text-destructive" />}
+        </span>
+      </div>
+      {status === "invalid" && <p className="text-xs text-destructive">Enter valid 10-digit number</p>}
+      {status === "valid" && <p className="text-xs text-green-600">✓ Phone available</p>}
+      {status === "duplicate" && dupInfo && (
+        <div className="rounded-md border border-destructive/50 bg-destructive/5 p-2 text-xs">
+          <p className="text-destructive font-medium">⚠️ Client already exists: {dupInfo.name}</p>
+          <button onClick={() => window.open(`/clients`, "_self")} className="text-primary underline">View →</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ClientEmailField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const isValidEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+  const status = !value ? "idle" : isValidEmail(value) ? "valid" : "invalid";
+  return (
+    <div className="space-y-1.5">
+      <Label>Email (Optional)</Label>
+      <div className="relative">
+        <Input type="email" placeholder="email@example.com" value={value} onChange={(e) => onChange(e.target.value)}
+          className={status === "invalid" ? "border-destructive pr-8" : status === "valid" ? "border-green-500 pr-8" : "pr-8"} />
+        <span className="absolute right-2 top-1/2 -translate-y-1/2">
+          {status === "valid" && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+          {status === "invalid" && <XCircle className="h-4 w-4 text-destructive" />}
+        </span>
+      </div>
+      {status === "invalid" && <p className="text-xs text-destructive">Invalid email format</p>}
+    </div>
+  );
+}
 
 interface MatchWeights {
   service: number;
