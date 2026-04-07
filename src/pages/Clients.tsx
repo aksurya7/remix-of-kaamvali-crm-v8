@@ -596,35 +596,25 @@ export default function Clients() {
               <p className="mb-1.5 text-xs font-medium text-muted-foreground">Services needed (select multiple)</p>
               <div className="flex flex-wrap gap-2">
                 <Badge variant={clientFilterServices.length === 0 ? "default" : "outline"} className="cursor-pointer" onClick={() => setClientFilterServices([])}>All</Badge>
-                {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((s) => (
-                  <Badge key={s} variant={clientFilterServices.includes(s) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleClientService(s)}>
-                    {SERVICE_ICONS[s]} {SERVICE_LABELS[s]}
+                {serviceCategories.map((svc) => (
+                  <Badge key={svc.key} variant={clientFilterServices.includes(svc.key) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleClientService(svc.key)}>
+                    {svc.icon} {svc.label}
                   </Badge>
                 ))}
               </div>
             </div>
-            <div className="flex gap-3">
-              <div className="w-40">
-                <SmartSelect fieldName="location" value={clientFilterLocation} onChange={setClientFilterLocation} placeholder="Location" />
-              </div>
-              <Select value={clientFilterStatus} onValueChange={setClientFilterStatus}>
-                <SelectTrigger className="h-8 text-xs w-32"><SelectValue placeholder="Status" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="open">Open</SelectItem>
-                  <SelectItem value="matched">Matched</SelectItem>
-                  <SelectItem value="closed">Closed</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            <FilterConditionBuilder
+              definitions={clientFilterDefs}
+              conditions={clientFilterConditions}
+              onChange={setClientFilterConditions}
+            />
             {hasClientFilters && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-xs text-muted-foreground">Active:</span>
                 {clientFilterServices.map((s) => (
-                  <Badge key={s} variant="default" className="gap-1 text-[10px]">{SERVICE_ICONS[s]} {SERVICE_LABELS[s]} <X className="h-3 w-3 cursor-pointer" onClick={() => toggleClientService(s)} /></Badge>
+                  <Badge key={s} variant="default" className="gap-1 text-[10px]">{svcIconMap[s]} {svcLabelMap[s]} <X className="h-3 w-3 cursor-pointer" onClick={() => toggleClientService(s)} /></Badge>
                 ))}
-                {clientFilterLocation && <Badge variant="default" className="gap-1 text-[10px]">📍 {clientFilterLocation} <X className="h-3 w-3 cursor-pointer" onClick={() => setClientFilterLocation("")} /></Badge>}
-                {clientFilterStatus && <Badge variant="default" className="gap-1 text-[10px]">{clientFilterStatus} <X className="h-3 w-3 cursor-pointer" onClick={() => setClientFilterStatus("")} /></Badge>}
-                <button className="text-xs text-primary hover:underline" onClick={() => { setClientFilterServices([]); setClientFilterLocation(""); setClientFilterStatus(""); setClientSearch(""); }}>Clear all</button>
+                <button className="text-xs text-primary hover:underline" onClick={() => { setClientFilterServices([]); setClientFilterConditions([]); setClientSearch(""); }}>Clear all</button>
               </div>
             )}
           </div>
