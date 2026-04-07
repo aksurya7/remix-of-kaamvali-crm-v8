@@ -43,6 +43,7 @@ export default function MaidList() {
   const [waDialog, setWaDialog] = useState<{ maid: MaidProfile } | null>(null);
   const [showCampaign, setShowCampaign] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [bulkDeleteLimit, setBulkDeleteLimit] = useState(10);
 
   // Apply URL-based filters from dashboard clicks
   useEffect(() => {
@@ -55,7 +56,12 @@ export default function MaidList() {
     }
   }, [searchParams]);
 
-  useEffect(() => { fetchMaids(); }, []);
+  useEffect(() => { fetchMaids(); fetchBulkLimit(); }, []);
+
+  const fetchBulkLimit = async () => {
+    const { data } = await supabase.from("company_settings").select("bulk_delete_limit").limit(1).maybeSingle();
+    if (data && (data as any).bulk_delete_limit) setBulkDeleteLimit((data as any).bulk_delete_limit);
+  };
 
   const { toast } = useToast();
 
@@ -70,6 +76,20 @@ export default function MaidList() {
     await supabase.from("maids").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
     logActivity("record_deleted", `Soft-deleted maid "${name}"`, "maid", id);
     toast({ title: `${name} moved to trash` });
+    fetchMaids();
+  };
+
+  const bulkSoftDelete = async () => {
+    if (selectedMaids.size > bulkDeleteLimit) {
+      toast({ title: "Limit Exceeded", description: `You can only delete ${bulkDeleteLimit} records at a time. Contact admin to increase.`, variant: "destructive" });
+      return;
+    }
+    for (const id of selectedMaids) {
+      await supabase.from("maids").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
+    }
+    logActivity("bulk_deleted", `Bulk soft-deleted ${selectedMaids.size} maids`, "maid");
+    toast({ title: `${selectedMaids.size} maids moved to trash` });
+    exitSelectionMode();
     fetchMaids();
   };
 
@@ -169,9 +189,14 @@ export default function MaidList() {
             </Button>
           )}
           {selectionMode && selectedMaids.size > 0 && (
-            <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowCampaign(true)}>
-              <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedMaids.size})
-            </Button>
+            <>
+              <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowCampaign(true)}>
+                <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedMaids.size})
+              </Button>
+              <Button size="sm" variant="destructive" onClick={bulkSoftDelete}>
+                <Trash2 className="mr-1 h-3 w-3" /> Delete ({selectedMaids.size})
+              </Button>
+            </>
           )}
         </div>
       </div>
