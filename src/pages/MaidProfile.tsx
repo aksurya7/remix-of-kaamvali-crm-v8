@@ -182,6 +182,7 @@ export default function MaidProfile() {
               {maid.age && <Detail label="Age" value={`${maid.age} years`} />}
               <Detail label="Gender" value={maid.gender.charAt(0).toUpperCase() + maid.gender.slice(1)} />
               {maid.religion && <Detail label="Religion" value={maid.religion} />}
+              {(maid as any).community && <Detail label="Community" value={(maid as any).community} />}
               {languages.length > 0 && <Detail label="Languages" value={languages.join(", ")} />}
               <Detail label="Work Type" value={maid.work_type.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())} />
               <Detail label="Current Address" value={maid.current_address} />

@@ -2,6 +2,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SmartSelect from "@/components/SmartSelect";
+import CommunitySelect from "@/components/shared/CommunitySelect";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
@@ -189,6 +190,12 @@ export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar 
         <div className="space-y-1.5">
           <Label>Religion</Label>
           <SmartSelect fieldName="religion" value={data.religion || ""} onChange={(v) => onChange("religion", v)} placeholder="Select religion" />
+        </div>
+
+        {/* Community */}
+        <div className="space-y-1.5">
+          <Label>Community</Label>
+          <CommunitySelect religion={data.religion || ""} value={data.community || ""} onChange={(v) => onChange("community", v)} />
         </div>
 
         {/* Aadhaar */}

@@ -434,6 +434,7 @@ export type Database = {
           agency_name: string | null
           alt_phone: string | null
           caller_notes: string | null
+          community: string | null
           cook_details: Json | null
           created_at: string
           current_address: string
@@ -477,6 +478,7 @@ export type Database = {
           agency_name?: string | null
           alt_phone?: string | null
           caller_notes?: string | null
+          community?: string | null
           cook_details?: Json | null
           created_at?: string
           current_address: string
@@ -520,6 +522,7 @@ export type Database = {
           agency_name?: string | null
           alt_phone?: string | null
           caller_notes?: string | null
+          community?: string | null
           cook_details?: Json | null
           created_at?: string
           current_address?: string

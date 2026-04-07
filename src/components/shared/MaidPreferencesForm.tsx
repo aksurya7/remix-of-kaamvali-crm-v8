@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SmartSelect from "@/components/SmartSelect";
+import CommunitySelect from "@/components/shared/CommunitySelect";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface Props {
@@ -30,8 +31,8 @@ export default function MaidPreferencesForm({ form, onChange }: Props) {
             <SmartSelect fieldName="religion" value={form.pref_religion || ""} onChange={(v) => onChange("pref_religion", v)} placeholder="Any" />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Preferred Caste</Label>
-            <Input value={form.pref_caste || ""} onChange={(e) => onChange("pref_caste", e.target.value)} placeholder="Any" />
+            <Label className="text-xs">Preferred Community</Label>
+            <CommunitySelect religion={form.pref_religion || ""} value={form.pref_caste || ""} onChange={(v) => onChange("pref_caste", v)} placeholder="Any" />
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <Label className="text-xs">Preferred Locations (multi-select)</Label>

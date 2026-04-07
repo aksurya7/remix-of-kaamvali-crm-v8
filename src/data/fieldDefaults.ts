@@ -42,6 +42,17 @@ export const FIELD_LABELS: Record<string, string> = {
 // System-managed fields that admin cannot add/remove custom values for
 export const LOCKED_FIELDS = new Set(["lead_type", "work_type"]);
 
+export const COMMUNITY_BY_RELIGION: Record<string, string[]> = {
+  Hindu: ["Marathi", "Gujarati", "Rajasthani", "South Indian", "North Indian", "Brahmin", "Baniya", "Kshatriya", "Scheduled Caste", "Scheduled Tribe", "OBC", "Other"],
+  Muslim: ["Sunni", "Shia", "Bohra", "Pathan", "Ansari", "Sheikh", "Syed", "Other"],
+  Christian: ["Catholic", "Protestant", "Syrian Christian", "Evangelical", "Other"],
+  Sikh: ["Jat Sikh", "Khatri", "Ramgarhia", "Mazhabhi", "Other"],
+  Buddhist: ["Ambedkarite", "Theravada", "Mahayana", "Other"],
+  Jain: ["Digambara", "Shwetambara", "Other"],
+  Parsi: ["Parsi"],
+  Other: ["Other"],
+};
+
 export function normalizeValue(raw: string): string {
   return raw
     .trim()
