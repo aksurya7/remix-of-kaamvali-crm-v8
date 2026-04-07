@@ -26,6 +26,7 @@ export default function MaidProfile() {
   const [maid, setMaid] = useState<MaidProfileType | null>(null);
   const [loading, setLoading] = useState(true);
   const [logOpen, setLogOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -52,9 +53,10 @@ export default function MaidProfile() {
   };
 
   const deleteMaid = async () => {
-    const { error } = await supabase.from("maids").delete().eq("id", id!);
+    const { error } = await supabase.from("maids").update({ deleted_at: new Date().toISOString() }).eq("id", id!);
     if (!error) {
-      toast({ title: "Maid Deleted" });
+      logActivity("maid_deleted", `Soft-deleted ${maid?.name}`, "maid", id);
+      toast({ title: "Maid Moved to Trash", description: "Can be restored within 90 days from Trash Bin." });
       navigate("/maids");
     }
   };
@@ -131,21 +133,9 @@ export default function MaidProfile() {
           <Button size="sm" variant="outline" onClick={() => generateMaidPDF(maid, getTemplate())}>
             <FileText className="mr-1 h-3 w-3" /> PDF
           </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button size="sm" variant="destructive"><Trash2 className="h-3 w-3" /></Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete this maid?</AlertDialogTitle>
-                <AlertDialogDescription>This action cannot be undone. All data for {maid.name} will be permanently deleted.</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={deleteMaid}>Delete</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <Button size="sm" variant="destructive" onClick={() => setDeleteOpen(true)}>
+            <Trash2 className="h-3 w-3" />
+          </Button>
         </div>
 
         <Card className="mb-4 overflow-hidden">
