@@ -319,10 +319,6 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                     <Label>Payment Mode</Label>
                     <SmartSelect fieldName="payment_mode" value={form.payment_mode || ""} onChange={(v) => u("payment_mode", v)} placeholder="Select" />
                   </div>
-                        <SelectItem value="cheque">Cheque</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
                   <div className="space-y-1.5">
                     <Label>Payment Details</Label>
                     <Input value={form.payment_details || ""} onChange={(e) => u("payment_details", e.target.value)} placeholder="Transaction ID, reference..." />
