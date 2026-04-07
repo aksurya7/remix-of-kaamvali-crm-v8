@@ -8,9 +8,10 @@ interface BasicInfoStepProps {
   data: Record<string, any>;
   onChange: (key: string, value: any) => void;
   phoneError?: string;
+  showAadhaar?: boolean;
 }
 
-export default function BasicInfoStep({ data, onChange, phoneError }: BasicInfoStepProps) {
+export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar = true }: BasicInfoStepProps) {
   const [customReligion, setCustomReligion] = useState("");
 
   return (
