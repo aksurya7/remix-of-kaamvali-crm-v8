@@ -149,6 +149,8 @@ export default function Register() {
         name: formData.name.trim(),
         phone: formData.phone.trim(),
         alt_phone: formData.alt_phone || null,
+        email: formData.email || null,
+        aadhaar_number: formData.aadhaar_number || null,
         age: formData.age ? parseInt(formData.age) : null,
         gender: formData.gender || "female",
         religion: formData.religion || null,
@@ -172,7 +174,7 @@ export default function Register() {
         lead_source: formData.lead_source || "other",
         acquisition_cost: formData.acquisition_cost ? parseInt(formData.acquisition_cost) : 0,
         documents,
-      });
+      } as any);
 
       if (error) {
         toast({ title: "Error", description: error.message, variant: "destructive" });
