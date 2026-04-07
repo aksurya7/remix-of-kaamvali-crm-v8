@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { SERVICE_LABELS, SERVICE_ICONS, ServiceType } from "@/types/maid";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
+import LocationSelect from "@/components/LocationSelect";
 import { Plus, MapPin, IndianRupee, Loader2, Trash2, Edit, Check, X } from "lucide-react";
 
 interface Requirement {
@@ -140,10 +141,7 @@ export default function ClientRequirements({ clientId }: Props) {
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">Location</Label>
-                <Select value={form.location || ""} onValueChange={(v) => u("location", v)}>
-                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>{MUMBAI_AREAS.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
-                </Select>
+                <LocationSelect value={form.location || ""} onChange={(v) => u("location", v)} placeholder="Select area" />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">Budget Min (₹)</Label>
