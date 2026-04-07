@@ -91,6 +91,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
       status: form.status,
       lead_type: form.lead_type || "unknown",
       ready_to_pay: form.ready_to_pay || false,
+      ready_to_pay_status: form.ready_to_pay_status || "not_asked",
       contract_offer_amount: parseInt(form.contract_offer_amount) || 0,
       lead_score: parseInt(form.lead_score) || 0,
       score_note: form.score_note || null,
@@ -111,6 +112,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
       pref_locations: form.pref_locations || [],
       pref_experience: form.pref_experience || "any",
       pref_experience_years: parseInt(form.pref_experience_years) || null,
+      pref_notes: form.pref_notes || null,
     } as any).eq("id", client.id);
 
     if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
