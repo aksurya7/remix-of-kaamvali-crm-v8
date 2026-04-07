@@ -1,119 +1,124 @@
 
 
-# Plan: Shared Modules, Pipeline Fixes, SmartCombobox Bug, Lead Source Revamp
+# Plan: Advanced Filters, Customizable Services, Timing Selector, Maid Preferences in Add Form, Ready-to-Pay Select
 
-## Issues Identified
+## Changes Overview
 
-1. **Client form missing Work Type field** — Client Add/Edit has "Hours Needed" as a flat list but no Work Type (Full Time/Part Time/Live In) with conditional hours like maid registration
-2. **Pipeline "Lost" not showing lost reason input** — In Add New client form, when selecting "Lost" pipeline stage, no lost reason field appears (only exists in EditClientDialog)
-3. **SmartCombobox false fuzzy warning** — When clicking an existing option from the dropdown (e.g. "Colaba"), `addItem()` runs fuzzy check which triggers the warning. Fuzzy check should only run for custom/typed values, not for existing list items
-4. **Location dropdown not showing suggestions** — The dropdown only opens when typing; need to show full list on focus
-5. **Lead Source/Referral system needs restructuring** — Current system is basic. Need structured categories: Meta Ads, Referral (with sub-types), Walking, Banner/Ads, Agency, Other
+### 1. Redesign Maid Filter — Clean, Compact, Advanced Conditions
 
----
+**Current**: Cluttered collapsible with all filters dumped in a grid.
 
-## 1. Fix SmartCombobox — No Fuzzy Warning for Existing Options
+**New Design** in `MaidList.tsx`:
+- **Top bar**: Search + quick service badge row (keep as-is, already clean)
+- **Advanced filter panel**: Replace the messy collapsible with a "condition builder" approach:
+  - Button: "+ Add Filter" opens a dropdown of filter categories (Location, Work Type, Salary Range, Experience, Status, Gender, Hours, Religion, Age)
+  - Each selected filter appears as a compact inline chip-row with its own selector
+  - Only active filters are visible — no empty dropdowns cluttering the screen
+  - Each filter chip has an X to remove
+- Keep the active filter badges at the bottom (already exists)
+- This is cleaner: user adds conditions one by one to narrow down
 
-**File**: `src/components/SmartCombobox.tsx`
+### 2. Redesign Client Filter — Add Condition-Based Advanced Filtering
 
-**Problem**: When clicking "Colaba" from the dropdown, `addItem("Colaba")` calls `findFuzzyMatch` which matches itself and shows the warning.
+**Current**: Only search + service badges + location + status (too basic).
 
-**Fix**: 
-- When clicking an existing option from the filtered list, call `onToggle` directly instead of going through `addItem()` (which has the fuzzy check). Only run `addItem()` for the "+ Add" custom value button.
-- Also ensure the dropdown shows all options on focus (not just when typing).
+**New Design** in `Clients.tsx` (list tab):
+- Same condition-builder pattern as maid filter
+- Available filter conditions: Service, Location, Status, Pipeline Stage, Lead Type, Budget Range, Work Type, Hours
+- "+ Add Filter" button with category picker
+- Each active condition renders inline with its selector + X to remove
 
-## 2. Shared Work Type + Hours Module
+### 3. Customizable Service Categories (Admin-Managed)
 
-**Create**: `src/components/shared/WorkTypeHoursSelector.tsx`
+**Current**: Services are hardcoded in `types/maid.ts` (`SERVICE_LABELS`, `SERVICE_ICONS`). Cannot add "Corporate", "Packing", etc.
 
-A reusable component used by both maid SkillsStep and client forms:
-- Work Type selector: Full Time / Part Time / Live In
-- Hours selector: conditional based on work type (Part Time: 0.5-6, Full Time: 6-15, Live In: auto 24)
-- Start/End time: only if not live-in
+**Solution**:
+- Create a `service_categories` table in DB: `id`, `key` (slug), `label`, `icon` (emoji), `sort_order`, `is_active`
+- Seed it with current 7 services
+- Create a hook `useServiceCategories()` that fetches from DB, falls back to static
+- Update `ServiceSelector.tsx` to use dynamic list from this hook
+- Add "Service Categories" management in Admin Settings (OptionsManager pattern)
+- Update `SERVICE_LABELS` usage across the app to use the dynamic source
+- The `ServiceType` type becomes `string` in dynamic contexts
 
-**Update**: 
-- `src/components/registration/SkillsStep.tsx` — Replace inline work type/hours with shared component
-- `src/pages/Clients.tsx` — Replace hours dropdown in Add New with shared component
-- `src/components/EditClientDialog.tsx` — Replace hours dropdown with shared component
-
-**DB**: Client table already has `hours_needed`. Need to add `work_type` column to clients table.
-
-## 3. Pipeline Stage — Lost Reason & Hold Reason in Add New Form
-
-**File**: `src/pages/Clients.tsx` (Add New tab, lines ~751-762)
-
-Add conditional fields after the pipeline stage picker:
-- If selected stage is "Lost" → show SmartSelect for lost_reason
-- If selected stage is "On Hold" → show textarea for hold_reason
-- Save these values in the payload
-
-## 4. Lead Source Revamp
-
-**File**: `src/components/registration/DocumentsStep.tsx`
-
-Replace the current flat lead_source Select with a structured system:
-
-```text
-Lead Source Options:
-├── Meta Ads
-│   ├── WhatsApp Ad
-│   ├── Instagram Ad
-│   └── Facebook Ad
-├── Referral
-│   ├── Maid Referral → search/link maid by name/phone/ID
-│   ├── Client Referral → search/link client by name/phone
-│   └── Friends/Family
-├── Walk-in
-├── Banner / Poster / Pamphlet
-├── Agency Refer → Agency name input
-├── Phone Call
-└── Other → free text input
+**DB Migration**:
+```sql
+CREATE TABLE public.service_categories (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  key text UNIQUE NOT NULL,
+  label text NOT NULL,
+  icon text NOT NULL DEFAULT '🔧',
+  sort_order integer NOT NULL DEFAULT 0,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+-- Seed with existing services
+INSERT INTO public.service_categories (key, label, icon, sort_order) VALUES
+('house_maid','House Maid','🏠',0), ('cook','Cook / Maharaj','👨‍🍳',1),
+('babysitter','Babysitter / Nanny','👶',2), ('elder_care','Elder Care','👴',3),
+('patient_care','Patient Care','🏥',4), ('japa_maid','Japa Maid','🤱',5),
+('housekeeping','Housekeeping','🧹',6);
+ALTER TABLE public.service_categories ENABLE ROW LEVEL SECURITY;
+-- RLS policies for anon/auth read, auth manage
 ```
 
-**DB Migration**: Add columns to maids table:
-- `referral_source_type` (text) — "maid" | "client" | "friends"
-- `referral_entity_id` (uuid, nullable) — linked maid/client ID
-- `agency_name` (text, nullable)
-- `lead_source_detail` (text, nullable) — for "other" free text
+### 4. Timing Field — Selectable From/To with AM/PM
 
-## 5. Shared Service Selector Module
+**Current**: Plain text input `"e.g. 9 AM to 6 PM"`.
 
-**Create**: `src/components/shared/ServiceSelector.tsx`
+**New**: Create a `TimingSelector` component:
+- Two selectors: "From" and "To", each using the existing `TIME_SLOTS` array
+- Show only when work_type is NOT live_in (hide for 24hrs)
+- Place below WorkTypeHoursSelector
+- Use in both Add New client form and EditClientDialog
+- Store as `"9:00 AM - 6:00 PM"` format in DB
 
-Reusable service badge picker used in:
-- Maid registration (ServiceSelectionStep)
-- Client Add New
-- Client Edit Dialog
-- Filters
+### 5. Maid Preferences in Add New Client Form
 
-Single component, same data source (`SERVICE_LABELS`, `SERVICE_ICONS`).
+**Current**: Maid Preferences only exist in EditClientDialog.
+
+**Fix**: Extract maid preferences into a shared component `MaidPreferencesForm.tsx`:
+- Age min/max, religion, caste, preferred locations (multi-select), experience preference, experience years, + **notes textarea** for extra info
+- Use in both `Clients.tsx` (Add New tab) and `EditClientDialog.tsx`
+- Add `pref_notes` column to clients table
+
+### 6. "Ready to Pay Agency Fees?" — Change from Toggle to Select (Mandatory)
+
+**Current**: Switch/toggle, optional.
+
+**New**: Replace with a Select dropdown: "Yes" / "No" / "Maybe Later"
+- Make it mandatory (validation before save)
+- Update in both Add New and EditClientDialog
+- Change DB column type handling (currently boolean `ready_to_pay`). Add new column `ready_to_pay_status` (text) or repurpose existing. Best to add `ready_to_pay_status text DEFAULT 'not_asked'` and keep boolean for backward compat.
 
 ---
 
 ## Database Migration
 
 ```sql
-ALTER TABLE public.clients 
-  ADD COLUMN IF NOT EXISTS work_type text DEFAULT 'full_time';
+-- Service categories table
+CREATE TABLE public.service_categories (...);
 
-ALTER TABLE public.maids
-  ADD COLUMN IF NOT EXISTS referral_source_type text,
-  ADD COLUMN IF NOT EXISTS referral_entity_id uuid,
-  ADD COLUMN IF NOT EXISTS agency_name text,
-  ADD COLUMN IF NOT EXISTS lead_source_detail text;
+-- Pref notes for client
+ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS pref_notes text;
+
+-- Ready to pay as selectable status
+ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS ready_to_pay_status text DEFAULT 'not_asked';
 ```
 
 ## Files to Create/Edit
 
 | File | Changes |
 |------|---------|
-| `src/components/shared/WorkTypeHoursSelector.tsx` | **New** — shared work type + hours picker |
-| `src/components/shared/ServiceSelector.tsx` | **New** — shared service badge picker |
-| `src/components/SmartCombobox.tsx` | Fix: separate click-existing vs add-custom paths |
-| `src/components/registration/SkillsStep.tsx` | Use shared WorkTypeHoursSelector |
-| `src/pages/Clients.tsx` | Use shared components; add lost/hold reason in Add New |
-| `src/components/EditClientDialog.tsx` | Use shared WorkTypeHoursSelector + ServiceSelector |
-| `src/components/registration/DocumentsStep.tsx` | Revamp lead source with structured categories |
-| `src/components/registration/ServiceSelectionStep.tsx` | Use shared ServiceSelector |
-| Migration SQL | Add `work_type` to clients, referral fields to maids |
+| `src/components/shared/FilterConditionBuilder.tsx` | **New** — reusable "+ Add Filter" condition builder |
+| `src/components/shared/TimingSelector.tsx` | **New** — From/To AM/PM time picker |
+| `src/components/shared/MaidPreferencesForm.tsx` | **New** — extracted maid preference fields |
+| `src/components/shared/ServiceSelector.tsx` | Load services from DB hook instead of hardcoded |
+| `src/hooks/useServiceCategories.ts` | **New** — fetch service_categories from DB |
+| `src/pages/MaidList.tsx` | Replace filter UI with condition builder |
+| `src/pages/Clients.tsx` | Replace filter UI with condition builder; add MaidPreferences + TimingSelector to Add New; change ready_to_pay to Select |
+| `src/components/EditClientDialog.tsx` | Use shared MaidPreferencesForm; use TimingSelector; change ready_to_pay to Select |
+| `src/components/admin/OptionsManager.tsx` | Add service categories management tab |
+| `src/types/maid.ts` | Keep static types as fallback, add dynamic service helpers |
+| Migration SQL | service_categories table + seed, pref_notes + ready_to_pay_status columns |
 
