@@ -296,6 +296,8 @@ export default function Clients() {
   const [showClientCampaign, setShowClientCampaign] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [bulkDeleteLimit, setBulkDeleteLimit] = useState(10);
+  const [clientDuplicate, setClientDuplicate] = useState<{ name: string; id: string } | null>(null);
+  const [detailClient, setDetailClient] = useState<any>(null);
 
   const toggleClientSelect = (id: string) => {
     setSelectedClients((prev) => {
