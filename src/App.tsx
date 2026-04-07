@@ -24,6 +24,7 @@ import PublicClientProfile from "./pages/PublicClientProfile";
 import MessageLogs from "./pages/MessageLogs";
 import TrashBin from "./pages/TrashBin";
 import Profile from "./pages/Profile";
+import PendingApproval from "./pages/PendingApproval";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -40,6 +41,7 @@ const App = () => (
               <Routes>
                 {/* Public routes */}
                 <Route path="/login" element={<Login />} />
+                <Route path="/pending" element={<PendingApproval />} />
                 <Route path="/share/maid/:id" element={<PublicMaidProfile />} />
                 <Route path="/share/client/:id" element={<PublicClientProfile />} />
 
