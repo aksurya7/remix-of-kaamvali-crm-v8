@@ -50,18 +50,43 @@ export default function Register() {
       case 2: return selectedServices.length > 0;
       case 3: {
         if (!formData.work_type || !formData.work_hours) return false;
-        // Every selected service must have at least 1 skill
         return selectedServices.every((s) => (formData[`skills_${s}`]?.length || 0) > 0);
       }
       default: return true;
     }
   };
 
+  const getStepError = (): string | null => {
+    switch (step) {
+      case 0:
+        if (!formData.name?.trim()) return "Please enter the maid's name";
+        if (!formData.phone) return "Please enter a phone number";
+        if (!isValidPhone(formData.phone)) return "Phone must be 10 digits";
+        return null;
+      case 1:
+        if (!(formData.work_areas?.length > 0 || formData.work_area_other)) return "Please select at least one work area";
+        if (!formData.current_address) return "Please enter current address";
+        return null;
+      case 2:
+        if (selectedServices.length === 0) return "Please select at least one service";
+        return null;
+      case 3: {
+        if (!formData.work_type) return "Please select work type";
+        if (!formData.work_hours) return "Please select work hours";
+        const missing = selectedServices.filter((s) => !(formData[`skills_${s}`]?.length > 0));
+        if (missing.length > 0) return `Please select at least 1 skill for each service`;
+        return null;
+      }
+      default: return null;
+    }
+  };
+
   const handleNext = () => {
     if (!canNext()) {
       setTriedNext(true);
-      if (step === 3) {
-        toast({ title: "Missing Skills", description: "Please select at least 1 skill for each service", variant: "destructive" });
+      const errorMsg = getStepError();
+      if (errorMsg) {
+        toast({ title: "Missing Information", description: errorMsg, variant: "destructive" });
       }
       return;
     }
