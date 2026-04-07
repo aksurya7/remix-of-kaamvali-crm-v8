@@ -14,6 +14,8 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
+import LocationSelect from "@/components/LocationSelect";
+import ClientServiceSkills from "@/components/ClientServiceSkills";
 import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2, Trash2, Search, X, Zap, Users, Briefcase, ChevronDown, ChevronUp, MessageCircle, Edit, History, CheckSquare, CheckCircle2, XCircle } from "lucide-react";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { getMatchShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
@@ -554,10 +556,9 @@ export default function Clients() {
               </div>
             </div>
             <div className="flex gap-3">
-              <Select value={clientFilterLocation} onValueChange={setClientFilterLocation}>
-                <SelectTrigger className="h-8 text-xs w-40"><SelectValue placeholder="Location" /></SelectTrigger>
-                <SelectContent>{MUMBAI_AREAS.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
-              </Select>
+              <div className="w-40">
+                <LocationSelect value={clientFilterLocation} onChange={setClientFilterLocation} placeholder="Location" />
+              </div>
               <Select value={clientFilterStatus} onValueChange={setClientFilterStatus}>
                 <SelectTrigger className="h-8 text-xs w-32"><SelectValue placeholder="Status" /></SelectTrigger>
                 <SelectContent>
@@ -682,10 +683,7 @@ export default function Clients() {
                 <ClientEmailField value={newReq.email || ""} onChange={(v) => update("email", v)} />
                 <div className="space-y-1.5">
                   <Label>Location</Label>
-                  <Select value={newReq.location || ""} onValueChange={(v) => update("location", v)}>
-                    <SelectTrigger><SelectValue placeholder="Select area" /></SelectTrigger>
-                    <SelectContent>{MUMBAI_AREAS.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
-                  </Select>
+                  <LocationSelect value={newReq.location || ""} onChange={(v) => update("location", v)} />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Timing</Label>
@@ -725,10 +723,22 @@ export default function Clients() {
                   ))}
                 </div>
               </div>
-              <div className="space-y-1.5">
-                <Label>Special Requirements</Label>
-                <Textarea placeholder="Any special needs..." value={newReq.special || ""} onChange={(e) => update("special", e.target.value)} rows={2} />
-              </div>
+              {/* Service Skills — what tasks they want */}
+              {selectedServices.length > 0 && (
+                <ClientServiceSkills
+                  selectedServices={selectedServices}
+                  skills={newReq.client_skills || {}}
+                  onSkillsChange={(s) => update("client_skills", s)}
+                  notes={newReq.special || ""}
+                  onNotesChange={(v) => update("special", v)}
+                />
+              )}
+              {selectedServices.length === 0 && (
+                <div className="space-y-1.5">
+                  <Label>Special Requirements</Label>
+                  <Textarea placeholder="Any special needs..." value={newReq.special || ""} onChange={(e) => update("special", e.target.value)} rows={2} />
+                </div>
+              )}
 
               {/* Enrolled section — contract & payment uploads */}
               <div className="space-y-1.5">
