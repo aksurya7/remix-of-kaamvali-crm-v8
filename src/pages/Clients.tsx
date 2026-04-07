@@ -349,7 +349,7 @@ export default function Clients() {
   const update = (k: string, v: any) => setNewReq((p) => ({ ...p, [k]: v }));
 
   const saveClient = async () => {
-    const { error } = await supabase.from("clients").insert({
+    const payload: any = {
       client_name: newReq.client_name || "Unknown",
       phone: newReq.phone || "0000000000",
       location: newReq.location || "",
@@ -360,7 +360,15 @@ export default function Clients() {
       timing: newReq.timing,
       bhk: newReq.bhk,
       special_requirements: newReq.special,
-    });
+      enrolled_status: newReq.enrolled_status || "not_enrolled",
+    };
+    if (newReq.enrolled_status === "enrolled") {
+      payload.contract_start_date = newReq.contract_start_date || null;
+      payload.contract_end_date = newReq.contract_end_date || null;
+      payload.contract_document_url = newReq.contract_document_url || null;
+      payload.payment_screenshot_url = newReq.payment_screenshot_url || null;
+    }
+    const { error } = await supabase.from("clients").insert(payload);
     if (!error) {
       logActivity("client_added", `Added client "${newReq.client_name}"`, "client");
       toast({ title: "Client Saved ✅" });
