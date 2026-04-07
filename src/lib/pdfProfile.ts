@@ -85,9 +85,9 @@ export async function generateMaidPDF(maid: MaidProfile, template: ProfileTempla
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 20;
 
-  // Load company color
-  const hexColor = template.companyName ? undefined : undefined;
-  const headerColor: [number, number, number] = [249, 115, 22]; // default orange
+  // Load branding color from settings or use default
+  const brandColor = localStorage.getItem("company_primary_color") || "#f97316";
+  const headerColor: [number, number, number] = hexToRgb(brandColor);
 
   doc.setFontSize(16);
   doc.setFont("helvetica", "bold");
@@ -140,7 +140,7 @@ export async function generateMaidPDF(maid: MaidProfile, template: ProfileTempla
     head: [["Field", "Details"]],
     body: basicInfo,
     theme: "grid",
-    headStyles: { fillColor: [249, 115, 22], textColor: 255, fontSize: 9 },
+    headStyles: { fillColor: headerColor, textColor: 255, fontSize: 9 },
     bodyStyles: { fontSize: 9 },
     columnStyles: { 0: { fontStyle: "bold", cellWidth: 40 } },
     margin: { left: 15, right: 15 },
