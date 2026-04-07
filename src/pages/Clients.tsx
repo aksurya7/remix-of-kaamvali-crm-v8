@@ -464,6 +464,7 @@ export default function Clients() {
           <TabsTrigger value="auto"><Zap className="mr-1 h-3 w-3" /> Auto Match</TabsTrigger>
           <TabsTrigger value="add"><Plus className="mr-1 h-3 w-3" /> Add New</TabsTrigger>
           {selectedClient && <TabsTrigger value="match"><Target className="mr-1 h-3 w-3" /> Matches</TabsTrigger>}
+          {detailClient && <TabsTrigger value="detail">📋 {detailClient.client_name}</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="list">
