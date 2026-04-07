@@ -1,13 +1,13 @@
 import { ServiceType, SERVICE_LABELS } from "@/types/maid";
-import { SERVICE_SKILLS, CUISINE_DISHES, TIME_SLOTS } from "@/data/serviceSkills";
+import { SERVICE_SKILLS, CUISINE_DISHES } from "@/data/serviceSkills";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState } from "react";
 import { AlertCircle } from "lucide-react";
+import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 
 interface SkillsStepProps {
   services: ServiceType[];
@@ -16,9 +16,6 @@ interface SkillsStepProps {
   showValidation?: boolean;
 }
 
-const PART_TIME_HOURS = ["0.5", "1", "2", "3", "4", "5", "6"];
-const FULL_TIME_HOURS = ["6", "7", "8", "9", "10", "11", "12", "13", "14", "15"];
-
 const DIET_OPTIONS = [
   { value: "veg", label: "Vegetarian" },
   { value: "non_veg", label: "Non-Vegetarian" },
@@ -26,12 +23,6 @@ const DIET_OPTIONS = [
   { value: "jain", label: "Jain" },
   { value: "eggetarian", label: "Eggetarian" },
 ];
-
-function getHoursForType(workType: string): string[] {
-  if (workType === "part_time") return PART_TIME_HOURS;
-  if (workType === "full_time") return FULL_TIME_HOURS;
-  return [];
-}
 
 export default function SkillsStep({ services, data, onChange, showValidation }: SkillsStepProps) {
   const getSkills = (service: ServiceType): string[] => data[`skills_${service}`] || [];
@@ -59,83 +50,20 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
     onChange("cuisines", updated);
   };
 
-  const isLiveIn = data.work_type === "live_in";
-  const workType = data.work_type || "";
-  const hoursOptions = getHoursForType(workType);
-
-  const missingSkillServices = showValidation
-    ? services.filter((s) => !(data[`skills_${s}`]?.length > 0))
-    : [];
-
   return (
     <div className="space-y-5">
-      {/* Work Type & Hours */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label>Work Type *</Label>
-          <Select value={workType} onValueChange={(v) => {
-            onChange("work_type", v);
-            if (v === "live_in") {
-              onChange("work_hours", "24");
-            } else {
-              // Clear incompatible work_hours
-              const newOptions = getHoursForType(v);
-              if (!newOptions.includes(data.work_hours)) onChange("work_hours", "");
-            }
-          }}>
-            <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="full_time">Full Time (6-15 hrs)</SelectItem>
-              <SelectItem value="part_time">Part Time (30 min - 6 hrs)</SelectItem>
-              <SelectItem value="live_in">Live In (24 hrs)</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label>Working Hours *</Label>
-          {isLiveIn ? (
-            <Input value="24 Hours (Live-in)" disabled className="bg-muted" />
-          ) : (
-            <Select value={data.work_hours || ""} onValueChange={(v) => onChange("work_hours", v)} disabled={!workType}>
-              <SelectTrigger><SelectValue placeholder={workType ? "Select hours" : "Select work type first"} /></SelectTrigger>
-              <SelectContent>
-                {hoursOptions.map((h) => (
-                  <SelectItem key={h} value={h}>
-                    {h === "0.5" ? "30 Minutes" : `${h} Hour${parseFloat(h) > 1 ? "s" : ""}`}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
-      </div>
-
-      {/* Time selection - only if NOT live-in */}
-      {!isLiveIn && workType && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label>Start Time</Label>
-            <Select value={data.start_time || ""} onValueChange={(v) => onChange("start_time", v)}>
-              <SelectTrigger><SelectValue placeholder="From" /></SelectTrigger>
-              <SelectContent>
-                {TIME_SLOTS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label>End Time</Label>
-            <Select value={data.end_time || ""} onValueChange={(v) => onChange("end_time", v)}>
-              <SelectTrigger><SelectValue placeholder="To" /></SelectTrigger>
-              <SelectContent>
-                {TIME_SLOTS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      )}
-      {isLiveIn && (
-        <p className="text-xs text-muted-foreground rounded-md bg-muted p-2">24-hour live-in — no specific timing needed</p>
-      )}
+      {/* Shared Work Type & Hours */}
+      <WorkTypeHoursSelector
+        workType={data.work_type || ""}
+        workHours={data.work_hours || ""}
+        startTime={data.start_time || ""}
+        endTime={data.end_time || ""}
+        onWorkTypeChange={(v) => onChange("work_type", v)}
+        onWorkHoursChange={(v) => onChange("work_hours", v)}
+        onStartTimeChange={(v) => onChange("start_time", v)}
+        onEndTimeChange={(v) => onChange("end_time", v)}
+        showTimePicker={true}
+      />
 
       {/* Per-service skills */}
       {services.length > 1 ? (
