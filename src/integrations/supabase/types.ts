@@ -182,6 +182,7 @@ export type Database = {
           status: string
           timing: string | null
           updated_at: string
+          work_type: string | null
         }
         Insert: {
           assigned_to?: string | null
@@ -225,6 +226,7 @@ export type Database = {
           status?: string
           timing?: string | null
           updated_at?: string
+          work_type?: string | null
         }
         Update: {
           assigned_to?: string | null
@@ -268,6 +270,7 @@ export type Database = {
           status?: string
           timing?: string | null
           updated_at?: string
+          work_type?: string | null
         }
         Relationships: []
       }
@@ -422,6 +425,7 @@ export type Database = {
           aadhaar_number: string | null
           acquisition_cost: number | null
           age: number | null
+          agency_name: string | null
           alt_phone: string | null
           caller_notes: string | null
           cook_details: Json | null
@@ -436,11 +440,14 @@ export type Database = {
           id: string
           languages: string[]
           lead_source: string
+          lead_source_detail: string | null
           maid_id: string | null
           name: string
           native_place: string | null
           phone: string
           photo_url: string | null
+          referral_entity_id: string | null
+          referral_source_type: string | null
           referred_by_name: string | null
           referred_by_phone: string | null
           religion: string | null
@@ -461,6 +468,7 @@ export type Database = {
           aadhaar_number?: string | null
           acquisition_cost?: number | null
           age?: number | null
+          agency_name?: string | null
           alt_phone?: string | null
           caller_notes?: string | null
           cook_details?: Json | null
@@ -475,11 +483,14 @@ export type Database = {
           id?: string
           languages?: string[]
           lead_source?: string
+          lead_source_detail?: string | null
           maid_id?: string | null
           name: string
           native_place?: string | null
           phone: string
           photo_url?: string | null
+          referral_entity_id?: string | null
+          referral_source_type?: string | null
           referred_by_name?: string | null
           referred_by_phone?: string | null
           religion?: string | null
@@ -500,6 +511,7 @@ export type Database = {
           aadhaar_number?: string | null
           acquisition_cost?: number | null
           age?: number | null
+          agency_name?: string | null
           alt_phone?: string | null
           caller_notes?: string | null
           cook_details?: Json | null
@@ -514,11 +526,14 @@ export type Database = {
           id?: string
           languages?: string[]
           lead_source?: string
+          lead_source_detail?: string | null
           maid_id?: string | null
           name?: string
           native_place?: string | null
           phone?: string
           photo_url?: string | null
+          referral_entity_id?: string | null
+          referral_source_type?: string | null
           referred_by_name?: string | null
           referred_by_phone?: string | null
           religion?: string | null

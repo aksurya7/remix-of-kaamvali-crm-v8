@@ -34,9 +34,12 @@ export default function SmartCombobox({
 
   const options = getOptions(fieldName);
 
-  const filtered = options.filter(
-    (o) => o.toLowerCase().includes(query.toLowerCase()) && !selected.includes(o)
-  );
+  const filtered = query.trim()
+    ? options.filter(
+        (o) => o.toLowerCase().includes(query.toLowerCase()) && !selected.includes(o)
+      )
+    : options.filter((o) => !selected.includes(o));
+
   const showAdd =
     allowCustom &&
     query.trim() &&
@@ -54,10 +57,17 @@ export default function SmartCombobox({
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  const addItem = async (item: string) => {
+  // Click existing option — no fuzzy check needed
+  const selectExisting = (item: string) => {
+    onToggle(item);
+    setQuery("");
+    setFuzzyHint(null);
+  };
+
+  // Add custom value — runs fuzzy check
+  const addCustomItem = async (item: string) => {
     const normalized = normalizeValue(item);
 
-    // Fuzzy duplicate check against all options + already selected
     const allExisting = [...options, ...selected];
     const match = findFuzzyMatch(normalized, allExisting);
     if (match && !selected.includes(match)) {
@@ -75,7 +85,6 @@ export default function SmartCombobox({
     setQuery("");
     setFuzzyHint(null);
 
-    // If it's a truly new value, suggest to admin
     const exists = options.some((o) => o.toLowerCase() === normalized.toLowerCase());
     if (!exists && allowCustom) {
       const { data: existing } = await supabase
@@ -144,7 +153,7 @@ export default function SmartCombobox({
               key={item}
               type="button"
               className="w-full px-3 py-2 text-left text-sm hover:bg-accent"
-              onClick={() => addItem(item)}
+              onClick={() => selectExisting(item)}
             >
               {item}
             </button>
@@ -153,7 +162,7 @@ export default function SmartCombobox({
             <button
               type="button"
               className="w-full px-3 py-2 text-left text-sm font-medium text-primary hover:bg-accent"
-              onClick={() => addItem(query.trim())}
+              onClick={() => addCustomItem(query.trim())}
             >
               + Add "{query.trim()}"
             </button>
