@@ -193,6 +193,7 @@ export default function Register() {
   };
 
   return (
+    <>
     <AppLayout>
       <ReadinessDialog
         open={showReadiness && !started}
