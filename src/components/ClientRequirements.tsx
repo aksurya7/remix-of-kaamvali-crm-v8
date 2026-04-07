@@ -11,7 +11,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { SERVICE_LABELS, SERVICE_ICONS, ServiceType } from "@/types/maid";
 import SmartSelect from "@/components/SmartSelect";
 import { Plus, MapPin, IndianRupee, Loader2, Trash2, Edit, Check, X } from "lucide-react";
-import { Plus, MapPin, IndianRupee, Loader2, Trash2, Edit, Check, X } from "lucide-react";
 
 interface Requirement {
   id: string;
