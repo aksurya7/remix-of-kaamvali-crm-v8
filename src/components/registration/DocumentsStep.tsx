@@ -311,3 +311,91 @@ function DocUpload({ docKey, label, data, onChange }: { docKey: string; label: s
     </div>
   );
 }
+
+function ReferralEntitySearch({ entityType, data, onChange }: {
+  entityType: "maid" | "client";
+  data: Record<string, any>;
+  onChange: (k: string, v: any) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [results, setResults] = useState<any[]>([]);
+  const [searching, setSearching] = useState(false);
+
+  useEffect(() => {
+    if (!search.trim() || search.length < 2) { setResults([]); return; }
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      const table = entityType === "maid" ? "maids" : "clients";
+      const nameCol = entityType === "maid" ? "name" : "client_name";
+      const { data: res } = await supabase
+        .from(table)
+        .select(`id, ${nameCol}, phone${entityType === "maid" ? ", maid_id" : ""}`)
+        .is("deleted_at", null)
+        .or(`${nameCol}.ilike.%${search}%,phone.ilike.%${search}%${entityType === "maid" ? `,maid_id.ilike.%${search}%` : ""}`)
+        .limit(5);
+      setResults(res || []);
+      setSearching(false);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search, entityType]);
+
+  const label = entityType === "maid" ? "Maid" : "Client";
+  const linked = data.referral_entity_id && data.referred_by_name;
+
+  return (
+    <div className="space-y-2">
+      {linked && (
+        <div className="flex items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+          <span>🔗 Linked: <strong>{data.referred_by_name}</strong> ({data.referred_by_phone})</span>
+          <button type="button" className="text-xs text-destructive ml-auto" onClick={() => {
+            onChange("referral_entity_id", "");
+            onChange("referred_by_name", "");
+            onChange("referred_by_phone", "");
+          }}>✕ Remove</button>
+        </div>
+      )}
+      {!linked && (
+        <>
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              placeholder={`Search ${label} by name, phone${entityType === "maid" ? ", or ID" : ""}...`}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-8 text-xs"
+            />
+          </div>
+          {results.length > 0 && (
+            <div className="max-h-32 overflow-y-auto rounded-md border border-border bg-popover shadow-lg">
+              {results.map((r) => {
+                const name = entityType === "maid" ? r.name : r.client_name;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className="w-full px-3 py-2 text-left text-xs hover:bg-accent flex justify-between"
+                    onClick={() => {
+                      onChange("referral_entity_id", r.id);
+                      onChange("referred_by_name", name);
+                      onChange("referred_by_phone", r.phone);
+                      setSearch("");
+                      setResults([]);
+                    }}
+                  >
+                    <span className="font-medium">{name}</span>
+                    <span className="text-muted-foreground">{r.phone}{r.maid_id ? ` · ${r.maid_id}` : ""}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {searching && <p className="text-xs text-muted-foreground">Searching...</p>}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Input placeholder={`${label} name (manual)`} value={data.referred_by_name || ""} onChange={(e) => onChange("referred_by_name", e.target.value)} />
+            <Input type="tel" placeholder={`${label} phone`} value={data.referred_by_phone || ""} onChange={(e) => onChange("referred_by_phone", e.target.value)} />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
