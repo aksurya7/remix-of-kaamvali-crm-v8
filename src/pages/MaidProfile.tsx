@@ -55,7 +55,7 @@ export default function MaidProfile() {
   const deleteMaid = async () => {
     const { error } = await supabase.from("maids").update({ deleted_at: new Date().toISOString() }).eq("id", id!);
     if (!error) {
-      logActivity("maid_deleted", `Soft-deleted ${maid?.name}`, "maid", id);
+      logActivity("record_deleted", `Soft-deleted ${maid?.name}`, "maid", id);
       toast({ title: "Maid Moved to Trash", description: "Can be restored within 90 days from Trash Bin." });
       navigate("/maids");
     }
@@ -271,6 +271,7 @@ export default function MaidProfile() {
 
       
       {maid && <ChangeLogViewer entityType="maid" entityId={maid.id} entityName={maid.name} open={logOpen} onClose={() => setLogOpen(false)} />}
+      {maid && <DeleteConfirmDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={deleteMaid} entityName={maid.name} entityType="maid" />}
     </AppLayout>
   );
 }
