@@ -83,6 +83,62 @@ export type Database = {
         }
         Relationships: []
       }
+      client_requirements: {
+        Row: {
+          assigned_maid_id: string | null
+          budget_max: number
+          budget_min: number
+          client_id: string
+          created_at: string
+          hours_needed: string
+          id: string
+          location: string
+          notes: string | null
+          service_type: string
+          status: string
+          updated_at: string
+          work_type: string
+        }
+        Insert: {
+          assigned_maid_id?: string | null
+          budget_max?: number
+          budget_min?: number
+          client_id: string
+          created_at?: string
+          hours_needed?: string
+          id?: string
+          location?: string
+          notes?: string | null
+          service_type: string
+          status?: string
+          updated_at?: string
+          work_type?: string
+        }
+        Update: {
+          assigned_maid_id?: string | null
+          budget_max?: number
+          budget_min?: number
+          client_id?: string
+          created_at?: string
+          hours_needed?: string
+          id?: string
+          location?: string
+          notes?: string | null
+          service_type?: string
+          status?: string
+          updated_at?: string
+          work_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_requirements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clients: {
         Row: {
           assigned_to: string | null
@@ -96,6 +152,7 @@ export type Database = {
           contract_start_date: string | null
           created_at: string
           deleted_at: string | null
+          email: string | null
           enrolled_status: string | null
           hours_needed: string
           id: string
@@ -130,6 +187,7 @@ export type Database = {
           contract_start_date?: string | null
           created_at?: string
           deleted_at?: string | null
+          email?: string | null
           enrolled_status?: string | null
           hours_needed?: string
           id?: string
@@ -164,6 +222,7 @@ export type Database = {
           contract_start_date?: string | null
           created_at?: string
           deleted_at?: string | null
+          email?: string | null
           enrolled_status?: string | null
           hours_needed?: string
           id?: string
@@ -336,6 +395,7 @@ export type Database = {
       }
       maids: {
         Row: {
+          aadhaar_number: string | null
           acquisition_cost: number | null
           age: number | null
           alt_phone: string | null
@@ -345,6 +405,7 @@ export type Database = {
           current_address: string
           deleted_at: string | null
           documents: Json
+          email: string | null
           end_time: string | null
           experience_years: number | null
           gender: string
@@ -373,6 +434,7 @@ export type Database = {
           work_type: string
         }
         Insert: {
+          aadhaar_number?: string | null
           acquisition_cost?: number | null
           age?: number | null
           alt_phone?: string | null
@@ -382,6 +444,7 @@ export type Database = {
           current_address: string
           deleted_at?: string | null
           documents?: Json
+          email?: string | null
           end_time?: string | null
           experience_years?: number | null
           gender?: string
@@ -410,6 +473,7 @@ export type Database = {
           work_type?: string
         }
         Update: {
+          aadhaar_number?: string | null
           acquisition_cost?: number | null
           age?: number | null
           alt_phone?: string | null
@@ -419,6 +483,7 @@ export type Database = {
           current_address?: string
           deleted_at?: string | null
           documents?: Json
+          email?: string | null
           end_time?: string | null
           experience_years?: number | null
           gender?: string
@@ -518,6 +583,53 @@ export type Database = {
           sort_order?: number
         }
         Relationships: []
+      }
+      revenue_entries: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string
+          entity_id: string
+          entity_type: string
+          id: string
+          notes: string | null
+          payment_date: string
+          payment_type: string
+          requirement_id: string | null
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          created_by?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          notes?: string | null
+          payment_date?: string
+          payment_type?: string
+          requirement_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          notes?: string | null
+          payment_date?: string
+          payment_type?: string
+          requirement_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "revenue_entries_requirement_id_fkey"
+            columns: ["requirement_id"]
+            isOneToOne: false
+            referencedRelation: "client_requirements"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       whatsapp_templates: {
         Row: {
