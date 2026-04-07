@@ -198,16 +198,6 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                 ))}
               </div>
             </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Services Needed</Label>
-              <div className="flex flex-wrap gap-2">
-                {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((s) => (
-                  <Badge key={s} variant={selectedServices.includes(s) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleService(s)}>
-                    {SERVICE_ICONS[s]} {SERVICE_LABELS[s]}
-                  </Badge>
-                ))}
-              </div>
-            </div>
             {/* Service skills for client */}
             {selectedServices.length > 0 && (
               <div className="sm:col-span-2">

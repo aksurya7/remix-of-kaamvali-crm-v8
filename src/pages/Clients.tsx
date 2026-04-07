@@ -446,14 +446,8 @@ export default function Clients() {
       timing: newReq.timing,
       bhk: newReq.bhk,
       special_requirements: newReq.special,
-      enrolled_status: newReq.enrolled_status || "not_enrolled",
+      pipeline_stage: newReq.pipeline_stage || pipelineStages[0]?.name || "fresh",
     };
-    if (newReq.enrolled_status === "enrolled") {
-      payload.contract_start_date = newReq.contract_start_date || null;
-      payload.contract_end_date = newReq.contract_end_date || null;
-      payload.contract_document_url = newReq.contract_document_url || null;
-      payload.payment_screenshot_url = newReq.payment_screenshot_url || null;
-    }
     const { error } = await supabase.from("clients").insert(payload);
     if (!error) {
       logActivity("client_added", `Added client "${newReq.client_name}"`, "client");
@@ -740,64 +734,18 @@ export default function Clients() {
                 </div>
               )}
 
-              {/* Enrolled section — contract & payment uploads */}
+              {/* Pipeline Stage */}
               <div className="space-y-1.5">
-                <Label>Enrollment Status</Label>
-                <Select value={newReq.enrolled_status || "not_enrolled"} onValueChange={(v) => update("enrolled_status", v)}>
+                <Label>Pipeline Stage</Label>
+                <Select value={newReq.pipeline_stage || pipelineStages[0]?.name || "fresh"} onValueChange={(v) => update("pipeline_stage", v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="not_enrolled">Not Enrolled</SelectItem>
-                    <SelectItem value="enrolled">Enrolled</SelectItem>
-                    <SelectItem value="old_followup">Old Follow-up</SelectItem>
+                    {pipelineStages.map((s: any) => (
+                      <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
-
-              {newReq.enrolled_status === "enrolled" && (
-                <Card className="border-dashed">
-                  <CardContent className="p-4 space-y-4">
-                    <p className="text-sm font-semibold text-primary">📄 Contract & Payment</p>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <Label>Contract Start Date</Label>
-                        <Input type="date" value={newReq.contract_start_date || ""} onChange={(e) => update("contract_start_date", e.target.value)} />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label>Contract End Date</Label>
-                        <Input type="date" value={newReq.contract_end_date || ""} onChange={(e) => update("contract_end_date", e.target.value)} />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label>Contract Document</Label>
-                        <Input type="file" accept=".pdf,.jpg,.png,.jpeg" onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          const path = `contracts/client_${Date.now()}_${file.name}`;
-                          const { error } = await supabase.storage.from("maid-documents").upload(path, file);
-                          if (!error) {
-                            const { data } = supabase.storage.from("maid-documents").getPublicUrl(path);
-                            update("contract_document_url", data.publicUrl);
-                            toast({ title: "Contract uploaded ✅" });
-                          }
-                        }} />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label>Payment Screenshot</Label>
-                        <Input type="file" accept=".jpg,.png,.jpeg,.pdf" onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          const path = `payments/client_${Date.now()}_${file.name}`;
-                          const { error } = await supabase.storage.from("maid-documents").upload(path, file);
-                          if (!error) {
-                            const { data } = supabase.storage.from("maid-documents").getPublicUrl(path);
-                            update("payment_screenshot_url", data.publicUrl);
-                            toast({ title: "Payment screenshot uploaded ✅" });
-                          }
-                        }} />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
 
               <Button className="w-full" onClick={saveClient}>Save Requirement</Button>
             </CardContent>
