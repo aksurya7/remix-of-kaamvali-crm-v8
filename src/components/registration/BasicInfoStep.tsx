@@ -24,7 +24,6 @@ function ValidationIcon({ status, message }: { status: ValidationStatus; message
 
 export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar = true }: BasicInfoStepProps) {
   const [phoneStatus, setPhoneStatus] = useState<ValidationStatus>("idle");
-  const [phoneStatus, setPhoneStatus] = useState<ValidationStatus>("idle");
   const [phoneDupInfo, setPhoneDupInfo] = useState<{ name: string; id: string } | null>(null);
   const [aadhaarStatus, setAadhaarStatus] = useState<ValidationStatus>("idle");
   const [aadhaarDupInfo, setAadhaarDupInfo] = useState<{ name: string; id: string } | null>(null);
