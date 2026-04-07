@@ -709,28 +709,21 @@ export default function Clients() {
                   <Label>BHK</Label>
                   <Input placeholder="e.g. 2BHK" value={newReq.bhk || ""} onChange={(e) => update("bhk", e.target.value)} />
                 </div>
-                <div className="space-y-1.5">
-                  <Label>Hours Needed</Label>
-                  <Select value={newReq.hours_needed || ""} onValueChange={(v) => update("hours_needed", v)}>
-                    <SelectTrigger><SelectValue placeholder="Hours" /></SelectTrigger>
-                    <SelectContent>
-                      {["1","2","3","4","5","6","7","8","9","10","11","12","13","24"].map((h) => (
-                        <SelectItem key={h} value={h}>{h === "24" ? "24 Hours (Live-in)" : `${h} Hours`}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
               </div>
-              <div className="space-y-1.5">
-                <Label>Services Needed</Label>
-                <div className="flex flex-wrap gap-2">
-                  {(Object.keys(SERVICE_LABELS) as ServiceType[]).map((s) => (
-                    <Badge key={s} variant={selectedServices.includes(s) ? "default" : "outline"} className="cursor-pointer" onClick={() => {
-                      setSelectedServices((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
-                    }}>{SERVICE_ICONS[s]} {SERVICE_LABELS[s]}</Badge>
-                  ))}
-                </div>
-              </div>
+              {/* Work Type + Hours */}
+              <WorkTypeHoursSelector
+                workType={newReq.work_type || ""}
+                workHours={newReq.hours_needed || ""}
+                onWorkTypeChange={(v) => update("work_type", v)}
+                onWorkHoursChange={(v) => update("hours_needed", v)}
+                showTimePicker={false}
+              />
+              <ServiceSelector
+                selected={selectedServices}
+                onChange={setSelectedServices}
+                variant="badges"
+                label="Services Needed"
+              />
               {/* Service Skills — what tasks they want */}
               {selectedServices.length > 0 && (
                 <ClientServiceSkills
@@ -760,6 +753,18 @@ export default function Clients() {
                   </SelectContent>
                 </Select>
               </div>
+              {(newReq.pipeline_stage === "Lost") && (
+                <div className="space-y-1.5">
+                  <Label>Lost Reason *</Label>
+                  <SmartSelect fieldName="lost_reason" value={newReq.lost_reason || ""} onChange={(v) => update("lost_reason", v)} placeholder="Select reason" />
+                </div>
+              )}
+              {(newReq.pipeline_stage === "On Hold") && (
+                <div className="space-y-1.5">
+                  <Label>Hold Reason *</Label>
+                  <Textarea placeholder="Why is this client on hold?" value={newReq.hold_reason || ""} onChange={(e) => update("hold_reason", e.target.value)} rows={2} />
+                </div>
+              )}
 
               <Button className="w-full" onClick={saveClient}>Save Requirement</Button>
             </CardContent>
