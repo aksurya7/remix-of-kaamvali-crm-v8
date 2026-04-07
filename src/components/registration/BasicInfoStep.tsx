@@ -1,7 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RELIGIONS } from "@/data/serviceSkills";
+import SmartSelect from "@/components/SmartSelect";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
@@ -23,7 +23,7 @@ function ValidationIcon({ status, message }: { status: ValidationStatus; message
 }
 
 export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar = true }: BasicInfoStepProps) {
-  const [customReligion, setCustomReligion] = useState("");
+  const [phoneStatus, setPhoneStatus] = useState<ValidationStatus>("idle");
   const [phoneStatus, setPhoneStatus] = useState<ValidationStatus>("idle");
   const [phoneDupInfo, setPhoneDupInfo] = useState<{ name: string; id: string } | null>(null);
   const [aadhaarStatus, setAadhaarStatus] = useState<ValidationStatus>("idle");
@@ -189,31 +189,7 @@ export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar 
         {/* Religion */}
         <div className="space-y-1.5">
           <Label>Religion</Label>
-          <Select value={data.religion || ""} onValueChange={(v) => {
-            onChange("religion", v);
-            if (v !== "Other") setCustomReligion("");
-          }}>
-            <SelectTrigger><SelectValue placeholder="Select religion" /></SelectTrigger>
-            <SelectContent>
-              {RELIGIONS.map((r) => (
-                <SelectItem key={r} value={r}>{r}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {data.religion === "Other" && (
-            <div className="flex gap-2 mt-1">
-              <Input placeholder="Type religion..." value={customReligion} onChange={(e) => setCustomReligion(e.target.value)} className="text-xs h-8" />
-              {customReligion.trim() && (
-                <button
-                  type="button"
-                  className="text-xs text-primary font-medium whitespace-nowrap"
-                  onClick={() => { onChange("religion", customReligion.trim()); setCustomReligion(""); }}
-                >
-                  + Add
-                </button>
-              )}
-            </div>
-          )}
+          <SmartSelect fieldName="religion" value={data.religion || ""} onChange={(v) => onChange("religion", v)} placeholder="Select religion" />
         </div>
 
         {/* Aadhaar */}
