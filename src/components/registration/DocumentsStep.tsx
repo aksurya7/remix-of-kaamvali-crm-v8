@@ -45,21 +45,8 @@ export default function DocumentsStep({ data, onChange, existingReferrers = [] }
   };
   const extraDocRef = useRef<HTMLInputElement>(null);
 
-  const [refSearch, setRefSearch] = useState("");
-  const filteredRefs = existingReferrers.filter(
-    (r) => r.name.toLowerCase().includes(refSearch.toLowerCase()) || r.phone.includes(refSearch)
-  );
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      onChange("photo_file", file);
-      onChange("photo_preview", URL.createObjectURL(file));
-    }
-  };
-
-  const isReferral = data.lead_source === "referral";
-  const referralType = data.referral_type || "free"; // "free" or "paid"
 
   return (
     <div className="space-y-5">
