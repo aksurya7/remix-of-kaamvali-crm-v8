@@ -120,7 +120,12 @@ function SuggestionsManager() {
                 <div key={s.id} className="flex items-center justify-between rounded-md border p-2">
                   <div>
                     <p className="text-sm font-medium">{s.value}</p>
-                    <p className="text-[10px] text-muted-foreground">Field: {s.field_name} · By: {s.created_by}</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      Field: {s.field_name} · By: {s.created_by}
+                      {s.field_name === "location" && (
+                        <Badge variant="outline" className="ml-2 text-[8px] px-1 py-0 border-amber-400 text-amber-600 bg-amber-50">📍 Location</Badge>
+                      )}
+                    </p>
                   </div>
                   <div className="flex gap-1">
                     <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => handleApprove(s)}>
@@ -147,6 +152,9 @@ function SuggestionsManager() {
                   <Badge variant={s.status === "approved" ? "default" : "secondary"} className="text-[10px]">{s.status}</Badge>
                   <span>{s.value}</span>
                   <span className="text-muted-foreground">({s.field_name})</span>
+                  {s.status === "approved" && s.field_name === "location" && (
+                    <Badge variant="outline" className="text-[8px] px-1 py-0 border-green-400 text-green-600 bg-green-50">✅ Added to list</Badge>
+                  )}
                 </div>
               ))}
             </div>
