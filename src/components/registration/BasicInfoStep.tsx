@@ -38,6 +38,10 @@ export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar 
           <Input id="alt_phone" type="tel" placeholder="Alternative number" value={data.alt_phone || ""} onChange={(e) => onChange("alt_phone", e.target.value)} />
         </div>
         <div className="space-y-1.5">
+          <Label htmlFor="email">Email (Optional)</Label>
+          <Input id="email" type="email" placeholder="email@example.com" value={data.email || ""} onChange={(e) => onChange("email", e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
           <Label htmlFor="age">Age</Label>
           <Input id="age" type="number" placeholder="Age" value={data.age || ""} onChange={(e) => onChange("age", e.target.value)} />
         </div>
