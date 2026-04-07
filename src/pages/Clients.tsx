@@ -903,6 +903,15 @@ export default function Clients() {
                     <div><p className="text-[10px] text-muted-foreground">Location</p><p className="text-xs font-medium">{detailClient.location}</p></div>
                     <div><p className="text-[10px] text-muted-foreground">Budget</p><p className="text-xs font-medium">₹{detailClient.budget_min/1000}-{detailClient.budget_max/1000}K</p></div>
                     <div><p className="text-[10px] text-muted-foreground">Status</p><Badge variant="outline">{detailClient.status}</Badge></div>
+                    {(detailClient as any).pipeline_stage && (
+                      <div><p className="text-[10px] text-muted-foreground">Pipeline</p><Badge variant="secondary">{(detailClient as any).pipeline_stage}</Badge></div>
+                    )}
+                    {(detailClient as any).pipeline_stage === "Lost" && (detailClient as any).lost_reason && (
+                      <div><p className="text-[10px] text-muted-foreground">Lost Reason</p><Badge variant="destructive" className="text-[10px]">{(detailClient as any).lost_reason}</Badge></div>
+                    )}
+                    {(detailClient as any).pipeline_stage === "On Hold" && (detailClient as any).hold_reason && (
+                      <div><p className="text-[10px] text-muted-foreground">Hold Reason</p><Badge className="text-[10px] bg-yellow-100 text-yellow-800">{(detailClient as any).hold_reason}</Badge></div>
+                    )}
                     {detailClient.enrolled_status === "enrolled" && <div><p className="text-[10px] text-muted-foreground">Enrolled</p><Badge className="bg-blue-100 text-blue-700 text-[10px]">📄 Enrolled</Badge></div>}
                   </div>
                 </CardContent>
