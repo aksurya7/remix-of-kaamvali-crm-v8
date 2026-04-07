@@ -1,38 +1,68 @@
 
 
-# Plan: Inline Requirements Inside Each Client Card
+# Plan: Dependent Religion → Community Dropdown System
 
-## What Changes
+## What's Changing
 
-Move the `ClientRequirements` module from the hidden "Client Profile" tab into each client card in the list view as an expandable/collapsible section.
+Add a **Community** field that dynamically shows options based on the selected **Religion**. This applies to:
+- Maid registration (BasicInfoStep)
+- Maid edit dialog (EditMaidDialog)
+- Client maid preferences (MaidPreferencesForm — already has `pref_caste` field)
+- Maid profile display
+- Maid filter
+
+**No existing functionality will be changed.** Religion dropdown stays as-is (SmartSelect). We add a new dependent Community dropdown next to it.
+
+## Data Design
+
+### Static mapping in `src/data/fieldDefaults.ts`
+
+Add a `COMMUNITY_BY_RELIGION` map:
+
+```
+Hindu → Marathi, Gujarati, Rajasthani, South Indian, North Indian, Brahmin, Baniya, Kshatriya, Scheduled Caste, Scheduled Tribe, OBC, Other
+Muslim → Sunni, Shia, Bohra, Pathan, Ansari, Sheikh, Syed, Other
+Christian → Catholic, Protestant, Syrian Christian, Evangelical, Other
+Sikh → Jat Sikh, Khatri, Ramgarhia, Mazhabhi, Other
+Buddhist → Ambedkarite, Theravada, Mahayana, Other
+Jain → Digambara, Shwetambara, Other
+Parsi → Parsi
+Other → Other
+```
+
+### Database
+
+- **Migration**: Add `community` column (text, nullable) to `maids` table.
+- Clients already have `pref_caste` column — we rename the label to "Community" in UI only (no DB change needed).
 
 ## Implementation
 
-### 1. Add expandable requirements to each client card
+### 1. New shared component: `src/components/shared/CommunitySelect.tsx`
 
-**File**: `src/pages/Clients.tsx`
+A small component that:
+- Takes `religion` (string) and `value`/`onChange` props
+- Looks up `COMMUNITY_BY_RELIGION[religion]` to get options
+- Renders a SmartSelect-like dropdown with those options + "Other" free-text
+- If religion is empty/null, shows disabled state with "Select religion first"
+- When religion changes, resets community value if current value isn't in the new list
 
-- Add state: `expandedClientId` (string | null) to track which client card has requirements expanded
-- After the existing card content (line ~718), add a collapsible section:
-  - A toggle button row at the bottom of each card: "📋 Requirements (N)" — click to expand/collapse
-  - When expanded, render `<ClientRequirements clientId={client.id} />` inline below the card info
-- Remove the separate "Client Profile" tab (`TabsTrigger value="detail"` and its `TabsContent`) since requirements now live inline
-- Keep the "View" button but repurpose it to just expand/collapse the requirements section (or remove it if redundant)
+### 2. File changes
 
-### 2. Show requirement count on each card
+| File | Change |
+|------|--------|
+| `src/data/fieldDefaults.ts` | Add `COMMUNITY_BY_RELIGION` constant |
+| `src/components/shared/CommunitySelect.tsx` | New shared dependent dropdown component |
+| `src/components/registration/BasicInfoStep.tsx` | Add Community field below Religion, using `CommunitySelect` with `data.religion` as driver |
+| `src/components/EditMaidDialog.tsx` | Add Community field next to Religion using same component |
+| `src/components/shared/MaidPreferencesForm.tsx` | Replace plain text `pref_caste` Input with `CommunitySelect` driven by `form.pref_religion` |
+| `src/pages/MaidProfile.tsx` | Display community value if present |
+| `src/pages/PublicMaidProfile.tsx` | Display community value if present |
+| **Migration SQL** | `ALTER TABLE maids ADD COLUMN community text;` |
 
-- Fetch requirement counts for all visible clients in one query (batch), or let `ClientRequirements` handle its own loading (simpler, already does this)
-- Add a small badge/chip showing count next to the expand button
+### 3. Behavior rules
 
-### 3. Clean up the detail tab
-
-- Remove the `detail` tab trigger and content (lines ~595, ~965-1054)
-- Move client profile info (phone, email, location, preferences, pipeline) into the card's expanded section OR into the Edit dialog (already has all fields)
-- The Revenue and Activity sub-tabs can also move into the expanded section as small tabs within each card
-
-### Files to Edit
-
-| File | Changes |
-|------|---------|
-| `src/pages/Clients.tsx` | Add `expandedClientId` state, render `ClientRequirements` inside each card as collapsible, remove `detail` tab |
+- Community resets to empty when Religion changes (if current value not in new list)
+- "Other" option always available for free-text entry
+- Community is optional (not mandatory)
+- Existing `pref_caste` DB column reused for client preferences (just relabeled in UI)
 
