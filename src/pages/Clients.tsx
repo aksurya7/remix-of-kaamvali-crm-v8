@@ -376,6 +376,7 @@ export default function Clients() {
   const [bulkDeleteLimit, setBulkDeleteLimit] = useState(10);
   const [clientDuplicate, setClientDuplicate] = useState<{ name: string; id: string } | null>(null);
   const [detailClient, setDetailClient] = useState<any>(null);
+  const [expandedClientId, setExpandedClientId] = useState<string | null>(null);
 
   const toggleClientSelect = (id: string) => {
     setSelectedClients((prev) => {
@@ -592,7 +593,7 @@ export default function Clients() {
           <TabsTrigger value="auto"><Zap className="mr-1 h-3 w-3" /> Auto Match</TabsTrigger>
           <TabsTrigger value="add"><Plus className="mr-1 h-3 w-3" /> Add New</TabsTrigger>
           {selectedClient && <TabsTrigger value="match"><Target className="mr-1 h-3 w-3" /> Matches</TabsTrigger>}
-          <TabsTrigger value="detail">📋 {detailClient ? detailClient.client_name : "Client Profile"}</TabsTrigger>
+          
         </TabsList>
 
         <TabsContent value="list">
@@ -695,8 +696,9 @@ export default function Clients() {
                         </div>
                       </div>
                       <div className="flex flex-col gap-1 shrink-0 ml-2">
-                        <Button size="sm" variant="outline" onClick={() => { setDetailClient(client); setTab("detail"); }}>
-                          📋 View
+                        <Button size="sm" variant="outline" onClick={() => setExpandedClientId(expandedClientId === client.id ? null : client.id)}>
+                          {expandedClientId === client.id ? <ChevronUp className="mr-1 h-3 w-3" /> : <ChevronDown className="mr-1 h-3 w-3" />}
+                          📋
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => setEditClient(client)}>
                           <Edit className="mr-1 h-3 w-3" /> Edit
@@ -715,6 +717,23 @@ export default function Clients() {
                         </Button>
                       </div>
                     </div>
+                    {/* Expandable Requirements Section */}
+                    {expandedClientId === client.id && (
+                      <div className="mt-3 border-t pt-3 space-y-3">
+                        <Tabs defaultValue="requirements">
+                          <TabsList className="h-8">
+                            <TabsTrigger value="requirements" className="text-xs px-2 py-1">Requirements</TabsTrigger>
+                            <TabsTrigger value="revenue" className="text-xs px-2 py-1">Revenue</TabsTrigger>
+                          </TabsList>
+                          <TabsContent value="requirements">
+                            <ClientRequirements clientId={client.id} />
+                          </TabsContent>
+                          <TabsContent value="revenue">
+                            <RevenueTracker entityType="client" entityId={client.id} />
+                          </TabsContent>
+                        </Tabs>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
                 </div>
@@ -962,96 +981,6 @@ export default function Clients() {
           <AutoMatchView clients={clients} maids={maids} weights={weights} onSelectClient={(c) => { setSelectedClient(c); setTab("match"); }} />
         </TabsContent>
 
-        {/* Client Detail View with Requirements & Revenue */}
-        <TabsContent value="detail">
-          {!detailClient ? (
-            <Card>
-              <CardContent className="py-10 text-center">
-                <p className="text-sm font-medium text-foreground">No client selected</p>
-                <p className="mt-1 text-xs text-muted-foreground">Select a client from the list to view profile, requirements, revenue, and activity.</p>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-foreground">{detailClient.client_name}</h3>
-                <Button size="sm" variant="ghost" onClick={() => { setDetailClient(null); setTab("list"); }}>
-                  <X className="mr-1 h-3 w-3" /> Close
-                </Button>
-              </div>
-              <Card>
-                <CardContent className="p-4">
-                  <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                    <div><p className="text-[10px] text-muted-foreground">Phone</p><p className="text-xs font-medium">{detailClient.phone}</p></div>
-                    {detailClient.email && <div><p className="text-[10px] text-muted-foreground">Email</p><p className="text-xs font-medium">{detailClient.email}</p></div>}
-                    <div><p className="text-[10px] text-muted-foreground">Location</p><p className="text-xs font-medium">{detailClient.location}</p></div>
-                    <div><p className="text-[10px] text-muted-foreground">Budget</p><p className="text-xs font-medium">₹{detailClient.budget_min/1000}-{detailClient.budget_max/1000}K</p></div>
-                    <div><p className="text-[10px] text-muted-foreground">Status</p><Badge variant="outline">{detailClient.status}</Badge></div>
-                    {(detailClient as any).pipeline_stage && (
-                      <div><p className="text-[10px] text-muted-foreground">Pipeline</p><Badge variant="secondary">{(detailClient as any).pipeline_stage}</Badge></div>
-                    )}
-                    {(detailClient as any).pipeline_stage === "Lost" && (detailClient as any).lost_reason && (
-                      <div><p className="text-[10px] text-muted-foreground">Lost Reason</p><Badge variant="destructive" className="text-[10px]">{(detailClient as any).lost_reason}</Badge></div>
-                    )}
-                    {(detailClient as any).pipeline_stage === "On Hold" && (detailClient as any).hold_reason && (
-                      <div><p className="text-[10px] text-muted-foreground">Hold Reason</p><Badge className="text-[10px] bg-yellow-100 text-yellow-800">{(detailClient as any).hold_reason}</Badge></div>
-                    )}
-                    {detailClient.enrolled_status === "enrolled" && <div><p className="text-[10px] text-muted-foreground">Enrolled</p><Badge className="bg-blue-100 text-blue-700 text-[10px]">📄 Enrolled</Badge></div>}
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Maid Preferences */}
-              {((detailClient as any).pref_age_min || (detailClient as any).pref_age_max || (detailClient as any).pref_religion || (detailClient as any).pref_caste || ((detailClient as any).pref_locations || []).length > 0 || (detailClient as any).pref_experience !== "any") && (
-                <Card>
-                  <CardContent className="p-4">
-                    <h4 className="text-xs font-semibold text-primary mb-2">👤 Maid Preferences</h4>
-                    <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                      {((detailClient as any).pref_age_min || (detailClient as any).pref_age_max) && (
-                        <div><p className="text-[10px] text-muted-foreground">Age Range</p><p className="text-xs font-medium">{(detailClient as any).pref_age_min || "?"} - {(detailClient as any).pref_age_max || "?"} yrs</p></div>
-                      )}
-                      {(detailClient as any).pref_religion && (
-                        <div><p className="text-[10px] text-muted-foreground">Religion</p><p className="text-xs font-medium">{(detailClient as any).pref_religion}</p></div>
-                      )}
-                      {(detailClient as any).pref_caste && (
-                        <div><p className="text-[10px] text-muted-foreground">Caste</p><p className="text-xs font-medium">{(detailClient as any).pref_caste}</p></div>
-                      )}
-                      {(detailClient as any).pref_experience && (detailClient as any).pref_experience !== "any" && (
-                        <div><p className="text-[10px] text-muted-foreground">Experience</p><p className="text-xs font-medium capitalize">{(detailClient as any).pref_experience}{(detailClient as any).pref_experience_years ? ` (${(detailClient as any).pref_experience_years}+ yrs)` : ""}</p></div>
-                      )}
-                      {((detailClient as any).pref_locations || []).length > 0 && (
-                        <div className="col-span-2 sm:col-span-3"><p className="text-[10px] text-muted-foreground">Preferred Locations</p>
-                          <div className="flex flex-wrap gap-1 mt-0.5">{((detailClient as any).pref_locations || []).map((l: string) => <Badge key={l} variant="outline" className="text-[10px]">{l}</Badge>)}</div>
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-
-              <Tabs defaultValue="requirements">
-                <TabsList>
-                  <TabsTrigger value="requirements">Requirements</TabsTrigger>
-                  <TabsTrigger value="revenue">Revenue</TabsTrigger>
-                  <TabsTrigger value="activity">Activity</TabsTrigger>
-                </TabsList>
-                <TabsContent value="requirements">
-                  <ClientRequirements clientId={detailClient.id} />
-                </TabsContent>
-                <TabsContent value="revenue">
-                  <RevenueTracker entityType="client" entityId={detailClient.id} />
-                </TabsContent>
-                <TabsContent value="activity">
-                  <p className="text-xs text-muted-foreground py-4 text-center">
-                    <Button variant="outline" size="sm" onClick={() => setLogClient(detailClient)}>
-                      <History className="mr-1 h-3 w-3" /> View Activity Log
-                    </Button>
-                  </p>
-                </TabsContent>
-              </Tabs>
-            </div>
-          )}
-        </TabsContent>
       </Tabs>
 
       {editClient && (
