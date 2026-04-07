@@ -36,6 +36,15 @@ export const DEFAULT_TEMPLATE: ProfileTemplate = {
   companyPhone: "",
 };
 
+function hexToRgb(hex: string): [number, number, number] {
+  const h = hex.replace("#", "");
+  return [
+    parseInt(h.substring(0, 2), 16),
+    parseInt(h.substring(2, 4), 16),
+    parseInt(h.substring(4, 6), 16),
+  ];
+}
+
 function getLastY(doc: jsPDF): number {
   return (doc as any).lastAutoTable?.finalY ?? 50;
 }
@@ -76,9 +85,9 @@ export async function generateMaidPDF(maid: MaidProfile, template: ProfileTempla
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 20;
 
-  // Load company color
-  const hexColor = template.companyName ? undefined : undefined;
-  const headerColor: [number, number, number] = [249, 115, 22]; // default orange
+  // Load branding color from settings or use default
+  const brandColor = localStorage.getItem("company_primary_color") || "#f97316";
+  const headerColor: [number, number, number] = hexToRgb(brandColor);
 
   doc.setFontSize(16);
   doc.setFont("helvetica", "bold");
@@ -131,7 +140,7 @@ export async function generateMaidPDF(maid: MaidProfile, template: ProfileTempla
     head: [["Field", "Details"]],
     body: basicInfo,
     theme: "grid",
-    headStyles: { fillColor: [249, 115, 22], textColor: 255, fontSize: 9 },
+    headStyles: { fillColor: headerColor, textColor: 255, fontSize: 9 },
     bodyStyles: { fontSize: 9 },
     columnStyles: { 0: { fontStyle: "bold", cellWidth: 40 } },
     margin: { left: 15, right: 15 },
@@ -153,7 +162,7 @@ export async function generateMaidPDF(maid: MaidProfile, template: ProfileTempla
       head: [["Work Details", ""]],
       body: workInfo,
       theme: "grid",
-      headStyles: { fillColor: [34, 139, 34], textColor: 255, fontSize: 9 },
+      headStyles: { fillColor: headerColor, textColor: 255, fontSize: 9 },
       bodyStyles: { fontSize: 9 },
       columnStyles: { 0: { fontStyle: "bold", cellWidth: 40 } },
       margin: { left: 15, right: 15 },
@@ -179,7 +188,7 @@ export async function generateMaidPDF(maid: MaidProfile, template: ProfileTempla
         head: [["Compensation", ""]],
         body: expInfo,
         theme: "grid",
-        headStyles: { fillColor: [59, 130, 246], textColor: 255, fontSize: 9 },
+        headStyles: { fillColor: headerColor, textColor: 255, fontSize: 9 },
         bodyStyles: { fontSize: 9 },
         columnStyles: { 0: { fontStyle: "bold", cellWidth: 50 } },
         margin: { left: 15, right: 15 },
@@ -197,7 +206,7 @@ export async function generateMaidPDF(maid: MaidProfile, template: ProfileTempla
           head: [[`${SERVICE_LABELS[service as keyof typeof SERVICE_LABELS] || service} Skills`, ""]],
           body: skillRows,
           theme: "grid",
-          headStyles: { fillColor: [139, 92, 246], textColor: 255, fontSize: 9 },
+          headStyles: { fillColor: headerColor, textColor: 255, fontSize: 9 },
           bodyStyles: { fontSize: 9 },
           columnStyles: { 0: { cellWidth: 15, halign: "center" } },
           margin: { left: 15, right: 15 },
@@ -219,7 +228,7 @@ export async function generateMaidPDF(maid: MaidProfile, template: ProfileTempla
       head: [["Cooking Details", ""]],
       body: cookInfo,
       theme: "grid",
-      headStyles: { fillColor: [234, 88, 12], textColor: 255, fontSize: 9 },
+      headStyles: { fillColor: headerColor, textColor: 255, fontSize: 9 },
       bodyStyles: { fontSize: 9 },
       columnStyles: { 0: { fontStyle: "bold", cellWidth: 40 } },
       margin: { left: 15, right: 15 },
@@ -237,7 +246,7 @@ export async function generateMaidPDF(maid: MaidProfile, template: ProfileTempla
         ["Times Hired", `${maid.times_hired}`],
       ],
       theme: "grid",
-      headStyles: { fillColor: [16, 185, 129], textColor: 255, fontSize: 9 },
+      headStyles: { fillColor: headerColor, textColor: 255, fontSize: 9 },
       bodyStyles: { fontSize: 9 },
       columnStyles: { 0: { fontStyle: "bold", cellWidth: 50 } },
       margin: { left: 15, right: 15 },
