@@ -917,6 +917,34 @@ export default function Clients() {
                 </CardContent>
               </Card>
 
+              {/* Maid Preferences */}
+              {((detailClient as any).pref_age_min || (detailClient as any).pref_age_max || (detailClient as any).pref_religion || (detailClient as any).pref_caste || ((detailClient as any).pref_locations || []).length > 0 || (detailClient as any).pref_experience !== "any") && (
+                <Card>
+                  <CardContent className="p-4">
+                    <h4 className="text-xs font-semibold text-primary mb-2">👤 Maid Preferences</h4>
+                    <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                      {((detailClient as any).pref_age_min || (detailClient as any).pref_age_max) && (
+                        <div><p className="text-[10px] text-muted-foreground">Age Range</p><p className="text-xs font-medium">{(detailClient as any).pref_age_min || "?"} - {(detailClient as any).pref_age_max || "?"} yrs</p></div>
+                      )}
+                      {(detailClient as any).pref_religion && (
+                        <div><p className="text-[10px] text-muted-foreground">Religion</p><p className="text-xs font-medium">{(detailClient as any).pref_religion}</p></div>
+                      )}
+                      {(detailClient as any).pref_caste && (
+                        <div><p className="text-[10px] text-muted-foreground">Caste</p><p className="text-xs font-medium">{(detailClient as any).pref_caste}</p></div>
+                      )}
+                      {(detailClient as any).pref_experience && (detailClient as any).pref_experience !== "any" && (
+                        <div><p className="text-[10px] text-muted-foreground">Experience</p><p className="text-xs font-medium capitalize">{(detailClient as any).pref_experience}{(detailClient as any).pref_experience_years ? ` (${(detailClient as any).pref_experience_years}+ yrs)` : ""}</p></div>
+                      )}
+                      {((detailClient as any).pref_locations || []).length > 0 && (
+                        <div className="col-span-2 sm:col-span-3"><p className="text-[10px] text-muted-foreground">Preferred Locations</p>
+                          <div className="flex flex-wrap gap-1 mt-0.5">{((detailClient as any).pref_locations || []).map((l: string) => <Badge key={l} variant="outline" className="text-[10px]">{l}</Badge>)}</div>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               <Tabs defaultValue="requirements">
                 <TabsList>
                   <TabsTrigger value="requirements">Requirements</TabsTrigger>
