@@ -1,89 +1,119 @@
 
 
-# Plan: Smart Duplicate Detection, PDF Templates, Client Pipeline, Edit Bug Fix
+# Plan: Shared Modules, Pipeline Fixes, SmartCombobox Bug, Lead Source Revamp
 
-## Issues to Address
+## Issues Identified
 
-1. **Location duplicate detection** — "Mira Road" and "Miraroad" both get accepted. Need fuzzy/normalized matching when adding new options.
-2. **Conditional fields** — `lead_type`, `work_type` should not be editable via Options Manager (they are system-defined).
-3. **PDF Template improvements** — Rename sections, expand variable list to cover ALL form fields, add 4-5 ready-made HTML templates.
-4. **Client form — remove enrollment status from "Add New"** — New clients should start with pipeline_stage only (admin can add/edit pipeline stages and lost reasons in settings).
-5. **Edit Client bug** — services_needed badges rendered twice. Fix deduplication.
-
----
-
-## 1. Fuzzy Duplicate Detection in SmartSelect & OptionsManager
-
-**Problem**: "Mira Road" vs "Miraroad" — normalization produces "Mira Road" and "Miraroad" which pass the `toLowerCase()` equality check.
-
-**Fix** in `normalizeValue()` (fieldDefaults.ts) and both `SmartSelect.tsx` / `OptionsManager.tsx`:
-- Add a `slugify` helper: strip spaces, hyphens, lowercase → `"miraroad"` matches `"miraroad"`
-- Before inserting a new suggestion, check all existing options (static + approved) using slugified comparison
-- If a near-match is found, show: "Similar option already exists: **Mira Road**. Use this instead?" with a button to select the existing one
-- Apply same check in admin OptionsManager `handleAddNew`
-
-**Also**: Add state/city awareness — add a `region` field default list with Indian states/cities to help auto-correct common location misspellings.
-
-## 2. Conditional/System Fields — Lock from Options Manager
-
-**Problem**: `lead_type` (Unknown/Legit/Not Legit) and `work_type` (Full Time/Part Time/Live In) are system-controlled values that should not be editable by admin.
-
-**Fix** in `fieldDefaults.ts`:
-- Add a `LOCKED_FIELDS` set: `["lead_type", "work_type"]`
-- In `OptionsManager.tsx`: If `selectedField` is in `LOCKED_FIELDS`, hide "Add New", hide the X buttons on defaults, show a note "This field is system-managed"
-- Admin can still hide/re-enable values but cannot add arbitrary new ones
-
-## 3. PDF Template — Expanded Variables + Ready-Made Templates
-
-**Changes to `ProfileTemplateSettings.tsx`:**
-
-### 3a. Rename sections
-- "PDF Profile Template" → "Maid Profile Template"
-- Keep "Custom HTML PDF Template" as last option
-
-### 3b. Expand TEMPLATE_VARIABLES to all maid fields
-Add: `{{aadhaar}}`, `{{email}}`, `{{alt_phone}}`, `{{native_place}}`, `{{current_address}}`, `{{cook_diet_type}}`, `{{cook_cuisines}}`, `{{cook_best_dishes}}`, `{{lead_source}}`, `{{referred_by}}`, `{{caller_notes}}`, `{{start_time}}`, `{{end_time}}`, `{{status}}`, `{{created_at}}`, `{{documents}}`
-
-### 3c. Add 4-5 ready-made HTML templates
-Create a `PREMADE_TEMPLATES` array with:
-1. **Clean Minimal** — White background, simple layout, photo left, details right
-2. **Professional Card** — Bordered card with header bar in primary color, organized grid
-3. **Modern Resume** — Two-column layout, sidebar for photo/contact, main area for skills
-4. **Compact List** — Dense single-column, good for printing multiple profiles
-5. **Custom** — Empty textarea for admin to write their own HTML
-
-Each template is a complete HTML string with all variables. Admin clicks one to load it into the editor, can preview and modify.
-
-### 3d. Auto-update mechanism
-When new fields are added to the maid form in the future, the `TEMPLATE_VARIABLES` array in the component is the single source of truth — add a comment noting this.
-
-## 4. Client Form — Remove Enrollment, Add Pipeline Stage
-
-**Changes to `Clients.tsx` (Add New tab):**
-- Remove the "Enrollment Status" dropdown from the new client form
-- Add "Pipeline Stage" dropdown (using `pipelineStages` already fetched) — defaults to first stage
-- Keep enrollment as edit-only (in `EditClientDialog`)
-
-**Admin pipeline management**: Already exists in admin settings. Add `lost_reason` to the OptionsManager field list (already there in `FIELD_DEFAULTS`). Add `pipeline_stage` as a new field in OptionsManager so admin can add custom stages there too — OR keep the existing `pipeline_stages` table management. Since pipeline_stages already has its own table and management, keep it as-is but ensure lost_reasons are manageable via Options tab.
-
-## 5. Edit Client — Fix Duplicate Services Bug
-
-**Problem in `EditClientDialog.tsx`**: The services badges are rendered once in the grid (line ~192-210) and the `ClientServiceSkills` component also renders service badges internally.
-
-**Fix**: Check `ClientServiceSkills.tsx` — if it re-renders the service selector badges, remove the duplicate. Or ensure the badges in `EditClientDialog` lines 192-210 are the only service selector, and `ClientServiceSkills` only shows the skill checkboxes beneath.
+1. **Client form missing Work Type field** — Client Add/Edit has "Hours Needed" as a flat list but no Work Type (Full Time/Part Time/Live In) with conditional hours like maid registration
+2. **Pipeline "Lost" not showing lost reason input** — In Add New client form, when selecting "Lost" pipeline stage, no lost reason field appears (only exists in EditClientDialog)
+3. **SmartCombobox false fuzzy warning** — When clicking an existing option from the dropdown (e.g. "Colaba"), `addItem()` runs fuzzy check which triggers the warning. Fuzzy check should only run for custom/typed values, not for existing list items
+4. **Location dropdown not showing suggestions** — The dropdown only opens when typing; need to show full list on focus
+5. **Lead Source/Referral system needs restructuring** — Current system is basic. Need structured categories: Meta Ads, Referral (with sub-types), Walking, Banner/Ads, Agency, Other
 
 ---
 
-## Files to Edit
+## 1. Fix SmartCombobox — No Fuzzy Warning for Existing Options
+
+**File**: `src/components/SmartCombobox.tsx`
+
+**Problem**: When clicking "Colaba" from the dropdown, `addItem("Colaba")` calls `findFuzzyMatch` which matches itself and shows the warning.
+
+**Fix**: 
+- When clicking an existing option from the filtered list, call `onToggle` directly instead of going through `addItem()` (which has the fuzzy check). Only run `addItem()` for the "+ Add" custom value button.
+- Also ensure the dropdown shows all options on focus (not just when typing).
+
+## 2. Shared Work Type + Hours Module
+
+**Create**: `src/components/shared/WorkTypeHoursSelector.tsx`
+
+A reusable component used by both maid SkillsStep and client forms:
+- Work Type selector: Full Time / Part Time / Live In
+- Hours selector: conditional based on work type (Part Time: 0.5-6, Full Time: 6-15, Live In: auto 24)
+- Start/End time: only if not live-in
+
+**Update**: 
+- `src/components/registration/SkillsStep.tsx` — Replace inline work type/hours with shared component
+- `src/pages/Clients.tsx` — Replace hours dropdown in Add New with shared component
+- `src/components/EditClientDialog.tsx` — Replace hours dropdown with shared component
+
+**DB**: Client table already has `hours_needed`. Need to add `work_type` column to clients table.
+
+## 3. Pipeline Stage — Lost Reason & Hold Reason in Add New Form
+
+**File**: `src/pages/Clients.tsx` (Add New tab, lines ~751-762)
+
+Add conditional fields after the pipeline stage picker:
+- If selected stage is "Lost" → show SmartSelect for lost_reason
+- If selected stage is "On Hold" → show textarea for hold_reason
+- Save these values in the payload
+
+## 4. Lead Source Revamp
+
+**File**: `src/components/registration/DocumentsStep.tsx`
+
+Replace the current flat lead_source Select with a structured system:
+
+```text
+Lead Source Options:
+├── Meta Ads
+│   ├── WhatsApp Ad
+│   ├── Instagram Ad
+│   └── Facebook Ad
+├── Referral
+│   ├── Maid Referral → search/link maid by name/phone/ID
+│   ├── Client Referral → search/link client by name/phone
+│   └── Friends/Family
+├── Walk-in
+├── Banner / Poster / Pamphlet
+├── Agency Refer → Agency name input
+├── Phone Call
+└── Other → free text input
+```
+
+**DB Migration**: Add columns to maids table:
+- `referral_source_type` (text) — "maid" | "client" | "friends"
+- `referral_entity_id` (uuid, nullable) — linked maid/client ID
+- `agency_name` (text, nullable)
+- `lead_source_detail` (text, nullable) — for "other" free text
+
+## 5. Shared Service Selector Module
+
+**Create**: `src/components/shared/ServiceSelector.tsx`
+
+Reusable service badge picker used in:
+- Maid registration (ServiceSelectionStep)
+- Client Add New
+- Client Edit Dialog
+- Filters
+
+Single component, same data source (`SERVICE_LABELS`, `SERVICE_ICONS`).
+
+---
+
+## Database Migration
+
+```sql
+ALTER TABLE public.clients 
+  ADD COLUMN IF NOT EXISTS work_type text DEFAULT 'full_time';
+
+ALTER TABLE public.maids
+  ADD COLUMN IF NOT EXISTS referral_source_type text,
+  ADD COLUMN IF NOT EXISTS referral_entity_id uuid,
+  ADD COLUMN IF NOT EXISTS agency_name text,
+  ADD COLUMN IF NOT EXISTS lead_source_detail text;
+```
+
+## Files to Create/Edit
 
 | File | Changes |
 |------|---------|
-| `src/data/fieldDefaults.ts` | Add `slugify()`, add `LOCKED_FIELDS` set |
-| `src/components/SmartSelect.tsx` | Fuzzy duplicate check before inserting suggestion |
-| `src/components/SmartCombobox.tsx` | Same fuzzy check |
-| `src/components/admin/OptionsManager.tsx` | Fuzzy check on add, lock system fields UI |
-| `src/components/admin/ProfileTemplateSettings.tsx` | Rename sections, expand variables, add premade templates |
-| `src/pages/Clients.tsx` | Remove enrollment from Add New, add pipeline_stage picker |
-| `src/components/EditClientDialog.tsx` | Remove duplicate services rendering |
-| `src/components/ClientServiceSkills.tsx` | Verify no duplicate service badges |
+| `src/components/shared/WorkTypeHoursSelector.tsx` | **New** — shared work type + hours picker |
+| `src/components/shared/ServiceSelector.tsx` | **New** — shared service badge picker |
+| `src/components/SmartCombobox.tsx` | Fix: separate click-existing vs add-custom paths |
+| `src/components/registration/SkillsStep.tsx` | Use shared WorkTypeHoursSelector |
+| `src/pages/Clients.tsx` | Use shared components; add lost/hold reason in Add New |
+| `src/components/EditClientDialog.tsx` | Use shared WorkTypeHoursSelector + ServiceSelector |
+| `src/components/registration/DocumentsStep.tsx` | Revamp lead source with structured categories |
+| `src/components/registration/ServiceSelectionStep.tsx` | Use shared ServiceSelector |
+| Migration SQL | Add `work_type` to clients, referral fields to maids |
 
