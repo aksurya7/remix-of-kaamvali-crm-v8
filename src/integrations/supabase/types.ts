@@ -200,6 +200,7 @@ export type Database = {
           knowledge_base_text: string | null
           logo_url: string | null
           max_employees: number | null
+          pdf_html_template: string | null
           primary_color: string | null
           public_fields: Json | null
           sharing_enabled: boolean | null
@@ -216,6 +217,7 @@ export type Database = {
           knowledge_base_text?: string | null
           logo_url?: string | null
           max_employees?: number | null
+          pdf_html_template?: string | null
           primary_color?: string | null
           public_fields?: Json | null
           sharing_enabled?: boolean | null
@@ -232,6 +234,7 @@ export type Database = {
           knowledge_base_text?: string | null
           logo_url?: string | null
           max_employees?: number | null
+          pdf_html_template?: string | null
           primary_color?: string | null
           public_fields?: Json | null
           sharing_enabled?: boolean | null
@@ -348,6 +351,7 @@ export type Database = {
           id: string
           languages: string[]
           lead_source: string
+          maid_id: string | null
           name: string
           native_place: string | null
           phone: string
@@ -384,6 +388,7 @@ export type Database = {
           id?: string
           languages?: string[]
           lead_source?: string
+          maid_id?: string | null
           name: string
           native_place?: string | null
           phone: string
@@ -420,6 +425,7 @@ export type Database = {
           id?: string
           languages?: string[]
           lead_source?: string
+          maid_id?: string | null
           name?: string
           native_place?: string | null
           phone?: string
