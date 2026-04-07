@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 
 interface ClientServiceSkillsProps {
-  selectedServices: ServiceType[];
+  selectedServices: string[];
   skills: Record<string, string[]>;
   onSkillsChange: (skills: Record<string, string[]>) => void;
   notes?: string;

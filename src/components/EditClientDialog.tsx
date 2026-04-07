@@ -135,7 +135,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
     onClose();
   };
 
-  const toggleService = (s: ServiceType) => {
+  const toggleService = (s: string) => {
     setSelectedServices((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
   };
 
