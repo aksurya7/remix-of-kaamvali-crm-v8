@@ -592,7 +592,7 @@ export default function Clients() {
           <TabsTrigger value="auto"><Zap className="mr-1 h-3 w-3" /> Auto Match</TabsTrigger>
           <TabsTrigger value="add"><Plus className="mr-1 h-3 w-3" /> Add New</TabsTrigger>
           {selectedClient && <TabsTrigger value="match"><Target className="mr-1 h-3 w-3" /> Matches</TabsTrigger>}
-          {detailClient && <TabsTrigger value="detail">📋 {detailClient.client_name}</TabsTrigger>}
+          <TabsTrigger value="detail">📋 {detailClient ? detailClient.client_name : "Client Profile"}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="list">
@@ -964,7 +964,14 @@ export default function Clients() {
 
         {/* Client Detail View with Requirements & Revenue */}
         <TabsContent value="detail">
-          {detailClient && (
+          {!detailClient ? (
+            <Card>
+              <CardContent className="py-10 text-center">
+                <p className="text-sm font-medium text-foreground">No client selected</p>
+                <p className="mt-1 text-xs text-muted-foreground">Select a client from the list to view profile, requirements, revenue, and activity.</p>
+              </CardContent>
+            </Card>
+          ) : (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-foreground">{detailClient.client_name}</h3>
