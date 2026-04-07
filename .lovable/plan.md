@@ -1,62 +1,54 @@
 
 
-# Fix Plan: Multiple UX Improvements + Build Error
+# Audit: What Was Implemented vs. What Was Requested
 
-## 1. Fix Build Error — ChatAssistant.tsx
-Cast `data` as `any` on lines 258 and 262 to fix TypeScript strict typing with Supabase's `RejectExcessProperties`.
+## Your requests across messages (3-4 inputs before the last plan):
 
-## 2. Work Hours Dropdown — Context-Sensitive Options
-In `SkillsStep.tsx`, replace the single `WORK_HOURS_OPTIONS` dropdown with filtered options based on `work_type`:
-- **Part Time**: 0.5, 1, 2, 3, 4, 5, 6 hours
-- **Full Time**: 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 hours
-- **Live In**: Auto-set to 24, dropdown disabled
+| # | Request | Status |
+|---|---------|--------|
+| 1 | Bulk delete limit (10 max, admin-controlled) | **NOT DONE** |
+| 2 | Skills validation (at least 1 skill per selected service) | **DONE** in Register.tsx canNext() |
+| 3 | Hide "Other" input boxes unless "Other" selected | **DONE** in BasicInfoStep.tsx |
+| 4 | Client form: after enrolled, attach contract + payment screenshot | **NOT DONE** |
+| 5 | CAC only visible for referral, free/paid toggle | **DONE** in DocumentsStep.tsx |
+| 6 | "Not Ready" sends to dashboard | **DONE** in Register.tsx |
+| 7 | Work hours context-sensitive (part time / full time / live in) | **DONE** in SkillsStep.tsx |
+| 8 | Edit Maid full page instead of dialog | **DONE** — EditMaid.tsx created |
+| 9 | Cook diet type multi-select checkboxes | **DONE** in SkillsStep.tsx |
+| 10 | Client religion "Other" input hidden unless selected | **NOT DONE** — client form doesn't have this pattern applied |
+| 11 | Build error fix (ChatAssistant.tsx) | **DONE** |
 
-When user changes work type, auto-clear incompatible work_hours value.
+## What's Missing — Implementation Plan
 
-## 3. Edit Maid — Full Page Instead of Dialog
-- Create a new route `/maid/:id/edit` in `App.tsx`
-- Create `src/pages/EditMaid.tsx` — reuses the same step components (`BasicInfoStep`, `LocationStep`, `ServiceSelectionStep`, `SkillsStep`, `DocumentsStep`) pre-populated with existing maid data
-- In `MaidProfile.tsx`, change Edit button to navigate to `/maid/${id}/edit` instead of opening `EditMaidDialog`
-- Keep change tracking and reason dialog on save
-- Remove `EditMaidDialog.tsx` usage from MaidProfile
+### 1. Bulk Delete Limit (Admin-Controlled)
+- Add `bulk_delete_limit` column to `company_settings` (default 10) via migration
+- In `MaidList.tsx` and `Clients.tsx`: before bulk soft-delete, fetch limit from `company_settings`, block if `selectedCount > limit` with toast error
+- In `AdminSettings.tsx`: add "Bulk Delete Limit" number input in the Company tab
 
-## 4. Cook Diet Type — Multi-Select Checkboxes
-In `SkillsStep.tsx` `CookExtras`, replace the single `Select` dropdown for Diet Type with checkboxes:
-- Veg, Non-Veg, Vegan, Jain, Eggetarian
-- Store as array in `diet_type` (e.g. `["veg", "jain"]`)
+### 2. Client Form — Contract & Payment Screenshot After Enrolled
+- In `Clients.tsx` "Add New" form: add conditional section when `enrolled_status === "enrolled"` with:
+  - Contract date field
+  - File upload for contract document
+  - File upload for payment screenshot
+- Add `payment_screenshot_url` and `contract_document_url` columns to `clients` table via migration
 
-## 5. CAC — Conditional on Lead Source
-In `DocumentsStep.tsx`:
-- Hide Acquisition Cost field by default
-- Show only when `lead_source === "referral"`
-- When referral: show radio "Free Referral" / "Paid Referral"
-- If Paid: show cost input
-- If Free: set cost to 0
+### 3. Client Form — Religion "Other" Pattern
+- In `Clients.tsx`, find religion dropdown (if exists) and apply same hide-until-Other pattern as BasicInfoStep
+- Check Edit Client dialog too
 
-## 6. "Other" Input Fields — Show Only When Selected
-In `BasicInfoStep.tsx` (religion field) and anywhere else an "Other" custom input is always visible:
-- Hide the custom input box by default
-- Only show when user selects "Other" from the dropdown
+### Database Migration
+```sql
+ALTER TABLE company_settings ADD COLUMN IF NOT EXISTS bulk_delete_limit integer DEFAULT 10;
+ALTER TABLE clients ADD COLUMN IF NOT EXISTS payment_screenshot_url text;
+ALTER TABLE clients ADD COLUMN IF NOT EXISTS contract_document_url text;
+```
 
-## 7. ReadinessDialog — "Not Ready" Goes to Dashboard
-In `Register.tsx`, when user clicks "Not Ready" in the readiness dialog, navigate to `/` (dashboard) instead of just closing the dialog.
-
-## 8. Skills Validation — Require At Least 1 Skill Per Service
-In `Register.tsx` `canNext()` for step 3: check that every selected service has at least 1 skill. Show inline warning in `SkillsStep.tsx` for services missing skills.
-
-## Database Changes
-None required — all changes are frontend logic.
-
-## Files to Edit
-
+### Files to Edit
 | File | Changes |
 |------|---------|
-| `src/pages/ChatAssistant.tsx` | Cast data as `any` (lines 258, 262) |
-| `src/components/registration/SkillsStep.tsx` | Context-sensitive work hours, diet type checkboxes, skill validation warnings |
-| `src/pages/EditMaid.tsx` | **New file** — full-page edit using registration step components |
-| `src/App.tsx` | Add `/maid/:id/edit` route |
-| `src/pages/MaidProfile.tsx` | Navigate to edit page instead of dialog |
-| `src/components/registration/DocumentsStep.tsx` | Conditional CAC (referral → free/paid) |
-| `src/components/registration/BasicInfoStep.tsx` | Hide "Other" input unless selected |
-| `src/pages/Register.tsx` | Skills validation in canNext(), "Not Ready" navigates to dashboard |
+| `src/pages/MaidList.tsx` | Enforce bulk delete limit |
+| `src/pages/Clients.tsx` | Enforce bulk delete limit + enrolled contract/payment upload + religion Other fix |
+| `src/pages/AdminSettings.tsx` | Add bulk delete limit setting |
+| `src/components/EditClientDialog.tsx` | Religion Other fix if applicable |
+| Migration SQL | Add 3 columns |
 
