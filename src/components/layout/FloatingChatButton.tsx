@@ -6,7 +6,7 @@ export default function FloatingChatButton() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  if (pathname === "/chat") return null;
+  if (pathname === "/chat" || pathname.startsWith("/share/")) return null;
 
   return (
     <Button
