@@ -641,6 +641,7 @@ export type Database = {
           id: string
           phone: string | null
           role: string
+          status: string
           updated_at: string
         }
         Insert: {
@@ -651,6 +652,7 @@ export type Database = {
           id: string
           phone?: string | null
           role?: string
+          status?: string
           updated_at?: string
         }
         Update: {
@@ -661,6 +663,7 @@ export type Database = {
           id?: string
           phone?: string | null
           role?: string
+          status?: string
           updated_at?: string
         }
         Relationships: []
