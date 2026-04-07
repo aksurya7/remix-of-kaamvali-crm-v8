@@ -72,7 +72,7 @@ export default function ProfileTemplateSettings() {
     };
     let rendered = htmlTemplate;
     Object.entries(sample).forEach(([k, v]) => {
-      rendered = rendered.replaceAll(k, v);
+      rendered = rendered.split(k).join(v);
     });
     const win = window.open("", "_blank");
     if (win) {
