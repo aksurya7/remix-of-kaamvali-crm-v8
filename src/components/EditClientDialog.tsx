@@ -100,7 +100,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
       payment_mode: form.payment_mode || null,
       contract_document_url: form.contract_document_url || null,
       payment_screenshot_url: form.payment_screenshot_url || null,
-    }).eq("id", client.id);
+    } as any).eq("id", client.id);
 
     if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
 
