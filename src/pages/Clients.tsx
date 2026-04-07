@@ -850,6 +850,49 @@ export default function Clients() {
         <TabsContent value="auto">
           <AutoMatchView clients={clients} maids={maids} weights={weights} onSelectClient={(c) => { setSelectedClient(c); setTab("match"); }} />
         </TabsContent>
+
+        {/* Client Detail View with Requirements & Revenue */}
+        <TabsContent value="detail">
+          {detailClient && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-foreground">{detailClient.client_name}</h3>
+                <Button size="sm" variant="ghost" onClick={() => { setDetailClient(null); setTab("list"); }}>
+                  <X className="mr-1 h-3 w-3" /> Close
+                </Button>
+              </div>
+              <Card>
+                <CardContent className="p-4">
+                  <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                    <div><p className="text-[10px] text-muted-foreground">Phone</p><p className="text-xs font-medium">{detailClient.phone}</p></div>
+                    {detailClient.email && <div><p className="text-[10px] text-muted-foreground">Email</p><p className="text-xs font-medium">{detailClient.email}</p></div>}
+                    <div><p className="text-[10px] text-muted-foreground">Location</p><p className="text-xs font-medium">{detailClient.location}</p></div>
+                    <div><p className="text-[10px] text-muted-foreground">Budget</p><p className="text-xs font-medium">₹{detailClient.budget_min/1000}-{detailClient.budget_max/1000}K</p></div>
+                    <div><p className="text-[10px] text-muted-foreground">Status</p><Badge variant="outline">{detailClient.status}</Badge></div>
+                    {detailClient.enrolled_status === "enrolled" && <div><p className="text-[10px] text-muted-foreground">Enrolled</p><Badge className="bg-blue-100 text-blue-700 text-[10px]">📄 Enrolled</Badge></div>}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Tabs defaultValue="requirements">
+                <TabsList>
+                  <TabsTrigger value="requirements">Requirements</TabsTrigger>
+                  <TabsTrigger value="revenue">Revenue</TabsTrigger>
+                  <TabsTrigger value="activity">Activity</TabsTrigger>
+                </TabsList>
+                <TabsContent value="requirements">
+                  <ClientRequirements clientId={detailClient.id} />
+                </TabsContent>
+                <TabsContent value="revenue">
+                  <RevenueTracker entityType="client" entityId={detailClient.id} />
+                </TabsContent>
+                <TabsContent value="activity">
+                  <ChangeLogViewer entityType="client" entityId={detailClient.id} entityName={detailClient.client_name} open={true} onClose={() => {}} inline />
+                </TabsContent>
+              </Tabs>
+            </div>
+          )}
+        </TabsContent>
       </Tabs>
 
       {editClient && (
