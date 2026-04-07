@@ -51,7 +51,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
 
   const getChanges = (): { field: string; old: string; new: string }[] => {
     const changes: { field: string; old: string; new: string }[] = [];
-    const fields = ["client_name", "phone", "location", "budget_min", "budget_max", "hours_needed", "timing", "bhk", "special_requirements", "status", "lead_type", "ready_to_pay", "contract_offer_amount", "lead_score", "score_note", "pipeline_stage", "lost_reason", "enrolled_status", "contract_start_date", "contract_end_date", "payment_details", "payment_mode", "contract_document_url", "payment_screenshot_url"];
+    const fields = ["client_name", "phone", "email", "location", "budget_min", "budget_max", "hours_needed", "timing", "bhk", "special_requirements", "status", "lead_type", "ready_to_pay", "contract_offer_amount", "lead_score", "score_note", "pipeline_stage", "lost_reason", "enrolled_status", "contract_start_date", "contract_end_date", "payment_details", "payment_mode", "contract_document_url", "payment_screenshot_url"];
     fields.forEach((f) => {
       if (String(form[f] ?? "") !== String(client[f] ?? "")) {
         changes.push({ field: f, old: String(client[f] ?? ""), new: String(form[f] ?? "") });
@@ -76,6 +76,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
     const { error } = await supabase.from("clients").update({
       client_name: form.client_name,
       phone: form.phone,
+      email: form.email || null,
       location: form.location,
       services_needed: selectedServices,
       budget_min: parseInt(form.budget_min) || 0,
@@ -150,6 +151,10 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
             <div className="space-y-1.5">
               <Label>Phone *</Label>
               <Input value={form.phone} onChange={(e) => u("phone", e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Email</Label>
+              <Input type="email" value={form.email || ""} onChange={(e) => u("email", e.target.value)} placeholder="email@example.com" />
             </div>
             <div className="space-y-1.5">
               <Label>Location *</Label>
