@@ -54,7 +54,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
 
   const getChanges = (): { field: string; old: string; new: string }[] => {
     const changes: { field: string; old: string; new: string }[] = [];
-    const fields = ["client_name", "phone", "email", "location", "budget_min", "budget_max", "hours_needed", "timing", "bhk", "special_requirements", "status", "lead_type", "ready_to_pay", "contract_offer_amount", "lead_score", "score_note", "pipeline_stage", "lost_reason", "hold_reason", "enrolled_status", "contract_start_date", "contract_end_date", "payment_details", "payment_mode", "contract_document_url", "payment_screenshot_url", "pref_age_min", "pref_age_max", "pref_religion", "pref_caste", "pref_experience", "pref_experience_years"];
+    const fields = ["client_name", "phone", "email", "location", "budget_min", "budget_max", "hours_needed", "work_type", "timing", "bhk", "special_requirements", "status", "lead_type", "ready_to_pay", "contract_offer_amount", "lead_score", "score_note", "pipeline_stage", "lost_reason", "hold_reason", "enrolled_status", "contract_start_date", "contract_end_date", "payment_details", "payment_mode", "contract_document_url", "payment_screenshot_url", "pref_age_min", "pref_age_max", "pref_religion", "pref_caste", "pref_experience", "pref_experience_years"];
     fields.forEach((f) => {
       if (String(form[f] ?? "") !== String(client[f] ?? "")) {
         changes.push({ field: f, old: String(client[f] ?? ""), new: String(form[f] ?? "") });
@@ -85,6 +85,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
       budget_min: parseInt(form.budget_min) || 0,
       budget_max: parseInt(form.budget_max) || 0,
       hours_needed: form.hours_needed,
+      work_type: form.work_type || "full_time",
       timing: form.timing || null,
       bhk: form.bhk || null,
       special_requirements: form.special_requirements || null,
