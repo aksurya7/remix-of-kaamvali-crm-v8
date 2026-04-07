@@ -5,8 +5,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { ServiceType } from "@/types/maid";
 import SmartSelect from "@/components/SmartSelect";
 import ClientServiceSkills from "@/components/ClientServiceSkills";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,11 +12,12 @@ import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
 import ChangeReasonDialog from "./ChangeReasonDialog";
 import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from "@/components/ui/card";
 import { IndianRupee, Calendar, FileText } from "lucide-react";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import ServiceSelector from "@/components/shared/ServiceSelector";
+import TimingSelector from "@/components/shared/TimingSelector";
+import MaidPreferencesForm from "@/components/shared/MaidPreferencesForm";
 
 interface Props {
   client: any;
