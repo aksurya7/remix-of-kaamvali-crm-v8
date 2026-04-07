@@ -122,7 +122,7 @@ export default function MaidList() {
   const filtered = useMemo(() => {
     return maids.filter((m) => {
       const matchSearch = !search || m.name.toLowerCase().includes(search.toLowerCase()) || m.phone.includes(search) || m.work_area.toLowerCase().includes(search.toLowerCase());
-      const matchService = filterServices.length === 0 || filterServices.every((s) => m.services.includes(s));
+      const matchService = filterServices.length === 0 || filterServices.every((s) => (m.services as string[]).includes(s));
 
       // Condition builder filters
       const locVal = getConditionValue("location");
