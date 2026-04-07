@@ -289,7 +289,7 @@ export default function MaidProfile() {
         </div>
       </div>
 
-      {maid && <EditMaidDialog maid={maid} open={editOpen} onClose={() => setEditOpen(false)} onSaved={(updated) => setMaid(updated)} />}
+      
       {maid && <ChangeLogViewer entityType="maid" entityId={maid.id} entityName={maid.name} open={logOpen} onClose={() => setLogOpen(false)} />}
     </AppLayout>
   );
