@@ -344,7 +344,7 @@ export default function Clients() {
   const [tab, setTab] = useState("list");
   const [selectedClient, setSelectedClient] = useState<ClientRequirement | null>(null);
   const [newReq, setNewReq] = useState<Record<string, any>>({});
-  const [selectedServices, setSelectedServices] = useState<ServiceType[]>([]);
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [clients, setClients] = useState<ClientRequirement[]>([]);
   const [maids, setMaids] = useState<MaidProfile[]>([]);
   const [loading, setLoading] = useState(true);

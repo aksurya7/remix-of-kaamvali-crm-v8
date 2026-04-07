@@ -42,12 +42,12 @@ const LOST_REASONS = [
 export default function EditClientDialog({ client, open, onClose, onSaved, pipelineStages }: Props) {
   const [form, setForm] = useState<any>({ ...client });
   const [showReason, setShowReason] = useState(false);
-  const [selectedServices, setSelectedServices] = useState<ServiceType[]>((client.services_needed || []) as ServiceType[]);
+  const [selectedServices, setSelectedServices] = useState<string[]>((client.services_needed || []) as string[]);
   const { toast } = useToast();
 
   useEffect(() => {
     setForm({ ...client });
-    setSelectedServices((client.services_needed || []) as ServiceType[]);
+    setSelectedServices((client.services_needed || []) as string[]);
   }, [client]);
 
   const u = (k: string, v: any) => setForm((p: any) => ({ ...p, [k]: v }));
