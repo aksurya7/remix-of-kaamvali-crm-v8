@@ -201,6 +201,8 @@ export default function Register() {
         lead_source: formData.lead_source || "other",
         acquisition_cost: formData.acquisition_cost ? parseInt(formData.acquisition_cost) : 0,
         documents,
+        date_of_birth: formData.date_of_birth || null,
+        marriage_anniversary: formData.marriage_anniversary || null,
       } as any);
 
       if (error) {

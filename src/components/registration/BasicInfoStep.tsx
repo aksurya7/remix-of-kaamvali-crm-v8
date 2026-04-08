@@ -170,7 +170,7 @@ export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar 
         {/* Age */}
         <div className="space-y-1.5">
           <Label htmlFor="age">Age</Label>
-          <Input id="age" type="number" placeholder="Age" value={data.age || ""} onChange={(e) => onChange("age", e.target.value)} />
+          <SmartSelect fieldName="age" value={data.age ? String(data.age) : ""} onChange={(v) => onChange("age", v)} placeholder="Select age" />
         </div>
 
         {/* Gender */}
@@ -196,6 +196,18 @@ export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar 
         <div className="space-y-1.5">
           <Label>Community</Label>
           <CommunitySelect religion={data.religion || ""} value={data.community || ""} onChange={(v) => onChange("community", v)} />
+        </div>
+
+        {/* Date of Birth */}
+        <div className="space-y-1.5">
+          <Label htmlFor="date_of_birth">Date of Birth</Label>
+          <Input id="date_of_birth" type="date" value={data.date_of_birth || ""} onChange={(e) => onChange("date_of_birth", e.target.value)} />
+        </div>
+
+        {/* Marriage Anniversary */}
+        <div className="space-y-1.5">
+          <Label htmlFor="marriage_anniversary">Marriage Anniversary</Label>
+          <Input id="marriage_anniversary" type="date" value={data.marriage_anniversary || ""} onChange={(e) => onChange("marriage_anniversary", e.target.value)} />
         </div>
 
         {/* Aadhaar */}

@@ -133,7 +133,25 @@ export default function Step1FastEntry({ form, onChange, selectedServices, onSer
             disabled={disabled}
           />
         </div>
-      </div>
+        </div>
+        <div className="space-y-1.5">
+          <Label>Date of Birth</Label>
+          <Input
+            type="date"
+            value={form.date_of_birth || ""}
+            onChange={(e) => onChange("date_of_birth", e.target.value)}
+            disabled={disabled}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Marriage Anniversary</Label>
+          <Input
+            type="date"
+            value={form.marriage_anniversary || ""}
+            onChange={(e) => onChange("marriage_anniversary", e.target.value)}
+            disabled={disabled}
+          />
+        </div>
 
       <ServiceSelector
         selected={selectedServices}

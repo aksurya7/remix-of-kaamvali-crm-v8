@@ -1,5 +1,6 @@
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import SmartSelect from "@/components/SmartSelect";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -58,8 +59,8 @@ export default function DocumentsStep({ data, onChange, existingReferrers = [] }
       {/* Salary & Experience */}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="salary">Salary Expectation (₹)</Label>
-          <Input id="salary" type="number" placeholder="e.g. 15000" value={data.salary_expectation || ""} onChange={(e) => onChange("salary_expectation", e.target.value)} />
+          <Label>Salary Expectation (₹)</Label>
+          <SmartSelect fieldName="salary" value={data.salary_expectation || ""} onChange={(v) => onChange("salary_expectation", v)} placeholder="Select salary" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="experience">Experience (years)</Label>
