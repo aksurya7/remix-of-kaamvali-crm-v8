@@ -6,14 +6,19 @@ interface ServiceSelectorProps {
   onChange: (services: string[]) => void;
   variant?: "cards" | "badges";
   label?: string;
+  singleSelect?: boolean;
 }
 
-export default function ServiceSelector({ selected, onChange, variant = "cards", label }: ServiceSelectorProps) {
+export default function ServiceSelector({ selected, onChange, variant = "cards", label, singleSelect = false }: ServiceSelectorProps) {
   const { categories, iconMap, labelMap } = useServiceCategories();
 
   const toggle = (key: string) => {
-    const updated = selected.includes(key) ? selected.filter((x) => x !== key) : [...selected, key];
-    onChange(updated);
+    if (singleSelect) {
+      onChange(selected.includes(key) ? [] : [key]);
+    } else {
+      const updated = selected.includes(key) ? selected.filter((x) => x !== key) : [...selected, key];
+      onChange(updated);
+    }
   };
 
   if (variant === "badges") {
