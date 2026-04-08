@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { SERVICE_LABELS, ServiceType, ClientRequirement, MaidProfile, SERVICE_ICONS } from "@/types/maid";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
@@ -24,7 +24,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
 import SmartSelect from "@/components/SmartSelect";
 import ClientServiceSkills from "@/components/ClientServiceSkills";
-import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2, Trash2, Search, X, Zap, Users, Briefcase, ChevronDown, ChevronUp, MessageCircle, Edit, History, CheckSquare, CheckCircle2, XCircle } from "lucide-react";
+import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2, Trash2, Search, X, Zap, Users, User, Briefcase, ChevronDown, ChevronUp, MessageCircle, Edit, History, CheckSquare, CheckCircle2, XCircle } from "lucide-react";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { getMatchShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
 import { supabase } from "@/integrations/supabase/client";
@@ -347,6 +347,7 @@ function AutoMatchView({ clients, maids, weights, onSelectClient }: {
 }
 
 export default function Clients() {
+  const navigate = useNavigate();
   const [tab, setTab] = useState("list");
   const [selectedClient, setSelectedClient] = useState<ClientRequirement | null>(null);
   const [newReq, setNewReq] = useState<Record<string, any>>({});
@@ -644,73 +645,66 @@ export default function Clients() {
                {filteredClients.map((client) => {
                 const completion = getClientCompletion(client);
                 return (
-                <div key={client.id} className="flex items-start gap-2">
+                <div key={client.id} className="flex items-center gap-2">
                   {selectionMode && (
                     <Checkbox
                       checked={selectedClients.has(client.id)}
                       onCheckedChange={() => toggleClientSelect(client.id)}
-                      className="mt-4"
                     />
                   )}
-                  <Card className="flex-1">
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="font-medium text-foreground">{client.client_name}</p>
-                          {(client as any).lead_score > 0 && (
-                            <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${(client as any).lead_score >= 7 ? "bg-green-100 text-green-700" : (client as any).lead_score >= 4 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>
-                              {(client as any).lead_score}
-                            </span>
-                          )}
+                  <Card className="flex-1 hover:shadow-md transition-shadow cursor-pointer" onClick={() => navigate(`/client/${client.id}`)}>
+                    <CardContent className="p-3">
+                      <div className="flex items-center gap-3">
+                        {/* Avatar */}
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                          {client.client_name.charAt(0).toUpperCase()}
                         </div>
-                        <div className="mt-1 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                          <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {client.location}</span>
-                          <span className="flex items-center gap-1"><IndianRupee className="h-3 w-3" /> {client.budget_min/1000}-{client.budget_max/1000}K</span>
-                          {client.timing && <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {client.timing}</span>}
+                        {/* Info */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-medium text-foreground truncate">{client.client_name}</p>
+                            {(client as any).lead_score > 0 && (
+                              <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${(client as any).lead_score >= 7 ? "bg-green-100 text-green-700" : (client as any).lead_score >= 4 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>
+                                {(client as any).lead_score}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                            <span className="flex items-center gap-0.5"><MapPin className="h-3 w-3" /> {client.location || "—"}</span>
+                            <span>₹ {client.budget_min/1000}-{client.budget_max/1000}K</span>
+                            <span>{client.phone}</span>
+                          </div>
                         </div>
-                        <div className="mt-1.5 flex flex-wrap gap-1">
-                          {client.services_needed.map((s) => (
-                            <Badge key={s} variant="outline" className="text-[10px]">{SERVICE_ICONS[s as ServiceType]} {SERVICE_LABELS[s as ServiceType]}</Badge>
-                          ))}
-                        </div>
-                        <div className="mt-1.5 flex items-center gap-2 flex-wrap">
-                          <Badge variant="outline" className="text-[10px]">{client.status}</Badge>
+                        {/* Badges */}
+                        <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                          <Badge variant="outline" className="text-[9px] h-5">{client.status}</Badge>
                           {(client as any).pipeline_stage && (client as any).pipeline_stage !== "fresh" && (
-                            <Badge variant="secondary" className="text-[10px]">📌 {(client as any).pipeline_stage}</Badge>
+                            <Badge variant="secondary" className="text-[9px] h-5">📌 {(client as any).pipeline_stage}</Badge>
                           )}
-                          {(client as any).pipeline_stage === "Lost" && (client as any).lost_reason && (
-                            <Badge variant="destructive" className="text-[10px]">❌ {(client as any).lost_reason}</Badge>
-                          )}
-                          {(client as any).pipeline_stage === "On Hold" && (client as any).hold_reason && (
-                            <Badge className="text-[10px] bg-yellow-100 text-yellow-800">⏸ {(client as any).hold_reason}</Badge>
-                          )}
-                          {(client as any).lead_type === "legit" && <Badge className="text-[10px] bg-green-100 text-green-700">✅ Legit</Badge>}
-                          {(client as any).lead_type === "not_legit" && <Badge className="text-[10px] bg-red-100 text-red-700">❌ Not Legit</Badge>}
-                          {(client as any).enrolled_status === "enrolled" && <Badge className="text-[10px] bg-blue-100 text-blue-700">📄 Enrolled</Badge>}
+                          {(client as any).enrolled_status === "enrolled" && <Badge className="text-[9px] h-5 bg-blue-100 text-blue-700">Enrolled</Badge>}
                           <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
                         </div>
+                        {/* Actions */}
+                        <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                          <Button size="sm" variant="outline" className="h-7 text-[10px] px-2" onClick={() => navigate(`/client/${client.id}`)}>
+                            <User className="mr-1 h-3 w-3" /> View
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setEditClient(client)}>
+                            <Edit className="h-3 w-3" />
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => { setSelectedClient(client as any); setTab("match"); }}>
+                            <Target className="h-3 w-3" />
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => setDeleteTarget({ id: client.id, name: client.client_name })}>
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-green-600" onClick={() => setWaClientDialog(client)}>
+                            <MessageCircle className="h-3 w-3" />
+                          </Button>
+                        </div>
                       </div>
-                      <div className="flex flex-col gap-1 shrink-0 ml-2">
-                        <Button size="sm" variant="outline" onClick={() => setEditClient(client)}>
-                          <Edit className="mr-1 h-3 w-3" /> Edit
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => { setSelectedClient(client as any); setTab("match"); }}>
-                          <Target className="mr-1 h-3 w-3" /> Match
-                        </Button>
-                        <Button size="sm" variant="ghost" className="text-xs" onClick={() => setLogClient(client)}>
-                          <History className="mr-1 h-3 w-3" /> Log
-                        </Button>
-                        <Button size="sm" variant="ghost" className="text-destructive text-xs" onClick={() => setDeleteTarget({ id: client.id, name: client.client_name })}>
-                          <Trash2 className="mr-1 h-3 w-3" /> Delete
-                        </Button>
-                        <Button size="sm" variant="ghost" className="text-green-600 text-xs" onClick={() => setWaClientDialog(client)}>
-                          <MessageCircle className="mr-1 h-3 w-3" /> WA
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                    </CardContent>
+                  </Card>
                 </div>
                 );
               })}

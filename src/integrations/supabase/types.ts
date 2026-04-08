@@ -122,6 +122,62 @@ export type Database = {
         }
         Relationships: []
       }
+      client_replacements: {
+        Row: {
+          client_id: string
+          cost_impact: number | null
+          created_at: string | null
+          days_since_last_replacement: number | null
+          id: string
+          new_maid_id: string | null
+          notes: string | null
+          old_maid_id: string | null
+          reason: string | null
+          replacement_date: string | null
+          requested_by: string | null
+          satisfaction_rating: number | null
+          share_id: string | null
+        }
+        Insert: {
+          client_id: string
+          cost_impact?: number | null
+          created_at?: string | null
+          days_since_last_replacement?: number | null
+          id?: string
+          new_maid_id?: string | null
+          notes?: string | null
+          old_maid_id?: string | null
+          reason?: string | null
+          replacement_date?: string | null
+          requested_by?: string | null
+          satisfaction_rating?: number | null
+          share_id?: string | null
+        }
+        Update: {
+          client_id?: string
+          cost_impact?: number | null
+          created_at?: string | null
+          days_since_last_replacement?: number | null
+          id?: string
+          new_maid_id?: string | null
+          notes?: string | null
+          old_maid_id?: string | null
+          reason?: string | null
+          replacement_date?: string | null
+          requested_by?: string | null
+          satisfaction_rating?: number | null
+          share_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_replacements_share_id_fkey"
+            columns: ["share_id"]
+            isOneToOne: false
+            referencedRelation: "profile_shares"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_requirements: {
         Row: {
           assigned_maid_id: string | null
@@ -233,6 +289,7 @@ export type Database = {
           location: string
           lost_reason: string | null
           marriage_anniversary: string | null
+          max_replacements: number | null
           num_persons: number | null
           payment_details: string | null
           payment_mode: string | null
@@ -250,6 +307,7 @@ export type Database = {
           primary_service: string | null
           ready_to_pay: boolean | null
           ready_to_pay_status: string | null
+          replacements_used: number | null
           score_note: string | null
           services_needed: string[]
           special_requirements: string | null
@@ -282,6 +340,7 @@ export type Database = {
           location: string
           lost_reason?: string | null
           marriage_anniversary?: string | null
+          max_replacements?: number | null
           num_persons?: number | null
           payment_details?: string | null
           payment_mode?: string | null
@@ -299,6 +358,7 @@ export type Database = {
           primary_service?: string | null
           ready_to_pay?: boolean | null
           ready_to_pay_status?: string | null
+          replacements_used?: number | null
           score_note?: string | null
           services_needed?: string[]
           special_requirements?: string | null
@@ -331,6 +391,7 @@ export type Database = {
           location?: string
           lost_reason?: string | null
           marriage_anniversary?: string | null
+          max_replacements?: number | null
           num_persons?: number | null
           payment_details?: string | null
           payment_mode?: string | null
@@ -348,6 +409,7 @@ export type Database = {
           primary_service?: string | null
           ready_to_pay?: boolean | null
           ready_to_pay_status?: string | null
+          replacements_used?: number | null
           score_note?: string | null
           services_needed?: string[]
           special_requirements?: string | null
