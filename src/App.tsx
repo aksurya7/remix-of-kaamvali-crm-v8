@@ -7,7 +7,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { FieldOptionsProvider } from "@/hooks/useFieldOptions";
 import { AuthProvider } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import FloatingChatButton from "@/components/layout/FloatingChatButton";
+
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Register from "./pages/Register";
@@ -61,7 +61,7 @@ const App = () => (
                 <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
-              <FloatingChatButton />
+              
             </BrowserRouter>
           </TooltipProvider>
         </FieldOptionsProvider>
