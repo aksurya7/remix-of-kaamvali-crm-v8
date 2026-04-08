@@ -86,17 +86,21 @@ export type Database = {
       client_requirements: {
         Row: {
           assigned_maid_id: string | null
+          baby_age: string | null
           budget_max: number
           budget_min: number
           client_id: string
           created_at: string
           family_members: number | null
+          has_pets: boolean | null
           hiring_timeline: string | null
           hours_needed: string
           house_type: string | null
           id: string
           location: string
           notes: string | null
+          pet_count: number | null
+          pet_types: string[] | null
           service_type: string
           status: string
           stay_type: string | null
@@ -106,17 +110,21 @@ export type Database = {
         }
         Insert: {
           assigned_maid_id?: string | null
+          baby_age?: string | null
           budget_max?: number
           budget_min?: number
           client_id: string
           created_at?: string
           family_members?: number | null
+          has_pets?: boolean | null
           hiring_timeline?: string | null
           hours_needed?: string
           house_type?: string | null
           id?: string
           location?: string
           notes?: string | null
+          pet_count?: number | null
+          pet_types?: string[] | null
           service_type: string
           status?: string
           stay_type?: string | null
@@ -126,17 +134,21 @@ export type Database = {
         }
         Update: {
           assigned_maid_id?: string | null
+          baby_age?: string | null
           budget_max?: number
           budget_min?: number
           client_id?: string
           created_at?: string
           family_members?: number | null
+          has_pets?: boolean | null
           hiring_timeline?: string | null
           hours_needed?: string
           house_type?: string | null
           id?: string
           location?: string
           notes?: string | null
+          pet_count?: number | null
+          pet_types?: string[] | null
           service_type?: string
           status?: string
           stay_type?: string | null
@@ -477,6 +489,8 @@ export type Database = {
           marriage_anniversary: string | null
           name: string
           native_place: string | null
+          pet_friendly: boolean | null
+          pet_types_handled: string[] | null
           phone: string
           photo_url: string | null
           primary_service: string | null
@@ -524,6 +538,8 @@ export type Database = {
           marriage_anniversary?: string | null
           name: string
           native_place?: string | null
+          pet_friendly?: boolean | null
+          pet_types_handled?: string[] | null
           phone: string
           photo_url?: string | null
           primary_service?: string | null
@@ -571,6 +587,8 @@ export type Database = {
           marriage_anniversary?: string | null
           name?: string
           native_place?: string | null
+          pet_friendly?: boolean | null
+          pet_types_handled?: string[] | null
           phone?: string
           photo_url?: string | null
           primary_service?: string | null

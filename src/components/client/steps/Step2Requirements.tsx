@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import SmartSelect from "@/components/SmartSelect";
 import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee } from "lucide-react";
 
@@ -27,13 +28,19 @@ interface Requirement {
   urgency: string;
   hiring_timeline: string | null;
   stay_type: string | null;
+  has_pets: boolean;
+  pet_types: string[];
+  pet_count: number;
+  baby_age: string | null;
 }
 
 interface Props {
   clientId: string;
 }
 
-const EMPTY_FORM = {
+const PET_OPTIONS = ["Dog", "Cat", "Bird", "Fish", "Rabbit", "Hamster", "Other"];
+
+const EMPTY_FORM: Record<string, any> = {
   service_type: "",
   location: "",
   budget_min: "",
@@ -47,6 +54,10 @@ const EMPTY_FORM = {
   urgency: "normal",
   hiring_timeline: "",
   stay_type: "",
+  has_pets: false,
+  pet_types: [],
+  pet_count: "",
+  baby_age: "",
 };
 
 export default function Step2Requirements({ clientId }: Props) {
@@ -58,7 +69,7 @@ export default function Step2Requirements({ clientId }: Props) {
   const { toast } = useToast();
   const { categories, labelMap, iconMap } = useServiceCategories();
 
-  const fetch = async () => {
+  const fetchReqs = async () => {
     const { data } = await supabase
       .from("client_requirements")
       .select("*")
@@ -66,20 +77,24 @@ export default function Step2Requirements({ clientId }: Props) {
       .order("created_at", { ascending: false });
     if (data) setRequirements(data as any[]);
     setLoading(false);
-    // Auto-show form if empty
     if (!data || data.length === 0) setShowForm(true);
   };
 
-  useEffect(() => { fetch(); }, [clientId]);
+  useEffect(() => { fetchReqs(); }, [clientId]);
 
   const u = (k: string, v: any) => setForm((p) => ({ ...p, [k]: v }));
+
+  const togglePetType = (pet: string) => {
+    const current: string[] = form.pet_types || [];
+    u("pet_types", current.includes(pet) ? current.filter((p: string) => p !== pet) : [...current, pet]);
+  };
 
   const save = async () => {
     if (!form.service_type) {
       toast({ title: "Select a service", variant: "destructive" });
       return;
     }
-    const payload = {
+    const payload: any = {
       client_id: clientId,
       service_type: form.service_type,
       location: form.location || "",
@@ -94,10 +109,14 @@ export default function Step2Requirements({ clientId }: Props) {
       urgency: form.urgency || "normal",
       hiring_timeline: form.hiring_timeline || null,
       stay_type: form.stay_type || null,
+      has_pets: form.has_pets || false,
+      pet_types: form.pet_types || [],
+      pet_count: parseInt(form.pet_count) || 0,
+      baby_age: form.baby_age || null,
     };
 
     if (editId) {
-      const { error } = await supabase.from("client_requirements").update(payload as any).eq("id", editId);
+      const { error } = await supabase.from("client_requirements").update(payload).eq("id", editId);
       if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
       toast({ title: "Requirement updated ✅" });
     } else {
@@ -105,20 +124,20 @@ export default function Step2Requirements({ clientId }: Props) {
         toast({ title: "Max 10 requirements", variant: "destructive" });
         return;
       }
-      const { error } = await supabase.from("client_requirements").insert(payload as any);
+      const { error } = await supabase.from("client_requirements").insert(payload);
       if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
       toast({ title: "Requirement added ✅" });
     }
     setForm({ ...EMPTY_FORM });
     setShowForm(false);
     setEditId(null);
-    fetch();
+    fetchReqs();
   };
 
   const remove = async (id: string) => {
     await supabase.from("client_requirements").delete().eq("id", id);
     toast({ title: "Removed" });
-    fetch();
+    fetchReqs();
   };
 
   const startEdit = (r: Requirement) => {
@@ -136,6 +155,10 @@ export default function Step2Requirements({ clientId }: Props) {
       urgency: r.urgency || "normal",
       hiring_timeline: r.hiring_timeline || "",
       stay_type: r.stay_type || "",
+      has_pets: r.has_pets || false,
+      pet_types: r.pet_types || [],
+      pet_count: r.pet_count?.toString() || "",
+      baby_age: r.baby_age || "",
     });
     setEditId(r.id);
     setShowForm(true);
@@ -149,6 +172,8 @@ export default function Step2Requirements({ clientId }: Props) {
       default: return "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400";
     }
   };
+
+  const isBabyCare = form.service_type === "babysitter" || form.service_type === "baby_care";
 
   if (loading) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>;
 
@@ -270,6 +295,56 @@ export default function Step2Requirements({ clientId }: Props) {
                   </SelectContent>
                 </Select>
               </div>
+
+              {/* Baby Age - shown only for baby care services */}
+              {isBabyCare && (
+                <div className="space-y-1">
+                  <Label className="text-xs">👶 Baby Age</Label>
+                  <Select value={form.baby_age || ""} onValueChange={(v) => u("baby_age", v)}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select age" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="newborn">Newborn (0-3 months)</SelectItem>
+                      <SelectItem value="infant">Infant (3-12 months)</SelectItem>
+                      <SelectItem value="toddler">Toddler (1-3 years)</SelectItem>
+                      <SelectItem value="preschool">Preschool (3-5 years)</SelectItem>
+                      <SelectItem value="school_age">School Age (5-10 years)</SelectItem>
+                      <SelectItem value="preteen">Preteen (10-13 years)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {/* Pet Module */}
+              <div className="space-y-2 sm:col-span-2 rounded-md border p-3">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-medium">🐾 Do you have pets?</Label>
+                  <Switch checked={form.has_pets || false} onCheckedChange={(v) => u("has_pets", v)} />
+                </div>
+                {form.has_pets && (
+                  <div className="space-y-2 pt-1">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Select Pet Types</Label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {PET_OPTIONS.map((pet) => (
+                          <Badge
+                            key={pet}
+                            variant={(form.pet_types || []).includes(pet) ? "default" : "outline"}
+                            className="cursor-pointer text-[10px]"
+                            onClick={() => togglePetType(pet)}
+                          >
+                            {pet}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Number of Pets</Label>
+                      <Input type="number" className="h-9 text-xs w-24" min="1" max="20" placeholder="e.g. 2" value={form.pet_count || ""} onChange={(e) => u("pet_count", e.target.value)} />
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-1 sm:col-span-2">
                 <Label className="text-xs">Notes</Label>
                 <Textarea className="text-xs" rows={2} value={form.notes || ""} onChange={(e) => u("notes", e.target.value)} placeholder="Any specific details..." />
@@ -310,6 +385,8 @@ export default function Step2Requirements({ clientId }: Props) {
                   {req.stay_type && <span>• {req.stay_type === "live_in" ? "Live-in" : req.stay_type === "rotational" ? "Rotational" : "Day"}</span>}
                   {req.house_type && <span>• {req.house_type}</span>}
                   {req.hiring_timeline && <span>• {req.hiring_timeline.replace(/_/g, " ")}</span>}
+                  {req.has_pets && <span>• 🐾 {req.pet_count} pet{req.pet_count !== 1 ? "s" : ""}</span>}
+                  {req.baby_age && <span>• 👶 {req.baby_age}</span>}
                 </div>
                 {req.notes && <p className="mt-1 text-[10px] text-muted-foreground">{req.notes}</p>}
               </div>

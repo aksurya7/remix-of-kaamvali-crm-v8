@@ -56,8 +56,8 @@ export default function WorkTypeHoursSelector({
           <Select value={workType} onValueChange={handleWorkTypeChange}>
             <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="full_time">Full Time (6-15 hrs)</SelectItem>
               <SelectItem value="part_time">Part Time (30 min - 6 hrs)</SelectItem>
+              <SelectItem value="full_time">Full Time (6-15 hrs)</SelectItem>
               <SelectItem value="live_in">Live In (24 hrs)</SelectItem>
             </SelectContent>
           </Select>
