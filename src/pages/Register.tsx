@@ -211,6 +211,7 @@ export default function Register() {
         setStep(0);
         setFormData({});
         setSelectedServices([]);
+        setPrimaryService("");
       }
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
