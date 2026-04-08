@@ -262,8 +262,8 @@ export default function SharePipelineView({ entityType, entityId }: Props) {
                   {/* Rejection reason */}
                   {share.status === "rejected" && share.rejection_reason && (
                     <div className="rounded-md bg-red-50 dark:bg-red-900/20 p-2">
-                      <p className="text-[10px] font-semibold text-red-600">❌ Rejection Reason</p>
-                      <p className="text-xs">{share.rejection_reason}</p>
+                      <p className="text-[10px] font-semibold text-destructive">❌ Rejection Reason</p>
+                      <p className="text-xs text-foreground">{share.rejection_reason}</p>
                     </div>
                   )}
 
