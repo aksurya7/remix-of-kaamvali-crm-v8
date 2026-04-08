@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import SmartSelect from "@/components/SmartSelect";
+import ServiceSelector from "@/components/shared/ServiceSelector";
 import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee } from "lucide-react";
 
 interface Requirement {
@@ -25,12 +26,12 @@ interface Requirement {
   notes: string | null;
   family_members: number | null;
   house_type: string | null;
-  urgency: string;
   hiring_timeline: string | null;
   stay_type: string | null;
   has_pets: boolean;
   pet_types: string[];
   pet_count: number;
+  pet_counts: Record<string, number>;
   baby_age: string | null;
 }
 
@@ -52,12 +53,11 @@ const EMPTY_FORM: Record<string, any> = {
   notes: "",
   family_members: "",
   house_type: "",
-  urgency: "normal",
   hiring_timeline: "",
   stay_type: "",
   has_pets: false,
   pet_types: [],
-  pet_count: "",
+  pet_counts: {},
   baby_age: "",
 };
 
@@ -96,7 +96,22 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
 
   const togglePetType = (pet: string) => {
     const current: string[] = form.pet_types || [];
-    u("pet_types", current.includes(pet) ? current.filter((p: string) => p !== pet) : [...current, pet]);
+    const counts: Record<string, number> = { ...(form.pet_counts || {}) };
+    if (current.includes(pet)) {
+      u("pet_types", current.filter((p: string) => p !== pet));
+      delete counts[pet];
+      u("pet_counts", counts);
+    } else {
+      u("pet_types", [...current, pet]);
+      counts[pet] = 1;
+      u("pet_counts", counts);
+    }
+  };
+
+  const updatePetCount = (pet: string, count: number) => {
+    const counts: Record<string, number> = { ...(form.pet_counts || {}) };
+    counts[pet] = Math.max(1, count);
+    u("pet_counts", counts);
   };
 
   const handleWorkTypeChange = (v: string) => {
@@ -114,6 +129,9 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       toast({ title: "Select a service", variant: "destructive" });
       return;
     }
+    const petCounts: Record<string, number> = form.pet_counts || {};
+    const totalPets = Object.values(petCounts).reduce((a: number, b: number) => a + b, 0);
+
     const payload: any = {
       client_id: clientId,
       service_type: form.service_type,
@@ -126,12 +144,12 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       notes: form.notes || null,
       family_members: parseInt(form.family_members) || null,
       house_type: form.house_type || null,
-      urgency: form.urgency || "normal",
       hiring_timeline: form.hiring_timeline || null,
       stay_type: form.stay_type || null,
       has_pets: form.has_pets || false,
       pet_types: form.pet_types || [],
-      pet_count: parseInt(form.pet_count) || 0,
+      pet_count: totalPets,
+      pet_counts: petCounts,
       baby_age: form.baby_age || null,
     };
 
@@ -161,6 +179,13 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   };
 
   const startEdit = (r: Requirement) => {
+    const petCounts = (r as any).pet_counts || {};
+    // Backward compat: if pet_counts is empty but pet_types exist, init counts to 1
+    const counts: Record<string, number> = {};
+    (r.pet_types || []).forEach((pt) => {
+      counts[pt] = petCounts[pt] || 1;
+    });
+
     setForm({
       service_type: r.service_type,
       location: r.location,
@@ -172,12 +197,11 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       notes: r.notes || "",
       family_members: r.family_members?.toString() || "",
       house_type: r.house_type || "",
-      urgency: r.urgency || "normal",
       hiring_timeline: r.hiring_timeline || "",
       stay_type: r.stay_type || "",
       has_pets: r.has_pets || false,
       pet_types: r.pet_types || [],
-      pet_count: r.pet_count?.toString() || "",
+      pet_counts: counts,
       baby_age: r.baby_age || "",
     });
     setEditId(r.id);
@@ -218,18 +242,19 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
         <Card className="border-dashed border-primary/40">
           <CardContent className="p-4 space-y-3">
             <p className="text-xs font-semibold text-primary">{editId ? "Edit Requirement" : "New Requirement"}</p>
+
+            {/* Service Selector — unified badges */}
+            <div className="space-y-1">
+              <Label className="text-xs">Service *</Label>
+              <ServiceSelector
+                selected={form.service_type ? [form.service_type] : []}
+                onChange={(svcs) => u("service_type", svcs[0] || "")}
+                variant="badges"
+                singleSelect
+              />
+            </div>
+
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <Label className="text-xs">Service *</Label>
-                <Select value={form.service_type || ""} onValueChange={(v) => u("service_type", v)}>
-                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select service" /></SelectTrigger>
-                  <SelectContent>
-                    {categories.map((svc) => (
-                      <SelectItem key={svc.key} value={svc.key}>{svc.icon} {svc.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
               <div className="space-y-1">
                 <Label className="text-xs">Location</Label>
                 <SmartSelect fieldName="location" value={form.location || ""} onChange={(v) => u("location", v)} placeholder="Area" />
@@ -308,18 +333,6 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
               </div>
 
               <div className="space-y-1">
-                <Label className="text-xs">Urgency</Label>
-                <Select value={form.urgency || "normal"} onValueChange={(v) => u("urgency", v)}>
-                  <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="normal">Normal</SelectItem>
-                    <SelectItem value="urgent">🔥 Urgent</SelectItem>
-                    <SelectItem value="immediate">⚡ Immediate</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1">
                 <Label className="text-xs">Hiring Timeline</Label>
                 <Select value={form.hiring_timeline || ""} onValueChange={(v) => u("hiring_timeline", v)}>
                   <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select" /></SelectTrigger>
@@ -364,7 +377,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 </div>
               )}
 
-              {/* Pet Module */}
+              {/* Pet Module — per-type counts */}
               <div className="space-y-2 sm:col-span-2 rounded-md border p-3">
                 <div className="flex items-center justify-between">
                   <Label className="text-xs font-medium">🐾 Do you have pets?</Label>
@@ -387,10 +400,24 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                         ))}
                       </div>
                     </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs">Number of Pets</Label>
-                      <Input type="number" className="h-9 text-xs w-24" min="1" max="20" placeholder="e.g. 2" value={form.pet_count || ""} onChange={(e) => u("pet_count", e.target.value)} />
-                    </div>
+                    {/* Per-pet-type count inputs */}
+                    {(form.pet_types || []).length > 0 && (
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        {(form.pet_types || []).map((pet: string) => (
+                          <div key={pet} className="space-y-1">
+                            <Label className="text-[10px] text-muted-foreground">How many {pet}s?</Label>
+                            <Input
+                              type="number"
+                              className="h-8 text-xs w-full"
+                              min="1"
+                              max="20"
+                              value={(form.pet_counts || {})[pet] || 1}
+                              onChange={(e) => updatePetCount(pet, parseInt(e.target.value) || 1)}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -414,44 +441,44 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       {requirements.length === 0 && !showForm && (
         <p className="text-xs text-muted-foreground text-center py-4">No requirements yet. Add one to get started.</p>
       )}
-      {requirements.map((req) => (
-        <Card key={req.id}>
-          <CardContent className="p-3">
-            <div className="flex items-start justify-between">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-medium">{iconMap[req.service_type]} {labelMap[req.service_type] || req.service_type}</span>
-                  <Badge className={`text-[10px] ${statusColor(req.status)}`}>{req.status}</Badge>
-                  {req.urgency !== "normal" && (
-                    <Badge variant="destructive" className="text-[10px]">
-                      {req.urgency === "immediate" ? "⚡ Immediate" : "🔥 Urgent"}
-                    </Badge>
-                  )}
+      {requirements.map((req) => {
+        const petCounts = (req as any).pet_counts || {};
+        const petSummary = Object.entries(petCounts).map(([type, count]) => `${count} ${type}`).join(", ");
+
+        return (
+          <Card key={req.id}>
+            <CardContent className="p-3">
+              <div className="flex items-start justify-between">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-medium">{iconMap[req.service_type]} {labelMap[req.service_type] || req.service_type}</span>
+                    <Badge className={`text-[10px] ${statusColor(req.status)}`}>{req.status}</Badge>
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {req.location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {req.location}</span>}
+                    <span className="flex items-center gap-1"><IndianRupee className="h-3 w-3" /> {req.budget_min / 1000}-{req.budget_max / 1000}K</span>
+                    <span>{req.hours_needed}h • {req.work_type?.replace(/_/g, " ")}</span>
+                    {req.stay_type && <span>• {req.stay_type === "live_in" ? "Live-in" : req.stay_type === "rotational" ? "Rotational" : "Day"}</span>}
+                    {req.house_type && <span>• {req.house_type}</span>}
+                    {req.hiring_timeline && <span>• {req.hiring_timeline.replace(/_/g, " ")}</span>}
+                    {req.has_pets && petSummary && <span>• 🐾 {petSummary}</span>}
+                    {req.baby_age && <span>• 👶 {req.baby_age}</span>}
+                  </div>
+                  {req.notes && <p className="mt-1 text-[10px] text-muted-foreground">{req.notes}</p>}
                 </div>
-                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  {req.location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {req.location}</span>}
-                  <span className="flex items-center gap-1"><IndianRupee className="h-3 w-3" /> {req.budget_min / 1000}-{req.budget_max / 1000}K</span>
-                  <span>{req.hours_needed}h • {req.work_type?.replace(/_/g, " ")}</span>
-                  {req.stay_type && <span>• {req.stay_type === "live_in" ? "Live-in" : req.stay_type === "rotational" ? "Rotational" : "Day"}</span>}
-                  {req.house_type && <span>• {req.house_type}</span>}
-                  {req.hiring_timeline && <span>• {req.hiring_timeline.replace(/_/g, " ")}</span>}
-                  {req.has_pets && <span>• 🐾 {req.pet_count} pet{req.pet_count !== 1 ? "s" : ""}</span>}
-                  {req.baby_age && <span>• 👶 {req.baby_age}</span>}
+                <div className="flex gap-1 shrink-0">
+                  <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => startEdit(req)}>
+                    <Edit className="h-3 w-3" />
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => remove(req.id)}>
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
                 </div>
-                {req.notes && <p className="mt-1 text-[10px] text-muted-foreground">{req.notes}</p>}
               </div>
-              <div className="flex gap-1 shrink-0">
-                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => startEdit(req)}>
-                  <Edit className="h-3 w-3" />
-                </Button>
-                <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => remove(req.id)}>
-                  <Trash2 className="h-3 w-3" />
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      ))}
+            </CardContent>
+          </Card>
+        );
+      })}
     </div>
   );
 }

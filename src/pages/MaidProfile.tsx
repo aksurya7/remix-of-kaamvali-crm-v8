@@ -18,6 +18,9 @@ import { getMaidShareText, getWhatsAppShareLink, getWhatsAppLink } from "@/lib/w
 import ChangeLogViewer from "@/components/ChangeLogViewer";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import RevenueTracker from "@/components/RevenueTracker";
+import AssignmentManager from "@/components/shared/AssignmentManager";
+import SharePipelineView from "@/components/shared/SharePipelineView";
+import ShareWithClientDialog from "@/components/shared/ShareWithClientDialog";
 
 import { useTheme } from "@/components/ThemeProvider";
 
@@ -28,6 +31,7 @@ export default function MaidProfile() {
   const [loading, setLoading] = useState(true);
   const [logOpen, setLogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const { toast } = useToast();
   const { companyPhone } = useTheme();
 
@@ -83,9 +87,10 @@ export default function MaidProfile() {
   const cookDetails = maid.cook_details as any;
   const completion = getMaidCompletion(maid);
 
+  const shareUrl = `${window.location.origin}/share/maid/${maid.id}`;
+
   const copyShareLink = () => {
-    navigator.clipboard.writeText(`${window.location.origin}/share/maid/${maid.id}`);
-    toast({ title: "Share Link Copied!" });
+    setShareDialogOpen(true);
   };
 
   const shareWhatsApp = () => {
@@ -266,6 +271,20 @@ export default function MaidProfile() {
           </CardContent>
         </Card>
 
+        {/* Assignments — Working With */}
+        <Card className="mb-3">
+          <CardContent className="p-4">
+            <AssignmentManager entityType="maid" entityId={maid.id} />
+          </CardContent>
+        </Card>
+
+        {/* Share Pipeline — Shared With Clients */}
+        <Card className="mb-3">
+          <CardContent className="p-4">
+            <SharePipelineView entityType="maid" entityId={maid.id} />
+          </CardContent>
+        </Card>
+
         {/* Revenue (Admin Only) */}
         <Card className="mb-3">
           <CardContent className="p-4">
@@ -286,6 +305,7 @@ export default function MaidProfile() {
       
       {maid && <ChangeLogViewer entityType="maid" entityId={maid.id} entityName={maid.name} open={logOpen} onClose={() => setLogOpen(false)} />}
       {maid && <DeleteConfirmDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={deleteMaid} entityName={maid.name} entityType="maid" />}
+      {maid && <ShareWithClientDialog open={shareDialogOpen} onClose={() => setShareDialogOpen(false)} maidId={maid.id} maidName={maid.name} shareUrl={shareUrl} />}
     </AppLayout>
   );
 }
