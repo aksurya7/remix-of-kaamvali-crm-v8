@@ -5,10 +5,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Switch } from "@/components/ui/switch";
 import { LANGUAGES, LANGUAGE_PROFICIENCY } from "@/data/serviceSkills";
 import { Upload, Plus, X, Camera, Search } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+
+const PET_OPTIONS = ["Dog", "Cat", "Bird", "Fish", "Rabbit", "Hamster", "Other"];
 
 interface DocumentsStepProps {
   data: Record<string, any>;
