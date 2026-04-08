@@ -203,6 +203,9 @@ export default function Register() {
         documents,
         date_of_birth: formData.date_of_birth || null,
         marriage_anniversary: formData.marriage_anniversary || null,
+        community: formData.community || null,
+        pet_friendly: formData.pet_friendly || false,
+        pet_types_handled: formData.pet_types_handled || [],
       } as any);
 
       if (error) {
