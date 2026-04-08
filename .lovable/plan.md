@@ -1,62 +1,131 @@
 
 
-## Plan: Unify Client Forms (New + Edit) and Restructure Step 1
+## Plan: Fix Pet Module, Unify Service Selector, Add Assignment Tracking & Share Pipeline
 
-### Problem
-1. **Edit Client Dialog** and **New Client Wizard** use completely different layouts and components
-2. `ClientRequirements.tsx` (used in Edit) is an older version missing pets, baby age, urgency, timeline fields
-3. Step 1 currently has too many fields (location, work type, budget, services, skills) — should only have Name + Phone
-4. No pet module in Step 1 quick form or Edit dialog requirements
+### Summary
+Fix pet count per type, replace requirement service dropdown with the shared ServiceSelector cards, remove urgency, lock contract to enrolled-only, and add two new features: maid-client assignment linking and profile share tracking pipeline.
 
-### Changes
+---
 
-#### 1. Simplify Step 1 — Only Name + Phone
-**File: `src/components/client/steps/Step1FastEntry.tsx`**
-- Keep only: Client Name, Phone (with duplicate detection)
-- Remove from Step 1: Location, WorkType, Hours, Budget Min/Max, ServiceSelector, PrimaryService, ClientServiceSkills
-- These all move into the requirement form (Step 2)
+### 1. Pet Module — Per-Pet-Type Count Inputs
 
-**File: `src/components/client/ClientRegistrationWizard.tsx`**
-- Update `saveClient()` validation: only require name + phone (no location/services check)
-- Update payload: only save `client_name`, `phone`, `pipeline_stage`
-- Remove `selectedServices`, `primaryService` state from wizard level (requirements handle this now)
+**Current**: Single `pet_count` number for all pets combined.
+**New**: When user selects "Dog" and "Cat", show two separate number inputs — "How many Dogs?" and "How many Cats?" — one per selected type.
 
-#### 2. Unify Requirements Component
-**Replace `src/components/ClientRequirements.tsx`** with a wrapper that reuses `Step2Requirements.tsx`
+**File**: `src/components/shared/ClientRequirementsManager.tsx`
+- Change `pet_count: number` to `pet_counts: Record<string, number>` (e.g. `{ "Dog": 2, "Cat": 1 }`)
+- Store as JSON in existing `pet_types` (text[]) + new approach: store counts in a JSONB field
 
-- Rename/refactor `Step2Requirements` to be a shared component (e.g. `src/components/shared/ClientRequirementsManager.tsx`)
-- It already has: service, location, budget, hours, stay type, house type, urgency, timeline, pets, baby age, notes
-- Add `work_type` selector (Part Time → Full Time → Live In) into the requirement form if not already prominent
-- Use this single component in both:
-  - Wizard Step 2
-  - Edit Client Dialog (replacing old `ClientRequirements`)
+**Database migration**: Add `pet_counts jsonb default '{}'` to `client_requirements`. Keep `pet_types` and `pet_count` for backward compat.
 
-#### 3. Restructure Edit Client Dialog
-**File: `src/components/EditClientDialog.tsx`**
-- **Section 1**: Basic Info — Name, Phone, Email only (mirrors Step 1)
-- **Section 2**: Requirements — embed the unified `ClientRequirementsManager` component (same as wizard Step 2, with pets, baby age, etc.)
-- **Section 3**: Maid Preferences (keep as-is)
-- **Section 4**: Lead Qualification (keep as-is)
-- **Section 5**: Contract (keep as-is, shown when enrolled)
-- Remove duplicate fields that are now in requirements (location, services, budget, work type, hours, bhk from top-level form)
+---
 
-#### 4. Service + Skills in Requirements
-- Each requirement already captures `service_type` — add `ClientServiceSkills` display per requirement
-- Add `PrimaryServiceSelector` logic: when client has multiple requirements with different services, one can be marked primary
+### 2. Replace Service Dropdown with Shared ServiceSelector
+
+**Current**: Requirements form uses a `<Select>` dropdown for service type.
+**New**: Use the same `ServiceSelector` component (badge variant) used in maid registration. This becomes THE single service selector across the entire app.
+
+**File**: `src/components/shared/ClientRequirementsManager.tsx`
+- Replace service `<Select>` with `<ServiceSelector variant="badges" />` (single-select mode — add `singleSelect` prop to ServiceSelector)
+- Same component used in: maid registration, client requirements, filters, Genie
+
+**File**: `src/components/shared/ServiceSelector.tsx`
+- Add optional `singleSelect?: boolean` prop — when true, clicking replaces selection instead of toggling
+
+---
+
+### 3. Remove Urgency Field
+
+**File**: `src/components/shared/ClientRequirementsManager.tsx`
+- Remove urgency `<Select>`, remove from `EMPTY_FORM`, remove from save payload, remove from requirement card display
+- Keep column in DB (no migration needed), just stop showing/saving it
+
+---
+
+### 4. Contract Tab — Only When Enrolled
+
+**Current**: Already conditional on `enrolled_status === "enrolled"` in EditClientDialog — confirmed working.
+**Wizard Step 5**: Check if Step5Contract also respects this. If not, gate it.
+
+**File**: `src/components/client/steps/Step5Contract.tsx` — wrap content with enrolled check
+
+---
+
+### 5. New Feature: Maid-Client Assignment Tracking
+
+When a client is enrolled, allow linking one or more maids to the client.
+
+**New table**: `client_maid_assignments`
+```sql
+CREATE TABLE client_maid_assignments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  client_id uuid NOT NULL,
+  maid_id uuid NOT NULL,
+  service_type text,
+  agreed_salary integer DEFAULT 0,
+  start_date date DEFAULT CURRENT_DATE,
+  end_date date,
+  status text DEFAULT 'active', -- active, ended, replaced
+  notes text,
+  created_at timestamptz DEFAULT now()
+);
+ALTER TABLE client_maid_assignments ENABLE ROW LEVEL SECURITY;
+-- RLS: anon + authenticated full access (internal CRM)
+```
+
+**UI — Client Side** (`EditClientDialog.tsx` enrolled section):
+- New card: "👥 Assigned Maids" showing linked maids with basic details (name, maid_id, service, salary, location)
+- Add/remove assignment button
+- Searchable maid picker (search by name/phone/maid_id)
+
+**UI — Maid Side** (`MaidProfile.tsx`):
+- New card: "👤 Working With" showing linked client(s) with basic details (name, phone, location)
+
+---
+
+### 6. New Feature: Profile Share Pipeline (Share → Shortlisted → Hired → Rejected)
+
+**New table**: `profile_shares`
+```sql
+CREATE TABLE profile_shares (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  maid_id uuid NOT NULL,
+  client_id uuid NOT NULL,
+  shared_by text DEFAULT 'Admin',
+  status text DEFAULT 'shared', -- shared, shortlisted, hired, rejected
+  notes text,
+  created_at timestamptz DEFAULT now(),
+  updated_at timestamptz DEFAULT now()
+);
+ALTER TABLE profile_shares ENABLE ROW LEVEL SECURITY;
+```
+
+**Share Flow** (`MaidProfile.tsx` — copyShareLink):
+- Instead of direct clipboard copy, show a dialog: "Select Client" with searchable client list
+- After selecting client → copy link to clipboard + insert `profile_shares` record
+- Log activity with client + maid IDs
+
+**Client Profile** (`EditClientDialog.tsx`):
+- New section: "📋 Shared Profiles" — list of maids shared with this client
+- Each entry shows: maid name, maid_id, date shared, status badge
+- Dropdown to change status: Shared → Shortlisted → Hired → Rejected
+
+**Maid Profile** (`MaidProfile.tsx`):
+- New section: "📤 Shared With Clients" — list of clients this maid was shared with
+- Shows: client name, date, status
+
+---
 
 ### Files to Create/Edit
+
 | File | Action |
 |------|--------|
-| `src/components/shared/ClientRequirementsManager.tsx` | Create — extracted from Step2Requirements, reusable |
-| `src/components/client/steps/Step1FastEntry.tsx` | Simplify to Name + Phone only |
-| `src/components/client/steps/Step2Requirements.tsx` | Import shared component |
-| `src/components/client/ClientRegistrationWizard.tsx` | Remove service/location state, simplify save |
-| `src/components/EditClientDialog.tsx` | Replace inline fields with shared requirements manager |
-| `src/components/ClientRequirements.tsx` | Delete (replaced by shared component) |
-
-### What stays the same
-- Steps 3-5 of wizard unchanged
-- Database schema unchanged (all fields already exist)
-- Phone duplicate detection stays in Step 1
-- All requirement fields (pets, baby age, urgency, timeline) preserved
+| `src/components/shared/ClientRequirementsManager.tsx` | Fix pet per-type counts, replace service dropdown with ServiceSelector badges, remove urgency |
+| `src/components/shared/ServiceSelector.tsx` | Add `singleSelect` prop |
+| `src/components/EditClientDialog.tsx` | Add Assignment section + Share Pipeline section |
+| `src/pages/MaidProfile.tsx` | Add "Working With" card + "Shared With" card + share-with-client dialog |
+| `src/components/shared/ShareWithClientDialog.tsx` | Create — client picker + share action |
+| `src/components/shared/AssignmentManager.tsx` | Create — manage maid-client assignments |
+| `src/components/shared/SharePipelineView.tsx` | Create — display shared profiles with status |
+| DB migration | Add `pet_counts`, `client_maid_assignments`, `profile_shares` tables |
 
