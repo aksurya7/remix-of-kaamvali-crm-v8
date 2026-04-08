@@ -14,6 +14,8 @@ import { Slider } from "@/components/ui/slider";
 import { Card, CardContent } from "@/components/ui/card";
 import MaidPreferencesForm from "@/components/shared/MaidPreferencesForm";
 import ClientRequirementsManager from "@/components/shared/ClientRequirementsManager";
+import AssignmentManager from "@/components/shared/AssignmentManager";
+import SharePipelineView from "@/components/shared/SharePipelineView";
 
 interface Props {
   client: any;
@@ -262,66 +264,82 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
 
           {/* Section 5: Contract (when enrolled) */}
           {form.enrolled_status === "enrolled" && (
-            <Card className="mt-4">
-              <CardContent className="p-4 space-y-4">
-                <h3 className="text-sm font-semibold text-primary">📄 Contract Management</h3>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label>Contract Start Date</Label>
-                    <Input type="date" value={form.contract_start_date || ""} onChange={(e) => u("contract_start_date", e.target.value)} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Contract End Date</Label>
-                    <Input type="date" value={form.contract_end_date || ""} onChange={(e) => u("contract_end_date", e.target.value)} />
-                  </div>
-                  {daysLeft !== null && (
-                    <div className="sm:col-span-2 rounded-md bg-muted p-3 text-center">
-                      <p className="text-xs text-muted-foreground">Days Left</p>
-                      <p className={`text-2xl font-bold ${daysLeft <= 7 ? "text-destructive" : daysLeft <= 30 ? "text-yellow-600" : "text-green-600"}`}>
-                        {daysLeft}
-                      </p>
+            <>
+              {/* Assignments */}
+              <Card className="mt-4">
+                <CardContent className="p-4">
+                  <AssignmentManager entityType="client" entityId={client.id} />
+                </CardContent>
+              </Card>
+
+              <Card className="mt-4">
+                <CardContent className="p-4 space-y-4">
+                  <h3 className="text-sm font-semibold text-primary">📄 Contract Management</h3>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label>Contract Start Date</Label>
+                      <Input type="date" value={form.contract_start_date || ""} onChange={(e) => u("contract_start_date", e.target.value)} />
                     </div>
-                  )}
-                  <div className="space-y-1.5">
-                    <Label>Payment Mode</Label>
-                    <SmartSelect fieldName="payment_mode" value={form.payment_mode || ""} onChange={(v) => u("payment_mode", v)} placeholder="Select" />
+                    <div className="space-y-1.5">
+                      <Label>Contract End Date</Label>
+                      <Input type="date" value={form.contract_end_date || ""} onChange={(e) => u("contract_end_date", e.target.value)} />
+                    </div>
+                    {daysLeft !== null && (
+                      <div className="sm:col-span-2 rounded-md bg-muted p-3 text-center">
+                        <p className="text-xs text-muted-foreground">Days Left</p>
+                        <p className={`text-2xl font-bold ${daysLeft <= 7 ? "text-destructive" : daysLeft <= 30 ? "text-yellow-600" : "text-green-600"}`}>
+                          {daysLeft}
+                        </p>
+                      </div>
+                    )}
+                    <div className="space-y-1.5">
+                      <Label>Payment Mode</Label>
+                      <SmartSelect fieldName="payment_mode" value={form.payment_mode || ""} onChange={(v) => u("payment_mode", v)} placeholder="Select" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Payment Details</Label>
+                      <Input value={form.payment_details || ""} onChange={(e) => u("payment_details", e.target.value)} placeholder="Transaction ID, reference..." />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Contract Document</Label>
+                      <Input type="file" accept=".pdf,.jpg,.png,.jpeg" onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const path = `contracts/client_${Date.now()}_${file.name}`;
+                        const { error } = await supabase.storage.from("maid-documents").upload(path, file);
+                        if (!error) {
+                          const { data } = supabase.storage.from("maid-documents").getPublicUrl(path);
+                          u("contract_document_url", data.publicUrl);
+                        }
+                      }} />
+                      {form.contract_document_url && <a href={form.contract_document_url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">View document</a>}
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Payment Screenshot</Label>
+                      <Input type="file" accept=".jpg,.png,.jpeg,.pdf" onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const path = `payments/client_${Date.now()}_${file.name}`;
+                        const { error } = await supabase.storage.from("maid-documents").upload(path, file);
+                        if (!error) {
+                          const { data } = supabase.storage.from("maid-documents").getPublicUrl(path);
+                          u("payment_screenshot_url", data.publicUrl);
+                        }
+                      }} />
+                      {form.payment_screenshot_url && <a href={form.payment_screenshot_url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">View screenshot</a>}
+                    </div>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label>Payment Details</Label>
-                    <Input value={form.payment_details || ""} onChange={(e) => u("payment_details", e.target.value)} placeholder="Transaction ID, reference..." />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Contract Document</Label>
-                    <Input type="file" accept=".pdf,.jpg,.png,.jpeg" onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const path = `contracts/client_${Date.now()}_${file.name}`;
-                      const { error } = await supabase.storage.from("maid-documents").upload(path, file);
-                      if (!error) {
-                        const { data } = supabase.storage.from("maid-documents").getPublicUrl(path);
-                        u("contract_document_url", data.publicUrl);
-                      }
-                    }} />
-                    {form.contract_document_url && <a href={form.contract_document_url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">View document</a>}
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Payment Screenshot</Label>
-                    <Input type="file" accept=".jpg,.png,.jpeg,.pdf" onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const path = `payments/client_${Date.now()}_${file.name}`;
-                      const { error } = await supabase.storage.from("maid-documents").upload(path, file);
-                      if (!error) {
-                        const { data } = supabase.storage.from("maid-documents").getPublicUrl(path);
-                        u("payment_screenshot_url", data.publicUrl);
-                      }
-                    }} />
-                    {form.payment_screenshot_url && <a href={form.payment_screenshot_url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">View screenshot</a>}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </>
           )}
+
+          {/* Share Pipeline — always visible */}
+          <Card className="mt-4">
+            <CardContent className="p-4">
+              <SharePipelineView entityType="client" entityId={client.id} />
+            </CardContent>
+          </Card>
 
           <div className="flex justify-end gap-2 mt-4">
             <Button variant="outline" onClick={onClose}>Cancel</Button>
