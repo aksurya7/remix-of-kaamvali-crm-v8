@@ -43,6 +43,8 @@ export const FIELD_LABELS: Record<string, string> = {
   work_type: "Work Types",
   lead_type: "Lead Types",
   lost_reason: "Lost Reasons",
+  age: "Age Options",
+  salary: "Salary Options",
 };
 
 // System-managed fields that admin cannot add/remove custom values for
