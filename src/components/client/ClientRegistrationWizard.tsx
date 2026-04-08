@@ -147,6 +147,8 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
     }
     if (step === 5) {
       await updateClient({
+        date_of_birth: form.date_of_birth || null,
+        marriage_anniversary: form.marriage_anniversary || null,
         enrolled_status: form.enrolled_status || "not_enrolled",
         contract_start_date: form.contract_start_date || null,
         contract_end_date: form.contract_end_date || null,
