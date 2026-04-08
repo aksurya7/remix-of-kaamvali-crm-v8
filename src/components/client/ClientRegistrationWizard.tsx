@@ -98,7 +98,6 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
     logActivity("client_added", `Added client "${form.client_name}"`, "client", inserted.id);
     toast({ title: "✅ Client saved", description: "Now add requirements or skip ahead." });
     setSaving(false);
-    onClientSaved();
     return true;
   };
 
@@ -112,11 +111,15 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
 
   const handleNext = async () => {
     if (step === 1) {
-      if (!savedClientId) {
+      const needsInitialSave = !savedClientId;
+      if (needsInitialSave) {
         const ok = await saveClient();
         if (!ok) return;
       }
       setStep(2);
+      if (needsInitialSave) {
+        void onClientSaved();
+      }
       return;
     }
     if (step === 3) {
