@@ -40,6 +40,11 @@ const CLIENT_FIELDS: { key: string; label: string; required: boolean; check: (c:
   { key: "bhk", label: "BHK", required: false, check: (c) => !!c.bhk },
   { key: "num_persons", label: "Persons", required: false, check: (c) => c.num_persons != null && c.num_persons > 0 },
   { key: "special_requirements", label: "Special Requirements", required: false, check: (c) => !!c.special_requirements },
+  { key: "lead_type", label: "Lead Type", required: false, check: (c) => !!c.lead_type && c.lead_type !== "unknown" },
+  { key: "lead_score", label: "Lead Score", required: false, check: (c) => c.lead_score > 0 },
+  { key: "ready_to_pay_status", label: "Agency Fees Status", required: false, check: (c) => !!c.ready_to_pay_status && c.ready_to_pay_status !== "not_asked" },
+  { key: "pref_religion", label: "Maid Religion Pref", required: false, check: (c) => !!c.pref_religion },
+  { key: "pref_experience", label: "Experience Pref", required: false, check: (c) => !!c.pref_experience && c.pref_experience !== "any" },
 ];
 
 export function getMaidCompletion(maid: any): CompletionResult {
