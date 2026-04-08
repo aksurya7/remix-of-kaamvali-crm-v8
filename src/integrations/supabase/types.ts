@@ -83,6 +83,45 @@ export type Database = {
         }
         Relationships: []
       }
+      client_maid_assignments: {
+        Row: {
+          agreed_salary: number | null
+          client_id: string
+          created_at: string | null
+          end_date: string | null
+          id: string
+          maid_id: string
+          notes: string | null
+          service_type: string | null
+          start_date: string | null
+          status: string | null
+        }
+        Insert: {
+          agreed_salary?: number | null
+          client_id: string
+          created_at?: string | null
+          end_date?: string | null
+          id?: string
+          maid_id: string
+          notes?: string | null
+          service_type?: string | null
+          start_date?: string | null
+          status?: string | null
+        }
+        Update: {
+          agreed_salary?: number | null
+          client_id?: string
+          created_at?: string | null
+          end_date?: string | null
+          id?: string
+          maid_id?: string
+          notes?: string | null
+          service_type?: string | null
+          start_date?: string | null
+          status?: string | null
+        }
+        Relationships: []
+      }
       client_requirements: {
         Row: {
           assigned_maid_id: string | null
@@ -100,6 +139,7 @@ export type Database = {
           location: string
           notes: string | null
           pet_count: number | null
+          pet_counts: Json | null
           pet_types: string[] | null
           service_type: string
           status: string
@@ -124,6 +164,7 @@ export type Database = {
           location?: string
           notes?: string | null
           pet_count?: number | null
+          pet_counts?: Json | null
           pet_types?: string[] | null
           service_type: string
           status?: string
@@ -148,6 +189,7 @@ export type Database = {
           location?: string
           notes?: string | null
           pet_count?: number | null
+          pet_counts?: Json | null
           pet_types?: string[] | null
           service_type?: string
           status?: string
@@ -680,6 +722,39 @@ export type Database = {
           is_default?: boolean
           name?: string
           sort_order?: number
+        }
+        Relationships: []
+      }
+      profile_shares: {
+        Row: {
+          client_id: string
+          created_at: string | null
+          id: string
+          maid_id: string
+          notes: string | null
+          shared_by: string | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          client_id: string
+          created_at?: string | null
+          id?: string
+          maid_id: string
+          notes?: string | null
+          shared_by?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          client_id?: string
+          created_at?: string | null
+          id?: string
+          maid_id?: string
+          notes?: string | null
+          shared_by?: string | null
+          status?: string | null
+          updated_at?: string | null
         }
         Relationships: []
       }
