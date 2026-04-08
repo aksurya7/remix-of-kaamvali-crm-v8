@@ -6,18 +6,14 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import SmartSelect from "@/components/SmartSelect";
-import ClientServiceSkills from "@/components/ClientServiceSkills";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
 import ChangeReasonDialog from "./ChangeReasonDialog";
 import { Slider } from "@/components/ui/slider";
 import { Card, CardContent } from "@/components/ui/card";
-import { IndianRupee, Calendar, FileText } from "lucide-react";
-import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
-import ServiceSelector from "@/components/shared/ServiceSelector";
-import TimingSelector from "@/components/shared/TimingSelector";
 import MaidPreferencesForm from "@/components/shared/MaidPreferencesForm";
+import ClientRequirementsManager from "@/components/shared/ClientRequirementsManager";
 
 interface Props {
   client: any;
@@ -41,29 +37,22 @@ const LOST_REASONS = [
 export default function EditClientDialog({ client, open, onClose, onSaved, pipelineStages }: Props) {
   const [form, setForm] = useState<any>({ ...client });
   const [showReason, setShowReason] = useState(false);
-  const [selectedServices, setSelectedServices] = useState<string[]>((client.services_needed || []) as string[]);
   const { toast } = useToast();
 
   useEffect(() => {
     setForm({ ...client });
-    setSelectedServices((client.services_needed || []) as string[]);
   }, [client]);
 
   const u = (k: string, v: any) => setForm((p: any) => ({ ...p, [k]: v }));
 
   const getChanges = (): { field: string; old: string; new: string }[] => {
     const changes: { field: string; old: string; new: string }[] = [];
-    const fields = ["client_name", "phone", "email", "location", "budget_min", "budget_max", "hours_needed", "work_type", "timing", "bhk", "special_requirements", "status", "lead_type", "ready_to_pay", "contract_offer_amount", "lead_score", "score_note", "pipeline_stage", "lost_reason", "hold_reason", "enrolled_status", "contract_start_date", "contract_end_date", "payment_details", "payment_mode", "contract_document_url", "payment_screenshot_url", "pref_age_min", "pref_age_max", "pref_religion", "pref_caste", "pref_experience", "pref_experience_years"];
+    const fields = ["client_name", "phone", "email", "status", "lead_type", "ready_to_pay", "contract_offer_amount", "lead_score", "score_note", "pipeline_stage", "lost_reason", "hold_reason", "enrolled_status", "contract_start_date", "contract_end_date", "payment_details", "payment_mode", "contract_document_url", "payment_screenshot_url", "pref_age_min", "pref_age_max", "pref_religion", "pref_caste", "pref_experience", "pref_experience_years", "special_requirements", "ready_to_pay_status", "date_of_birth", "marriage_anniversary"];
     fields.forEach((f) => {
       if (String(form[f] ?? "") !== String(client[f] ?? "")) {
         changes.push({ field: f, old: String(client[f] ?? ""), new: String(form[f] ?? "") });
       }
     });
-    const oldSvcs = (client.services_needed || []).sort().join(",");
-    const newSvcs = selectedServices.sort().join(",");
-    if (oldSvcs !== newSvcs) {
-      changes.push({ field: "services_needed", old: oldSvcs, new: newSvcs });
-    }
     return changes;
   };
 
@@ -79,14 +68,6 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
       client_name: form.client_name,
       phone: form.phone,
       email: form.email || null,
-      location: form.location,
-      services_needed: selectedServices,
-      budget_min: parseInt(form.budget_min) || 0,
-      budget_max: parseInt(form.budget_max) || 0,
-      hours_needed: form.hours_needed,
-      work_type: form.work_type || "full_time",
-      timing: form.timing || null,
-      bhk: form.bhk || null,
       special_requirements: form.special_requirements || null,
       status: form.status,
       lead_type: form.lead_type || "unknown",
@@ -113,6 +94,8 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
       pref_experience: form.pref_experience || "any",
       pref_experience_years: parseInt(form.pref_experience_years) || null,
       pref_notes: form.pref_notes || null,
+      date_of_birth: form.date_of_birth || null,
+      marriage_anniversary: form.marriage_anniversary || null,
     } as any).eq("id", client.id);
 
     if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
@@ -132,12 +115,8 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
     logActivity("client_edited", `Edited ${client.client_name}: ${changes.map((c) => c.field).join(", ")}`, "client", client.id);
     toast({ title: "Client Updated ✅" });
     setShowReason(false);
-    onSaved({ ...client, ...form, services_needed: selectedServices });
+    onSaved({ ...client, ...form });
     onClose();
-  };
-
-  const toggleService = (s: string) => {
-    setSelectedServices((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
   };
 
   const daysLeft = form.contract_end_date
@@ -153,76 +132,51 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Client — {client.client_name}</DialogTitle>
-            <DialogDescription>Update client details, lead qualification, and contract info.</DialogDescription>
+            <DialogDescription>Update client details, requirements, and contract info.</DialogDescription>
           </DialogHeader>
 
-          {/* Basic Info */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>Name *</Label>
-              <Input value={form.client_name} onChange={(e) => u("client_name", e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Phone *</Label>
-              <Input value={form.phone} onChange={(e) => u("phone", e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Email</Label>
-              <Input type="email" value={form.email || ""} onChange={(e) => u("email", e.target.value)} placeholder="email@example.com" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Location *</Label>
-              <SmartSelect fieldName="location" value={form.location} onChange={(v) => u("location", v)} placeholder="Select area" />
-            </div>
-            <WorkTypeHoursSelector
-              workType={form.work_type || "full_time"}
-              workHours={form.hours_needed || "8"}
-              onWorkTypeChange={(v) => u("work_type", v)}
-              onWorkHoursChange={(v) => u("hours_needed", v)}
-              showTimePicker={false}
-            />
-            <div className="space-y-1.5">
-              <Label>Budget Min (₹)</Label>
-              <Input type="number" value={form.budget_min || ""} onChange={(e) => u("budget_min", e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Budget Max (₹)</Label>
-              <Input type="number" value={form.budget_max || ""} onChange={(e) => u("budget_max", e.target.value)} />
-            </div>
-            {(form.work_type || "full_time") !== "live_in" && (
-              <div className="space-y-1.5 sm:col-span-2">
-                <TimingSelector value={form.timing || ""} onChange={(v) => u("timing", v)} />
+          {/* Section 1: Basic Info — Name, Phone, Email */}
+          <Card>
+            <CardContent className="p-4 space-y-3">
+              <h3 className="text-sm font-semibold text-primary">📋 Basic Info</h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>Name *</Label>
+                  <Input value={form.client_name} onChange={(e) => u("client_name", e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Phone *</Label>
+                  <Input value={form.phone} onChange={(e) => u("phone", e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Email</Label>
+                  <Input type="email" value={form.email || ""} onChange={(e) => u("email", e.target.value)} placeholder="email@example.com" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Date of Birth</Label>
+                  <Input type="date" value={form.date_of_birth || ""} onChange={(e) => u("date_of_birth", e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Marriage Anniversary</Label>
+                  <Input type="date" value={form.marriage_anniversary || ""} onChange={(e) => u("marriage_anniversary", e.target.value)} />
+                </div>
               </div>
-            )}
-            <div className="space-y-1.5">
-              <Label>BHK</Label>
-              <Input value={form.bhk || ""} onChange={(e) => u("bhk", e.target.value)} />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <ServiceSelector
-                selected={selectedServices}
-                onChange={setSelectedServices}
-                variant="badges"
-                label="Services Needed"
-              />
-            </div>
-            {/* Service skills for client */}
-            {selectedServices.length > 0 && (
-              <div className="sm:col-span-2">
-                <ClientServiceSkills
-                  selectedServices={selectedServices}
-                  skills={form.client_skills || {}}
-                  onSkillsChange={(s) => u("client_skills", s)}
-                />
-              </div>
-            )}
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Special Requirements</Label>
-              <Textarea value={form.special_requirements || ""} onChange={(e) => u("special_requirements", e.target.value)} rows={2} />
-            </div>
+            </CardContent>
+          </Card>
+
+          {/* Section 2: Requirements — Unified shared component */}
+          <Card className="mt-4">
+            <CardContent className="p-4">
+              <ClientRequirementsManager clientId={client.id} compact />
+            </CardContent>
+          </Card>
+
+          {/* Section 3: Maid Preferences */}
+          <div className="mt-4">
+            <MaidPreferencesForm form={form} onChange={u} />
           </div>
 
-          {/* Lead Qualification */}
+          {/* Section 4: Lead Qualification */}
           <Card className="mt-4">
             <CardContent className="p-4 space-y-4">
               <h3 className="text-sm font-semibold text-primary">📊 Lead Qualification</h3>
@@ -283,8 +237,12 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                   <Slider value={[form.lead_score || 0]} min={0} max={10} step={1} onValueChange={([v]) => u("lead_score", v)} />
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label>Score Note (why this score?) *</Label>
+                  <Label>Score Note</Label>
                   <Textarea value={form.score_note || ""} onChange={(e) => u("score_note", e.target.value)} rows={2} placeholder="Explain why you gave this score..." />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label>Special Requirements</Label>
+                  <Textarea value={form.special_requirements || ""} onChange={(e) => u("special_requirements", e.target.value)} rows={2} />
                 </div>
                 {showLostReason && (
                   <div className="space-y-1.5 sm:col-span-2">
@@ -295,19 +253,14 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                 {showHoldReason && (
                   <div className="space-y-1.5 sm:col-span-2">
                     <Label>Hold Reason *</Label>
-                    <Textarea value={form.hold_reason || ""} onChange={(e) => u("hold_reason", e.target.value)} rows={2} placeholder="Why is this client on hold?" />
+                    <Textarea value={form.hold_reason || ""} onChange={(e) => u("hold_reason", e.target.value)} rows={2} />
                   </div>
                 )}
               </div>
             </CardContent>
           </Card>
 
-          {/* Maid Preferences */}
-          <div className="mt-4">
-            <MaidPreferencesForm form={form} onChange={u} />
-          </div>
-
-          {/* Contract Management (when enrolled) */}
+          {/* Section 5: Contract (when enrolled) */}
           {form.enrolled_status === "enrolled" && (
             <Card className="mt-4">
               <CardContent className="p-4 space-y-4">
@@ -349,7 +302,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                         u("contract_document_url", data.publicUrl);
                       }
                     }} />
-                    {form.contract_document_url && <a href={form.contract_document_url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">View current document</a>}
+                    {form.contract_document_url && <a href={form.contract_document_url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">View document</a>}
                   </div>
                   <div className="space-y-1.5">
                     <Label>Payment Screenshot</Label>
@@ -363,7 +316,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                         u("payment_screenshot_url", data.publicUrl);
                       }
                     }} />
-                    {form.payment_screenshot_url && <a href={form.payment_screenshot_url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">View current screenshot</a>}
+                    {form.payment_screenshot_url && <a href={form.payment_screenshot_url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">View screenshot</a>}
                   </div>
                 </div>
               </CardContent>
