@@ -90,13 +90,18 @@ export type Database = {
           budget_min: number
           client_id: string
           created_at: string
+          family_members: number | null
+          hiring_timeline: string | null
           hours_needed: string
+          house_type: string | null
           id: string
           location: string
           notes: string | null
           service_type: string
           status: string
+          stay_type: string | null
           updated_at: string
+          urgency: string | null
           work_type: string
         }
         Insert: {
@@ -105,13 +110,18 @@ export type Database = {
           budget_min?: number
           client_id: string
           created_at?: string
+          family_members?: number | null
+          hiring_timeline?: string | null
           hours_needed?: string
+          house_type?: string | null
           id?: string
           location?: string
           notes?: string | null
           service_type: string
           status?: string
+          stay_type?: string | null
           updated_at?: string
+          urgency?: string | null
           work_type?: string
         }
         Update: {
@@ -120,13 +130,18 @@ export type Database = {
           budget_min?: number
           client_id?: string
           created_at?: string
+          family_members?: number | null
+          hiring_timeline?: string | null
           hours_needed?: string
+          house_type?: string | null
           id?: string
           location?: string
           notes?: string | null
           service_type?: string
           status?: string
+          stay_type?: string | null
           updated_at?: string
+          urgency?: string | null
           work_type?: string
         }
         Relationships: [
