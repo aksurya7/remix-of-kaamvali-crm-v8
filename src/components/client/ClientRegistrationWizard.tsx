@@ -29,8 +29,6 @@ interface Props {
 export default function ClientRegistrationWizard({ pipelineStages, onClientSaved }: Props) {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<Record<string, any>>({});
-  const [selectedServices, setSelectedServices] = useState<string[]>([]);
-  const [primaryService, setPrimaryService] = useState<string>("");
   const [savedClientId, setSavedClientId] = useState<string | null>(null);
   const [savedClientName, setSavedClientName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -48,14 +46,6 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
       toast({ title: "Valid 10-digit phone required", variant: "destructive" });
       return false;
     }
-    if (!form.location?.trim()) {
-      toast({ title: "Location is required", variant: "destructive" });
-      return false;
-    }
-    if (selectedServices.length === 0) {
-      toast({ title: "Select at least one service", variant: "destructive" });
-      return false;
-    }
 
     setSaving(true);
 
@@ -71,18 +61,11 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
       return false;
     }
 
-    const resolvedPrimary = primaryService || selectedServices[0];
-
     const payload: any = {
       client_name: form.client_name.trim(),
       phone,
-      location: form.location,
-      services_needed: selectedServices,
-      primary_service: resolvedPrimary,
-      budget_min: parseInt(form.budget_min) || 0,
-      budget_max: parseInt(form.budget_max) || 0,
-      hours_needed: form.hours_needed || "8",
-      work_type: form.work_type || "full_time",
+      location: "",
+      services_needed: [],
       pipeline_stage: pipelineStages[0]?.name || "fresh",
     };
 
@@ -96,7 +79,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
     setSavedClientId(inserted.id);
     setSavedClientName(form.client_name.trim());
     logActivity("client_added", `Added client "${form.client_name}"`, "client", inserted.id);
-    toast({ title: "✅ Client saved", description: "Now add requirements or skip ahead." });
+    toast({ title: "✅ Client saved", description: "Now add requirements." });
     setSaving(false);
     return true;
   };
@@ -117,9 +100,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
         if (!ok) return;
       }
       setStep(2);
-      if (needsInitialSave) {
-        void onClientSaved();
-      }
+      if (needsInitialSave) void onClientSaved();
       return;
     }
     if (step === 3) {
@@ -172,8 +153,6 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
   const resetForm = () => {
     setStep(1);
     setForm({});
-    setSelectedServices([]);
-    setPrimaryService("");
     setSavedClientId(null);
     setSavedClientName("");
   };
@@ -182,9 +161,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
     const fields = [
       !!form.client_name,
       !!form.phone,
-      !!form.location,
-      selectedServices.length > 0,
-      (parseInt(form.budget_max) || 0) > 0,
+      !!savedClientId,
       !!form.pref_religion,
       !!form.lead_type && form.lead_type !== "unknown",
       (parseInt(form.lead_score) || 0) > 0,
@@ -194,9 +171,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
     const missing: string[] = [];
     if (!form.client_name) missing.push("Name");
     if (!form.phone) missing.push("Phone");
-    if (!form.location) missing.push("Location");
-    if (selectedServices.length === 0) missing.push("Services");
-    if (!(parseInt(form.budget_max) || 0)) missing.push("Budget");
+    if (!savedClientId) missing.push("Save Client");
     if (!form.pref_religion) missing.push("Religion Pref");
     if (!form.lead_type || form.lead_type === "unknown") missing.push("Lead Type");
     if (!(parseInt(form.lead_score) || 0)) missing.push("Lead Score");
@@ -240,10 +215,8 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
         })}
       </div>
 
-      {/* Completion Bar */}
       <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} />
 
-      {/* Saved Client Badge */}
       {savedClientId && (
         <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2">
           <Check className="h-4 w-4 text-primary" />
@@ -255,17 +228,12 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
         </div>
       )}
 
-      {/* Step Content */}
       <Card>
         <CardContent className="p-4 sm:p-6">
           {step === 1 && (
             <Step1FastEntry
               form={form}
               onChange={u}
-              selectedServices={selectedServices}
-              onServicesChange={setSelectedServices}
-              primaryService={primaryService}
-              onPrimaryServiceChange={setPrimaryService}
               disabled={!!savedClientId}
             />
           )}
@@ -278,37 +246,16 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
               </div>
             )
           )}
-          {step === 3 && (
-            <Step3Preferences form={form} onChange={u} />
-          )}
-          {step === 4 && (
-            <Step4Commercial
-              form={form}
-              onChange={u}
-              pipelineStages={pipelineStages}
-            />
-          )}
-          {step === 5 && (
-            <Step5Contract
-              form={form}
-              onChange={u}
-              clientId={savedClientId}
-            />
-          )}
+          {step === 3 && <Step3Preferences form={form} onChange={u} />}
+          {step === 4 && <Step4Commercial form={form} onChange={u} pipelineStages={pipelineStages} />}
+          {step === 5 && <Step5Contract form={form} onChange={u} clientId={savedClientId} />}
         </CardContent>
       </Card>
 
-      {/* Navigation */}
       <div className="flex items-center justify-between gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setStep((s) => Math.max(s - 1, 1))}
-          disabled={step === 1}
-        >
+        <Button variant="outline" size="sm" onClick={() => setStep((s) => Math.max(s - 1, 1))} disabled={step === 1}>
           <ChevronLeft className="mr-1 h-3 w-3" /> Back
         </Button>
-
         <div className="flex items-center gap-2">
           {step > 1 && step < 5 && (
             <Button variant="ghost" size="sm" onClick={handleSkip}>
@@ -316,20 +263,12 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
             </Button>
           )}
           <Button size="sm" onClick={handleNext} disabled={saving}>
-            {saving ? (
-              "Saving..."
-            ) : step === 1 && !savedClientId ? (
-              <>
-                <Zap className="mr-1 h-3 w-3" /> Save & Continue
-              </>
+            {saving ? "Saving..." : step === 1 && !savedClientId ? (
+              <><Zap className="mr-1 h-3 w-3" /> Save & Continue</>
             ) : step === 5 ? (
-              <>
-                <Check className="mr-1 h-3 w-3" /> Finish
-              </>
+              <><Check className="mr-1 h-3 w-3" /> Finish</>
             ) : (
-              <>
-                Next <ChevronRight className="ml-1 h-3 w-3" />
-              </>
+              <>Next <ChevronRight className="ml-1 h-3 w-3" /></>
             )}
           </Button>
         </div>
