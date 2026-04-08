@@ -71,7 +71,46 @@ export default function DocumentsStep({ data, onChange, existingReferrers = [] }
         </div>
       </div>
 
-      {/* Languages with proficiency */}
+      {/* Personal Dates */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label>🎂 Date of Birth</Label>
+          <Input type="date" value={data.date_of_birth || ""} onChange={(e) => onChange("date_of_birth", e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label>💍 Marriage Anniversary</Label>
+          <Input type="date" value={data.marriage_anniversary || ""} onChange={(e) => onChange("marriage_anniversary", e.target.value)} />
+        </div>
+      </div>
+
+      {/* Pet Friendly */}
+      <div className="space-y-2 rounded-md border p-3">
+        <div className="flex items-center justify-between">
+          <Label className="text-sm font-medium">🐾 Pet Friendly?</Label>
+          <Switch checked={data.pet_friendly || false} onCheckedChange={(v) => onChange("pet_friendly", v)} />
+        </div>
+        {data.pet_friendly && (
+          <div className="space-y-1 pt-1">
+            <Label className="text-xs">Types of pets she can handle</Label>
+            <div className="flex flex-wrap gap-1.5">
+              {PET_OPTIONS.map((pet) => (
+                <Badge
+                  key={pet}
+                  variant={(data.pet_types_handled || []).includes(pet) ? "default" : "outline"}
+                  className="cursor-pointer text-[10px]"
+                  onClick={() => {
+                    const current: string[] = data.pet_types_handled || [];
+                    onChange("pet_types_handled", current.includes(pet) ? current.filter((p: string) => p !== pet) : [...current, pet]);
+                  }}
+                >
+                  {pet}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
       <div className="space-y-2">
         <Label>Languages Spoken</Label>
         {selectedLangs.length > 0 && (
