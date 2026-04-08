@@ -66,9 +66,6 @@ export default function ShareWithClientDialog({ open, onClose, maidId, maidName,
     }
 
     // Increment times_shared
-    await supabase.rpc("", {}).catch(() => {});
-    await supabase.from("maids").update({ times_shared: undefined }).eq("id", "never"); // no-op, we'll use raw
-    // Simple increment
     const { data: maid } = await supabase.from("maids").select("times_shared").eq("id", maidId).maybeSingle();
     if (maid) {
       await supabase.from("maids").update({ times_shared: (maid.times_shared || 0) + 1 }).eq("id", maidId);
