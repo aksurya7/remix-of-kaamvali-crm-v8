@@ -347,6 +347,7 @@ function AutoMatchView({ clients, maids, weights, onSelectClient }: {
 }
 
 export default function Clients() {
+  const navigate = useNavigate();
   const [tab, setTab] = useState("list");
   const [selectedClient, setSelectedClient] = useState<ClientRequirement | null>(null);
   const [newReq, setNewReq] = useState<Record<string, any>>({});
