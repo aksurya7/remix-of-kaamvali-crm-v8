@@ -523,7 +523,7 @@ export default function ChatAssistant() {
       content += "| # | Client | Location | Budget | Services | Status |\n|---|---|---|---|---|---|\n";
       filtered.slice(0, 10).forEach((c, i) => {
         const svcs = (c.services_needed || []).map((s: string) => SERVICE_LABELS[s as ServiceType] || s).join(", ");
-        content += `| ${i + 1} | ${c.client_name} | ${c.location} | ₹${c.budget_min}-${c.budget_max} | ${svcs} | ${c.status} |\n`;
+        content += `| ${i + 1} | ${c.client_name} | ${c.location} | ₹${c.budget_min?.toLocaleString()}-${c.budget_max?.toLocaleString()} | ${svcs} | ${c.status} |\n`;
       });
     }
 
