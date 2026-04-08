@@ -7,7 +7,7 @@ import ServiceSelector from "@/components/shared/ServiceSelector";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import ClientServiceSkills from "@/components/ClientServiceSkills";
 import PrimaryServiceSelector from "@/components/shared/PrimaryServiceSelector";
-import { Loader2, CheckCircle2, XCircle } from "lucide-react";
+import { Loader2, CheckCircle2, XCircle, ExternalLink } from "lucide-react";
 
 interface Props {
   form: Record<string, any>;
@@ -19,25 +19,33 @@ interface Props {
   disabled: boolean;
 }
 
+interface DupMatch {
+  id: string;
+  name: string;
+  type: "client" | "maid";
+}
+
 function PhoneField({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled: boolean }) {
   const [status, setStatus] = useState<"idle" | "checking" | "valid" | "duplicate" | "invalid">("idle");
-  const [dupName, setDupName] = useState("");
+  const [matches, setMatches] = useState<DupMatch[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => {
     clearTimeout(timer.current);
-    if (!value) { setStatus("idle"); return; }
+    if (!value) { setStatus("idle"); setMatches([]); return; }
     const clean = value.replace(/\s/g, "");
-    if (!/^\d{10}$/.test(clean)) { setStatus("invalid"); return; }
+    if (!/^\d{10}$/.test(clean)) { setStatus("invalid"); setMatches([]); return; }
     setStatus("checking");
     timer.current = setTimeout(async () => {
-      const { data } = await supabase.from("clients").select("client_name").eq("phone", clean).is("deleted_at", null).limit(1);
-      if (data && data.length > 0) {
-        setStatus("duplicate");
-        setDupName((data[0] as any).client_name);
-      } else {
-        setStatus("valid");
-      }
+      const [clientRes, maidRes] = await Promise.all([
+        supabase.from("clients").select("id, client_name").eq("phone", clean).is("deleted_at", null).limit(3),
+        supabase.from("maids").select("id, name").eq("phone", clean).is("deleted_at", null).limit(3),
+      ]);
+      const found: DupMatch[] = [];
+      clientRes.data?.forEach((c: any) => found.push({ id: c.id, name: c.client_name, type: "client" }));
+      maidRes.data?.forEach((m: any) => found.push({ id: m.id, name: m.name, type: "maid" }));
+      setMatches(found);
+      setStatus(found.length > 0 ? "duplicate" : "valid");
     }, 400);
     return () => clearTimeout(timer.current);
   }, [value]);
@@ -68,8 +76,22 @@ function PhoneField({ value, onChange, disabled }: { value: string; onChange: (v
       </div>
       {status === "invalid" && <p className="text-xs text-destructive">Enter valid 10-digit number</p>}
       {status === "valid" && <p className="text-xs text-green-600">✓ Phone available</p>}
-      {status === "duplicate" && (
-        <p className="text-xs text-destructive">⚠️ Already exists: {dupName}</p>
+      {status === "duplicate" && matches.length > 0 && (
+        <div className="rounded-md border border-destructive/50 bg-destructive/5 p-2 space-y-1">
+          <p className="text-xs text-destructive font-medium">⚠️ Phone already exists:</p>
+          {matches.map((m) => (
+            <a
+              key={`${m.type}-${m.id}`}
+              href={m.type === "maid" ? `/maid/${m.id}` : `/clients`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1 text-xs text-primary hover:underline"
+            >
+              <ExternalLink className="h-3 w-3" />
+              {m.type === "client" ? "👤 Client" : "🧹 Maid"}: {m.name}
+            </a>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -107,8 +129,8 @@ export default function Step1FastEntry({ form, onChange, selectedServices, onSer
           />
         </div>
         <WorkTypeHoursSelector
-          workType={form.work_type || "full_time"}
-          workHours={form.hours_needed || "8"}
+          workType={form.work_type || ""}
+          workHours={form.hours_needed || ""}
           onWorkTypeChange={(v) => onChange("work_type", v)}
           onWorkHoursChange={(v) => onChange("hours_needed", v)}
           showTimePicker={false}
@@ -133,25 +155,7 @@ export default function Step1FastEntry({ form, onChange, selectedServices, onSer
             disabled={disabled}
           />
         </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label>Date of Birth</Label>
-          <Input
-            type="date"
-            value={form.date_of_birth || ""}
-            onChange={(e) => onChange("date_of_birth", e.target.value)}
-            disabled={disabled}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label>Marriage Anniversary</Label>
-          <Input
-            type="date"
-            value={form.marriage_anniversary || ""}
-            onChange={(e) => onChange("marriage_anniversary", e.target.value)}
-            disabled={disabled}
-          />
-        </div>
+      </div>
 
       <ServiceSelector
         selected={selectedServices}
@@ -160,7 +164,6 @@ export default function Step1FastEntry({ form, onChange, selectedServices, onSer
         label="Services Needed *"
       />
 
-      {/* Primary Service Selection */}
       {selectedServices.length > 1 && (
         <PrimaryServiceSelector
           services={selectedServices}
@@ -169,7 +172,6 @@ export default function Step1FastEntry({ form, onChange, selectedServices, onSer
         />
       )}
 
-      {/* Service → Skills mapping */}
       {selectedServices.length > 0 && (
         <ClientServiceSkills
           selectedServices={selectedServices}

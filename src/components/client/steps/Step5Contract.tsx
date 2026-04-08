@@ -1,7 +1,6 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent } from "@/components/ui/card";
 import SmartSelect from "@/components/SmartSelect";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -36,8 +35,22 @@ export default function Step5Contract({ form, onChange, clientId }: Props) {
     <div className="space-y-4">
       <div className="flex items-center gap-2 mb-2">
         <span className="text-lg">📄</span>
-        <h3 className="text-sm font-semibold text-foreground">Contract Management</h3>
+        <h3 className="text-sm font-semibold text-foreground">Contract & Personal Dates</h3>
       </div>
+
+      {/* Personal Dates - DOB & Anniversary */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label className="text-xs">🎂 Date of Birth</Label>
+          <Input type="date" value={form.date_of_birth || ""} onChange={(e) => onChange("date_of_birth", e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-xs">💍 Marriage Anniversary</Label>
+          <Input type="date" value={form.marriage_anniversary || ""} onChange={(e) => onChange("marriage_anniversary", e.target.value)} />
+        </div>
+      </div>
+
+      <hr className="border-border" />
 
       <div className="space-y-1.5">
         <Label className="text-xs">Enrollment Status</Label>
