@@ -18,6 +18,9 @@ import { getMaidShareText, getWhatsAppShareLink, getWhatsAppLink } from "@/lib/w
 import ChangeLogViewer from "@/components/ChangeLogViewer";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import RevenueTracker from "@/components/RevenueTracker";
+import AssignmentManager from "@/components/shared/AssignmentManager";
+import SharePipelineView from "@/components/shared/SharePipelineView";
+import ShareWithClientDialog from "@/components/shared/ShareWithClientDialog";
 
 import { useTheme } from "@/components/ThemeProvider";
 
@@ -28,6 +31,7 @@ export default function MaidProfile() {
   const [loading, setLoading] = useState(true);
   const [logOpen, setLogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const { toast } = useToast();
   const { companyPhone } = useTheme();
 
@@ -83,9 +87,10 @@ export default function MaidProfile() {
   const cookDetails = maid.cook_details as any;
   const completion = getMaidCompletion(maid);
 
+  const shareUrl = `${window.location.origin}/share/maid/${maid.id}`;
+
   const copyShareLink = () => {
-    navigator.clipboard.writeText(`${window.location.origin}/share/maid/${maid.id}`);
-    toast({ title: "Share Link Copied!" });
+    setShareDialogOpen(true);
   };
 
   const shareWhatsApp = () => {
