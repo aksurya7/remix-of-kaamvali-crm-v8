@@ -185,6 +185,7 @@ export default function Register() {
         current_address: formData.current_address,
         native_place: formData.native_place || null,
         services: selectedServices,
+        primary_service: primaryService || selectedServices[0] || null,
         work_type: formData.work_type || "full_time",
         work_hours: formData.work_hours || "8",
         start_time: formData.work_hours === "24" ? null : (formData.start_time || null),
@@ -234,7 +235,7 @@ export default function Register() {
           <CardContent className="p-4 sm:p-6">
             {step === 0 && <BasicInfoStep data={formData} onChange={update} phoneError={phoneError} />}
             {step === 1 && <LocationStep data={formData} onChange={update} />}
-            {step === 2 && <ServiceSelectionStep selected={selectedServices} onChange={setSelectedServices} />}
+            {step === 2 && <ServiceSelectionStep selected={selectedServices} onChange={setSelectedServices} primaryService={primaryService} onPrimaryChange={setPrimaryService} />}
             {step === 3 && <SkillsStep services={selectedServices} data={formData} onChange={update} showValidation={triedNext} />}
             {step === 4 && <DocumentsStep data={formData} onChange={update} />}
 
