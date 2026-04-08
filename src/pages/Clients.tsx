@@ -397,17 +397,20 @@ export default function Clients() {
     if (data && (data as any).bulk_delete_limit) setBulkDeleteLimit((data as any).bulk_delete_limit);
   };
 
-  const fetchData = async () => {
-    setLoading(true);
-    const [{ data: cd }, { data: md }, { data: ps }] = await Promise.all([
-      supabase.from("clients").select("*").is("deleted_at", null).order("created_at", { ascending: false }),
-      supabase.from("maids").select("*"),
-      supabase.from("pipeline_stages").select("*").order("sort_order"),
-    ]);
-    if (cd) setClients(cd as any[]);
-    if (md) setMaids(md as unknown as MaidProfile[]);
-    if (ps) setPipelineStages(ps);
-    setLoading(false);
+  const fetchData = async (background = false) => {
+    if (!background) setLoading(true);
+    try {
+      const [{ data: cd }, { data: md }, { data: ps }] = await Promise.all([
+        supabase.from("clients").select("*").is("deleted_at", null).order("created_at", { ascending: false }),
+        supabase.from("maids").select("*"),
+        supabase.from("pipeline_stages").select("*").order("sort_order"),
+      ]);
+      if (cd) setClients(cd as any[]);
+      if (md) setMaids(md as unknown as MaidProfile[]);
+      if (ps) setPipelineStages(ps);
+    } finally {
+      if (!background) setLoading(false);
+    }
   };
 
   const toggleClientService = (s: string) => {
@@ -716,7 +719,7 @@ export default function Clients() {
         </TabsContent>
 
         <TabsContent value="add">
-          <ClientRegistrationWizard pipelineStages={pipelineStages} onClientSaved={fetchData} />
+          <ClientRegistrationWizard pipelineStages={pipelineStages} onClientSaved={() => { void fetchData(true); }} />
         </TabsContent>
 
         <TabsContent value="match">
