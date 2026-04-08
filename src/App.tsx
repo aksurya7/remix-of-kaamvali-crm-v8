@@ -16,6 +16,7 @@ import EditMaid from "./pages/EditMaid";
 import MaidList from "./pages/MaidList";
 import MaidProfile from "./pages/MaidProfile";
 import Clients from "./pages/Clients";
+import ClientProfile from "./pages/ClientProfile";
 import ChatAssistant from "./pages/ChatAssistant";
 import BulkUpload from "./pages/BulkUpload";
 import AdminSettings from "./pages/AdminSettings";
@@ -53,6 +54,7 @@ const App = () => (
                 <Route path="/maid/:id" element={<ProtectedRoute><MaidProfile /></ProtectedRoute>} />
                 <Route path="/maid/:id/edit" element={<ProtectedRoute><EditMaid /></ProtectedRoute>} />
                 <Route path="/clients" element={<ProtectedRoute><Clients /></ProtectedRoute>} />
+                <Route path="/client/:id" element={<ProtectedRoute><ClientProfile /></ProtectedRoute>} />
                 <Route path="/chat" element={<ProtectedRoute><ChatAssistant /></ProtectedRoute>} />
                 <Route path="/upload" element={<ProtectedRoute><BulkUpload /></ProtectedRoute>} />
                 <Route path="/admin/settings" element={<ProtectedRoute><AdminSettings /></ProtectedRoute>} />
