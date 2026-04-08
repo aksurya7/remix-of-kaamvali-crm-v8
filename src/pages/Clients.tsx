@@ -4,6 +4,7 @@ import AppLayout from "@/components/layout/AppLayout";
 import { SERVICE_LABELS, ServiceType, ClientRequirement, MaidProfile, SERVICE_ICONS } from "@/types/maid";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
+import ClientRegistrationWizard from "@/components/client/ClientRegistrationWizard";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import TimingSelector from "@/components/shared/TimingSelector";
 import MaidPreferencesForm from "@/components/shared/MaidPreferencesForm";
