@@ -191,6 +191,7 @@ export type Database = {
           pref_locations: string[] | null
           pref_notes: string | null
           pref_religion: string | null
+          primary_service: string | null
           ready_to_pay: boolean | null
           ready_to_pay_status: string | null
           score_note: string | null
@@ -237,6 +238,7 @@ export type Database = {
           pref_locations?: string[] | null
           pref_notes?: string | null
           pref_religion?: string | null
+          primary_service?: string | null
           ready_to_pay?: boolean | null
           ready_to_pay_status?: string | null
           score_note?: string | null
@@ -283,6 +285,7 @@ export type Database = {
           pref_locations?: string[] | null
           pref_notes?: string | null
           pref_religion?: string | null
+          primary_service?: string | null
           ready_to_pay?: boolean | null
           ready_to_pay_status?: string | null
           score_note?: string | null
@@ -468,6 +471,7 @@ export type Database = {
           native_place: string | null
           phone: string
           photo_url: string | null
+          primary_service: string | null
           referral_entity_id: string | null
           referral_source_type: string | null
           referred_by_name: string | null
@@ -512,6 +516,7 @@ export type Database = {
           native_place?: string | null
           phone: string
           photo_url?: string | null
+          primary_service?: string | null
           referral_entity_id?: string | null
           referral_source_type?: string | null
           referred_by_name?: string | null
@@ -556,6 +561,7 @@ export type Database = {
           native_place?: string | null
           phone?: string
           photo_url?: string | null
+          primary_service?: string | null
           referral_entity_id?: string | null
           referral_source_type?: string | null
           referred_by_name?: string | null

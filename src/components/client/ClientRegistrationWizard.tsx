@@ -2,10 +2,9 @@ import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { Check, ChevronRight, ChevronLeft, Zap, SkipForward } from "lucide-react";
 import Step1FastEntry from "./steps/Step1FastEntry";
 import Step2Requirements from "./steps/Step2Requirements";
@@ -31,6 +30,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<Record<string, any>>({});
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  const [primaryService, setPrimaryService] = useState<string>("");
   const [savedClientId, setSavedClientId] = useState<string | null>(null);
   const [savedClientName, setSavedClientName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -38,7 +38,6 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
 
   const u = useCallback((k: string, v: any) => setForm((p) => ({ ...p, [k]: v })), []);
 
-  // Step 1: Save client instantly
   const saveClient = async () => {
     if (!form.client_name?.trim()) {
       toast({ title: "Name is required", variant: "destructive" });
@@ -60,7 +59,6 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
 
     setSaving(true);
 
-    // Duplicate check
     const { data: dup } = await supabase
       .from("clients")
       .select("id, client_name")
@@ -73,11 +71,14 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
       return false;
     }
 
+    const resolvedPrimary = primaryService || selectedServices[0];
+
     const payload: any = {
       client_name: form.client_name.trim(),
       phone,
       location: form.location,
       services_needed: selectedServices,
+      primary_service: resolvedPrimary,
       budget_min: parseInt(form.budget_min) || 0,
       budget_max: parseInt(form.budget_max) || 0,
       hours_needed: form.hours_needed || "8",
@@ -95,13 +96,12 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
     setSavedClientId(inserted.id);
     setSavedClientName(form.client_name.trim());
     logActivity("client_added", `Added client "${form.client_name}"`, "client", inserted.id);
-    toast({ title: "Client Saved ✅", description: "Now add requirements or continue." });
+    toast({ title: "✅ Client saved", description: "Now add requirements or skip ahead." });
     setSaving(false);
     onClientSaved();
     return true;
   };
 
-  // Update client with additional data from steps 3-5
   const updateClient = async (updates: Record<string, any>) => {
     if (!savedClientId) return;
     const { error } = await supabase.from("clients").update(updates as any).eq("id", savedClientId);
@@ -111,12 +111,15 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
   };
 
   const handleNext = async () => {
-    if (step === 1 && !savedClientId) {
-      const ok = await saveClient();
-      if (!ok) return;
+    if (step === 1) {
+      if (!savedClientId) {
+        const ok = await saveClient();
+        if (!ok) return;
+      }
+      setStep(2);
+      return;
     }
     if (step === 3) {
-      // Save preferences
       await updateClient({
         pref_age_min: parseInt(form.pref_age_min) || null,
         pref_age_max: parseInt(form.pref_age_max) || null,
@@ -129,7 +132,6 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
       });
     }
     if (step === 4) {
-      // Save commercial info
       await updateClient({
         lead_type: form.lead_type || "unknown",
         ready_to_pay_status: form.ready_to_pay_status || "not_asked",
@@ -144,7 +146,6 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
       });
     }
     if (step === 5) {
-      // Save contract info
       await updateClient({
         enrolled_status: form.enrolled_status || "not_enrolled",
         contract_start_date: form.contract_start_date || null,
@@ -167,11 +168,11 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
     setStep(1);
     setForm({});
     setSelectedServices([]);
+    setPrimaryService("");
     setSavedClientId(null);
     setSavedClientName("");
   };
 
-  // Calculate completion percentage based on filled fields
   const getWizardCompletion = () => {
     const fields = [
       !!form.client_name,
@@ -198,7 +199,6 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
   };
 
   const completion = getWizardCompletion();
-  const isEnrolled = form.enrolled_status === "enrolled";
 
   return (
     <div className="space-y-4">
@@ -259,11 +259,19 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
               onChange={u}
               selectedServices={selectedServices}
               onServicesChange={setSelectedServices}
+              primaryService={primaryService}
+              onPrimaryServiceChange={setPrimaryService}
               disabled={!!savedClientId}
             />
           )}
-          {step === 2 && savedClientId && (
-            <Step2Requirements clientId={savedClientId} />
+          {step === 2 && (
+            savedClientId ? (
+              <Step2Requirements clientId={savedClientId} />
+            ) : (
+              <div className="text-center py-6 text-sm text-muted-foreground">
+                Please save client in Step 1 first.
+              </div>
+            )
           )}
           {step === 3 && (
             <Step3Preferences form={form} onChange={u} />

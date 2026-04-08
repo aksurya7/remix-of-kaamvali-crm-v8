@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import SmartSelect from "@/components/SmartSelect";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
+import ClientServiceSkills from "@/components/ClientServiceSkills";
+import PrimaryServiceSelector from "@/components/shared/PrimaryServiceSelector";
 import { Loader2, CheckCircle2, XCircle } from "lucide-react";
 
 interface Props {
@@ -12,6 +14,8 @@ interface Props {
   onChange: (k: string, v: any) => void;
   selectedServices: string[];
   onServicesChange: (s: string[]) => void;
+  primaryService: string;
+  onPrimaryServiceChange: (s: string) => void;
   disabled: boolean;
 }
 
@@ -71,7 +75,9 @@ function PhoneField({ value, onChange, disabled }: { value: string; onChange: (v
   );
 }
 
-export default function Step1FastEntry({ form, onChange, selectedServices, onServicesChange, disabled }: Props) {
+export default function Step1FastEntry({ form, onChange, selectedServices, onServicesChange, primaryService, onPrimaryServiceChange, disabled }: Props) {
+  const [skills, setSkills] = useState<Record<string, string[]>>({});
+
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 mb-2">
@@ -136,9 +142,27 @@ export default function Step1FastEntry({ form, onChange, selectedServices, onSer
         label="Services Needed *"
       />
 
+      {/* Primary Service Selection */}
+      {selectedServices.length > 1 && (
+        <PrimaryServiceSelector
+          services={selectedServices}
+          primaryService={primaryService}
+          onPrimaryChange={onPrimaryServiceChange}
+        />
+      )}
+
+      {/* Service → Skills mapping */}
+      {selectedServices.length > 0 && (
+        <ClientServiceSkills
+          selectedServices={selectedServices}
+          skills={skills}
+          onSkillsChange={setSkills}
+        />
+      )}
+
       {disabled && (
         <div className="rounded-md bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 p-3 text-center">
-          <p className="text-sm text-green-700 dark:text-green-300 font-medium">✅ Client saved! Click Next to add requirements.</p>
+          <p className="text-sm text-green-700 dark:text-green-300 font-medium">✅ Client saved! Click Next to continue.</p>
         </div>
       )}
     </div>
