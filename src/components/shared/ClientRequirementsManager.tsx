@@ -1,0 +1,457 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { useServiceCategories } from "@/hooks/useServiceCategories";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import SmartSelect from "@/components/SmartSelect";
+import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee } from "lucide-react";
+
+interface Requirement {
+  id: string;
+  service_type: string;
+  location: string;
+  budget_min: number;
+  budget_max: number;
+  hours_needed: string;
+  work_type: string;
+  status: string;
+  notes: string | null;
+  family_members: number | null;
+  house_type: string | null;
+  urgency: string;
+  hiring_timeline: string | null;
+  stay_type: string | null;
+  has_pets: boolean;
+  pet_types: string[];
+  pet_count: number;
+  baby_age: string | null;
+}
+
+interface Props {
+  clientId: string;
+  compact?: boolean;
+}
+
+const PET_OPTIONS = ["Dog", "Cat", "Bird", "Fish", "Rabbit", "Hamster", "Other"];
+
+const EMPTY_FORM: Record<string, any> = {
+  service_type: "",
+  location: "",
+  budget_min: "",
+  budget_max: "",
+  hours_needed: "",
+  work_type: "",
+  status: "open",
+  notes: "",
+  family_members: "",
+  house_type: "",
+  urgency: "normal",
+  hiring_timeline: "",
+  stay_type: "",
+  has_pets: false,
+  pet_types: [],
+  pet_count: "",
+  baby_age: "",
+};
+
+const PART_TIME_HOURS = ["0.5", "1", "2", "3", "4", "5", "6"];
+const FULL_TIME_HOURS = ["6", "7", "8", "9", "10", "11", "12", "13", "14", "15"];
+
+function getHoursForType(workType: string): string[] {
+  if (workType === "part_time") return PART_TIME_HOURS;
+  if (workType === "full_time") return FULL_TIME_HOURS;
+  return [];
+}
+
+export default function ClientRequirementsManager({ clientId, compact = false }: Props) {
+  const [requirements, setRequirements] = useState<Requirement[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState<Record<string, any>>({ ...EMPTY_FORM });
+  const { toast } = useToast();
+  const { categories, labelMap, iconMap } = useServiceCategories();
+
+  const fetchReqs = async () => {
+    const { data } = await supabase
+      .from("client_requirements")
+      .select("*")
+      .eq("client_id", clientId)
+      .order("created_at", { ascending: false });
+    if (data) setRequirements(data as any[]);
+    setLoading(false);
+    if (!data || data.length === 0) setShowForm(true);
+  };
+
+  useEffect(() => { fetchReqs(); }, [clientId]);
+
+  const u = (k: string, v: any) => setForm((p) => ({ ...p, [k]: v }));
+
+  const togglePetType = (pet: string) => {
+    const current: string[] = form.pet_types || [];
+    u("pet_types", current.includes(pet) ? current.filter((p: string) => p !== pet) : [...current, pet]);
+  };
+
+  const handleWorkTypeChange = (v: string) => {
+    u("work_type", v);
+    if (v === "live_in") {
+      u("hours_needed", "24");
+    } else {
+      const opts = getHoursForType(v);
+      if (!opts.includes(form.hours_needed)) u("hours_needed", "");
+    }
+  };
+
+  const save = async () => {
+    if (!form.service_type) {
+      toast({ title: "Select a service", variant: "destructive" });
+      return;
+    }
+    const payload: any = {
+      client_id: clientId,
+      service_type: form.service_type,
+      location: form.location || "",
+      budget_min: parseInt(form.budget_min) || 0,
+      budget_max: parseInt(form.budget_max) || 0,
+      hours_needed: form.hours_needed || "8",
+      work_type: form.work_type || "full_time",
+      status: form.status || "open",
+      notes: form.notes || null,
+      family_members: parseInt(form.family_members) || null,
+      house_type: form.house_type || null,
+      urgency: form.urgency || "normal",
+      hiring_timeline: form.hiring_timeline || null,
+      stay_type: form.stay_type || null,
+      has_pets: form.has_pets || false,
+      pet_types: form.pet_types || [],
+      pet_count: parseInt(form.pet_count) || 0,
+      baby_age: form.baby_age || null,
+    };
+
+    if (editId) {
+      const { error } = await supabase.from("client_requirements").update(payload).eq("id", editId);
+      if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
+      toast({ title: "Requirement updated ✅" });
+    } else {
+      if (requirements.length >= 10) {
+        toast({ title: "Max 10 requirements", variant: "destructive" });
+        return;
+      }
+      const { error } = await supabase.from("client_requirements").insert(payload);
+      if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
+      toast({ title: "Requirement added ✅" });
+    }
+    setForm({ ...EMPTY_FORM });
+    setShowForm(false);
+    setEditId(null);
+    fetchReqs();
+  };
+
+  const remove = async (id: string) => {
+    await supabase.from("client_requirements").delete().eq("id", id);
+    toast({ title: "Removed" });
+    fetchReqs();
+  };
+
+  const startEdit = (r: Requirement) => {
+    setForm({
+      service_type: r.service_type,
+      location: r.location,
+      budget_min: r.budget_min.toString(),
+      budget_max: r.budget_max.toString(),
+      hours_needed: r.hours_needed,
+      work_type: r.work_type,
+      status: r.status,
+      notes: r.notes || "",
+      family_members: r.family_members?.toString() || "",
+      house_type: r.house_type || "",
+      urgency: r.urgency || "normal",
+      hiring_timeline: r.hiring_timeline || "",
+      stay_type: r.stay_type || "",
+      has_pets: r.has_pets || false,
+      pet_types: r.pet_types || [],
+      pet_count: r.pet_count?.toString() || "",
+      baby_age: r.baby_age || "",
+    });
+    setEditId(r.id);
+    setShowForm(true);
+  };
+
+  const statusColor = (s: string) => {
+    switch (s) {
+      case "won": return "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400";
+      case "lost": return "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400";
+      case "in_progress": return "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400";
+      default: return "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400";
+    }
+  };
+
+  const isBabyCare = form.service_type === "babysitter" || form.service_type === "baby_care";
+  const isLiveIn = form.work_type === "live_in";
+  const hoursOptions = getHoursForType(form.work_type);
+
+  if (loading) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span className="text-lg">📌</span>
+          <h3 className="text-sm font-semibold text-foreground">Requirements ({requirements.length}/10)</h3>
+        </div>
+        {!showForm && requirements.length < 10 && (
+          <Button size="sm" variant="outline" onClick={() => { setShowForm(true); setEditId(null); setForm({ ...EMPTY_FORM }); }}>
+            <Plus className="mr-1 h-3 w-3" /> Add
+          </Button>
+        )}
+      </div>
+
+      {/* Form */}
+      {showForm && (
+        <Card className="border-dashed border-primary/40">
+          <CardContent className="p-4 space-y-3">
+            <p className="text-xs font-semibold text-primary">{editId ? "Edit Requirement" : "New Requirement"}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label className="text-xs">Service *</Label>
+                <Select value={form.service_type || ""} onValueChange={(v) => u("service_type", v)}>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select service" /></SelectTrigger>
+                  <SelectContent>
+                    {categories.map((svc) => (
+                      <SelectItem key={svc.key} value={svc.key}>{svc.icon} {svc.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Location</Label>
+                <SmartSelect fieldName="location" value={form.location || ""} onChange={(v) => u("location", v)} placeholder="Area" />
+              </div>
+
+              {/* Work Type — Part Time → Full Time → Live In */}
+              <div className="space-y-1">
+                <Label className="text-xs">Work Type *</Label>
+                <Select value={form.work_type || ""} onValueChange={handleWorkTypeChange}>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select type" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="part_time">Part Time (30 min - 6 hrs)</SelectItem>
+                    <SelectItem value="full_time">Full Time (6-15 hrs)</SelectItem>
+                    <SelectItem value="live_in">Live In (24 hrs)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Working Hours */}
+              <div className="space-y-1">
+                <Label className="text-xs">Working Hours *</Label>
+                {isLiveIn ? (
+                  <Input value="24 Hours (Live-in)" disabled className="h-9 text-xs bg-muted" />
+                ) : (
+                  <Select value={form.hours_needed || ""} onValueChange={(v) => u("hours_needed", v)} disabled={!form.work_type}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder={form.work_type ? "Select hours" : "Select work type first"} /></SelectTrigger>
+                    <SelectContent>
+                      {hoursOptions.map((h) => (
+                        <SelectItem key={h} value={h}>
+                          {h === "0.5" ? "30 Minutes" : `${h} Hour${parseFloat(h) > 1 ? "s" : ""}`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs">Budget Min (₹)</Label>
+                <Input type="number" className="h-9 text-xs" value={form.budget_min || ""} onChange={(e) => u("budget_min", e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Budget Max (₹)</Label>
+                <Input type="number" className="h-9 text-xs" value={form.budget_max || ""} onChange={(e) => u("budget_max", e.target.value)} />
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs">Stay Type</Label>
+                <Select value={form.stay_type || ""} onValueChange={(v) => u("stay_type", v)}>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="day">Day Worker</SelectItem>
+                    <SelectItem value="live_in">Live-in</SelectItem>
+                    <SelectItem value="rotational">Rotational</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {(form.stay_type === "live_in" || form.stay_type === "rotational") && (
+                <div className="space-y-1">
+                  <Label className="text-xs">Family Members</Label>
+                  <Input type="number" className="h-9 text-xs" placeholder="e.g. 4" value={form.family_members || ""} onChange={(e) => u("family_members", e.target.value)} />
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <Label className="text-xs">House Type</Label>
+                <Select value={form.house_type || ""} onValueChange={(v) => u("house_type", v)}>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select" /></SelectTrigger>
+                  <SelectContent>
+                    {["1BHK","2BHK","3BHK","4BHK","5BHK","Villa","Bungalow","Row House","Penthouse"].map((t) => (
+                      <SelectItem key={t} value={t}>{t}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs">Urgency</Label>
+                <Select value={form.urgency || "normal"} onValueChange={(v) => u("urgency", v)}>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="normal">Normal</SelectItem>
+                    <SelectItem value="urgent">🔥 Urgent</SelectItem>
+                    <SelectItem value="immediate">⚡ Immediate</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs">Hiring Timeline</Label>
+                <Select value={form.hiring_timeline || ""} onValueChange={(v) => u("hiring_timeline", v)}>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="this_week">This Week</SelectItem>
+                    <SelectItem value="this_month">This Month</SelectItem>
+                    <SelectItem value="next_month">Next Month</SelectItem>
+                    <SelectItem value="flexible">Flexible</SelectItem>
+                    <SelectItem value="asap">ASAP</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs">Status</Label>
+                <Select value={form.status || "open"} onValueChange={(v) => u("status", v)}>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="open">Open</SelectItem>
+                    <SelectItem value="in_progress">In Progress</SelectItem>
+                    <SelectItem value="won">Won</SelectItem>
+                    <SelectItem value="lost">Lost</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Baby Age */}
+              {isBabyCare && (
+                <div className="space-y-1">
+                  <Label className="text-xs">👶 Baby Age</Label>
+                  <Select value={form.baby_age || ""} onValueChange={(v) => u("baby_age", v)}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select age" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="newborn">Newborn (0-3 months)</SelectItem>
+                      <SelectItem value="infant">Infant (3-12 months)</SelectItem>
+                      <SelectItem value="toddler">Toddler (1-3 years)</SelectItem>
+                      <SelectItem value="preschool">Preschool (3-5 years)</SelectItem>
+                      <SelectItem value="school_age">School Age (5-10 years)</SelectItem>
+                      <SelectItem value="preteen">Preteen (10-13 years)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {/* Pet Module */}
+              <div className="space-y-2 sm:col-span-2 rounded-md border p-3">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-medium">🐾 Do you have pets?</Label>
+                  <Switch checked={form.has_pets || false} onCheckedChange={(v) => u("has_pets", v)} />
+                </div>
+                {form.has_pets && (
+                  <div className="space-y-2 pt-1">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Select Pet Types</Label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {PET_OPTIONS.map((pet) => (
+                          <Badge
+                            key={pet}
+                            variant={(form.pet_types || []).includes(pet) ? "default" : "outline"}
+                            className="cursor-pointer text-[10px]"
+                            onClick={() => togglePetType(pet)}
+                          >
+                            {pet}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Number of Pets</Label>
+                      <Input type="number" className="h-9 text-xs w-24" min="1" max="20" placeholder="e.g. 2" value={form.pet_count || ""} onChange={(e) => u("pet_count", e.target.value)} />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-1 sm:col-span-2">
+                <Label className="text-xs">Notes</Label>
+                <Textarea className="text-xs" rows={2} value={form.notes || ""} onChange={(e) => u("notes", e.target.value)} placeholder="Any specific details..." />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" onClick={save}><Check className="mr-1 h-3 w-3" /> {editId ? "Update" : "Save"}</Button>
+              <Button size="sm" variant="ghost" onClick={() => { setShowForm(false); setEditId(null); setForm({ ...EMPTY_FORM }); }}>
+                <X className="mr-1 h-3 w-3" /> Cancel
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* List */}
+      {requirements.length === 0 && !showForm && (
+        <p className="text-xs text-muted-foreground text-center py-4">No requirements yet. Add one to get started.</p>
+      )}
+      {requirements.map((req) => (
+        <Card key={req.id}>
+          <CardContent className="p-3">
+            <div className="flex items-start justify-between">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-medium">{iconMap[req.service_type]} {labelMap[req.service_type] || req.service_type}</span>
+                  <Badge className={`text-[10px] ${statusColor(req.status)}`}>{req.status}</Badge>
+                  {req.urgency !== "normal" && (
+                    <Badge variant="destructive" className="text-[10px]">
+                      {req.urgency === "immediate" ? "⚡ Immediate" : "🔥 Urgent"}
+                    </Badge>
+                  )}
+                </div>
+                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  {req.location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {req.location}</span>}
+                  <span className="flex items-center gap-1"><IndianRupee className="h-3 w-3" /> {req.budget_min / 1000}-{req.budget_max / 1000}K</span>
+                  <span>{req.hours_needed}h • {req.work_type?.replace(/_/g, " ")}</span>
+                  {req.stay_type && <span>• {req.stay_type === "live_in" ? "Live-in" : req.stay_type === "rotational" ? "Rotational" : "Day"}</span>}
+                  {req.house_type && <span>• {req.house_type}</span>}
+                  {req.hiring_timeline && <span>• {req.hiring_timeline.replace(/_/g, " ")}</span>}
+                  {req.has_pets && <span>• 🐾 {req.pet_count} pet{req.pet_count !== 1 ? "s" : ""}</span>}
+                  {req.baby_age && <span>• 👶 {req.baby_age}</span>}
+                </div>
+                {req.notes && <p className="mt-1 text-[10px] text-muted-foreground">{req.notes}</p>}
+              </div>
+              <div className="flex gap-1 shrink-0">
+                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => startEdit(req)}>
+                  <Edit className="h-3 w-3" />
+                </Button>
+                <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => remove(req.id)}>
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
