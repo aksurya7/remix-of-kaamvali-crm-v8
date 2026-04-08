@@ -271,6 +271,20 @@ export default function MaidProfile() {
           </CardContent>
         </Card>
 
+        {/* Assignments — Working With */}
+        <Card className="mb-3">
+          <CardContent className="p-4">
+            <AssignmentManager entityType="maid" entityId={maid.id} />
+          </CardContent>
+        </Card>
+
+        {/* Share Pipeline — Shared With Clients */}
+        <Card className="mb-3">
+          <CardContent className="p-4">
+            <SharePipelineView entityType="maid" entityId={maid.id} />
+          </CardContent>
+        </Card>
+
         {/* Revenue (Admin Only) */}
         <Card className="mb-3">
           <CardContent className="p-4">
@@ -291,6 +305,7 @@ export default function MaidProfile() {
       
       {maid && <ChangeLogViewer entityType="maid" entityId={maid.id} entityName={maid.name} open={logOpen} onClose={() => setLogOpen(false)} />}
       {maid && <DeleteConfirmDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={deleteMaid} entityName={maid.name} entityType="maid" />}
+      {maid && <ShareWithClientDialog open={shareDialogOpen} onClose={() => setShareDialogOpen(false)} maidId={maid.id} maidName={maid.name} shareUrl={shareUrl} />}
     </AppLayout>
   );
 }
