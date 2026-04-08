@@ -5,8 +5,7 @@ import { SERVICE_LABELS, SERVICE_ICONS, ServiceType } from "@/types/maid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Phone, MapPin, Clock, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail } from "lucide-react";
+import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
@@ -20,6 +19,8 @@ import SharePipelineView from "@/components/shared/SharePipelineView";
 import ClientRequirementsManager from "@/components/shared/ClientRequirementsManager";
 import ReplacementTracker from "@/components/shared/ReplacementTracker";
 import EditClientDialog from "@/components/EditClientDialog";
+import ServiceSelector from "@/components/shared/ServiceSelector";
+import { useServiceCategories } from "@/hooks/useServiceCategories";
 
 export default function ClientProfile() {
   const { id } = useParams();
@@ -30,7 +31,11 @@ export default function ClientProfile() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [pipelineStages, setPipelineStages] = useState<any[]>([]);
+  const [editingServices, setEditingServices] = useState(false);
+  const [tempServices, setTempServices] = useState<string[]>([]);
+  const [reqExpanded, setReqExpanded] = useState(true);
   const { toast } = useToast();
+  const { labelMap, iconMap } = useServiceCategories();
 
   useEffect(() => {
     const fetch = async () => {
@@ -50,6 +55,14 @@ export default function ClientProfile() {
     logActivity("record_deleted", `Soft-deleted client "${client?.client_name}"`, "client", id);
     toast({ title: "Client moved to trash" });
     navigate("/clients");
+  };
+
+  const saveServices = async () => {
+    const { error } = await supabase.from("clients").update({ services_needed: tempServices }).eq("id", id!);
+    if (error) { toast({ title: "Error", variant: "destructive" }); return; }
+    setClient({ ...client, services_needed: tempServices });
+    setEditingServices(false);
+    toast({ title: "Services updated ✅" });
   };
 
   if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
@@ -101,7 +114,7 @@ export default function ClientProfile() {
                   <h1 className="text-2xl font-bold text-foreground">{client.client_name}</h1>
                   <Badge variant={client.status === "open" ? "default" : "secondary"}>{client.status}</Badge>
                   {client.pipeline_stage && <Badge variant="outline">📌 {client.pipeline_stage}</Badge>}
-                  {client.enrolled_status === "enrolled" && <Badge className="bg-blue-100 text-blue-700 text-[10px]">📄 Enrolled</Badge>}
+                  {client.enrolled_status === "enrolled" && <Badge className="bg-primary/10 text-primary text-[10px]">📄 Enrolled</Badge>}
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
                   <InfoRow icon={<Phone className="h-3.5 w-3.5" />} label="Phone" value={client.phone} />
@@ -109,13 +122,6 @@ export default function ClientProfile() {
                   <InfoRow icon={<IndianRupee className="h-3.5 w-3.5" />} label="Budget" value={`₹${(client.budget_min / 1000).toFixed(0)}-${(client.budget_max / 1000).toFixed(0)}K`} />
                   {client.email && <InfoRow icon={<Mail className="h-3.5 w-3.5" />} label="Email" value={client.email} />}
                 </div>
-                {services.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {services.map((s) => (
-                      <Badge key={s} className="text-xs">{SERVICE_ICONS[s as ServiceType]} {SERVICE_LABELS[s as ServiceType]}</Badge>
-                    ))}
-                  </div>
-                )}
               </div>
             </div>
             <div className="mt-4">
@@ -123,7 +129,36 @@ export default function ClientProfile() {
             </div>
           </div>
 
-          <CardContent className="p-4">
+          <CardContent className="p-4 space-y-4">
+            {/* Services Needed — read-only badges with edit toggle */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-semibold text-muted-foreground">Services Needed</p>
+                {!editingServices ? (
+                  <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px]" onClick={() => { setEditingServices(true); setTempServices([...services]); }}>
+                    <Pencil className="h-3 w-3 mr-1" /> Edit
+                  </Button>
+                ) : (
+                  <div className="flex gap-1">
+                    <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px]" onClick={saveServices}><Check className="h-3 w-3 mr-1" /> Save</Button>
+                    <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px]" onClick={() => setEditingServices(false)}><X className="h-3 w-3" /></Button>
+                  </div>
+                )}
+              </div>
+              {editingServices ? (
+                <ServiceSelector selected={tempServices} onChange={setTempServices} variant="badges" />
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {services.length > 0 ? services.map((s) => (
+                    <Badge key={s} className="text-xs">{iconMap[s]} {labelMap[s] || s}</Badge>
+                  )) : (
+                    <p className="text-xs text-muted-foreground">No services selected</p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Details grid */}
             <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
               <Detail label="Work Type" value={(client.work_type || "full_time").replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())} />
               <Detail label="Hours" value={`${client.hours_needed || 8} hrs`} />
@@ -138,7 +173,7 @@ export default function ClientProfile() {
               {client.max_replacements && <Detail label="Max Replacements" value={`${client.replacements_used || 0}/${client.max_replacements}`} />}
             </div>
             {client.special_requirements && (
-              <div className="mt-3">
+              <div>
                 <p className="text-[10px] text-muted-foreground">Special Requirements</p>
                 <p className="text-xs text-foreground">{client.special_requirements}</p>
               </div>
@@ -157,7 +192,7 @@ export default function ClientProfile() {
                 {daysLeft !== null && (
                   <div>
                     <p className="text-[10px] text-muted-foreground">Days Left</p>
-                    <p className={`text-lg font-bold ${daysLeft <= 7 ? "text-destructive" : daysLeft <= 30 ? "text-yellow-600" : "text-green-600"}`}>{daysLeft}</p>
+                    <p className={`text-lg font-bold ${daysLeft <= 7 ? "text-destructive" : daysLeft <= 30 ? "text-accent-foreground" : "text-primary"}`}>{daysLeft}</p>
                   </div>
                 )}
                 {client.payment_mode && <Detail label="Payment Mode" value={client.payment_mode} />}
@@ -167,10 +202,21 @@ export default function ClientProfile() {
           </Card>
         )}
 
-        {/* Requirements */}
+        {/* Requirements — collapsible accordion */}
         <Card className="mb-3">
           <CardContent className="p-4">
-            <ClientRequirementsManager clientId={client.id} />
+            <button className="w-full flex items-center justify-between" onClick={() => setReqExpanded(!reqExpanded)}>
+              <div className="flex items-center gap-2">
+                <span className="text-lg">📌</span>
+                <h3 className="text-sm font-semibold text-foreground">Requirements</h3>
+              </div>
+              {reqExpanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+            </button>
+            {reqExpanded && (
+              <div className="mt-3">
+                <ClientRequirementsManager clientId={client.id} />
+              </div>
+            )}
           </CardContent>
         </Card>
 
