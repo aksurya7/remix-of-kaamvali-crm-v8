@@ -30,6 +30,7 @@ export default function Register() {
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState<Record<string, any>>({});
   const [selectedServices, setSelectedServices] = useState<ServiceType[]>([]);
+  const [primaryService, setPrimaryService] = useState("");
   const [saving, setSaving] = useState(false);
   const [phoneError, setPhoneError] = useState("");
   const [triedNext, setTriedNext] = useState(false);
