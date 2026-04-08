@@ -22,6 +22,12 @@ export const FIELD_DEFAULTS: Record<string, string[]> = {
     "Found elsewhere", "Not interested anymore",
     "Location mismatch", "Timing mismatch", "Other",
   ],
+  age: Array.from({ length: 53 }, (_, i) => String(18 + i)),
+  salary: [
+    "5000", "6000", "7000", "8000", "9000", "10000",
+    "12000", "14000", "15000", "18000", "20000", "25000",
+    "30000", "35000", "40000", "50000",
+  ],
 };
 
 // Display names for admin UI
