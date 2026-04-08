@@ -1,21 +1,22 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Sparkles } from "lucide-react";
+import { useTheme } from "@/components/ThemeProvider";
 
 export default function FloatingChatButton() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { primaryColor } = useTheme();
 
-  if (pathname === "/chat" || pathname.startsWith("/share/")) return null;
+  // Hide on chat page, public share pages, and login/pending
+  if (pathname === "/chat" || pathname.startsWith("/share/") || pathname === "/login" || pathname === "/pending") return null;
 
   return (
-    <Button
+    <button
       onClick={() => navigate("/chat")}
-      size="icon"
-      className="fixed bottom-24 right-4 z-50 h-14 w-14 rounded-full shadow-lg md:bottom-6 md:right-6 bg-gradient-to-br from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 border-2 border-primary-foreground/20"
+      className="fixed bottom-20 right-3 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-110 active:scale-95 md:bottom-6 md:right-6 border-2 border-background/30"
+      style={{ background: `linear-gradient(135deg, ${primaryColor}, ${primaryColor}dd)` }}
       title="Genie Assistant"
     >
-      <Sparkles className="h-6 w-6 text-primary-foreground" />
-    </Button>
+      <span className="text-2xl">🧞</span>
+    </button>
   );
 }

@@ -523,7 +523,7 @@ export default function ChatAssistant() {
       content += "| # | Client | Location | Budget | Services | Status |\n|---|---|---|---|---|---|\n";
       filtered.slice(0, 10).forEach((c, i) => {
         const svcs = (c.services_needed || []).map((s: string) => SERVICE_LABELS[s as ServiceType] || s).join(", ");
-        content += `| ${i + 1} | ${c.client_name} | ${c.location} | ₹${c.budget_min}-${c.budget_max} | ${svcs} | ${c.status} |\n`;
+        content += `| ${i + 1} | ${c.client_name} | ${c.location} | ₹${c.budget_min?.toLocaleString()}-${c.budget_max?.toLocaleString()} | ${svcs} | ${c.status} |\n`;
       });
     }
 
@@ -539,30 +539,34 @@ export default function ChatAssistant() {
 
   return (
     <AppLayout>
-      <div className="mx-auto flex h-[calc(100vh-8rem)] max-w-4xl flex-col">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-foreground">🧞 Genie Assistant</h2>
-          <Button variant="ghost" size="sm" onClick={clearChat} className="text-xs text-muted-foreground">Clear Chat</Button>
+      <div className="mx-auto flex h-[calc(100vh-7rem)] md:h-[calc(100vh-8rem)] max-w-4xl flex-col -m-4 md:m-0 md:pb-0">
+        {/* Header - compact on mobile */}
+        <div className="flex items-center justify-between px-4 py-2 md:px-0 md:mb-3 border-b border-border md:border-0 bg-card md:bg-transparent">
+          <h2 className="text-lg md:text-xl font-bold text-foreground flex items-center gap-2">
+            <span className="text-xl">🧞</span> Genie
+          </h2>
+          <Button variant="ghost" size="sm" onClick={clearChat} className="text-xs text-muted-foreground h-7">Clear</Button>
         </div>
 
-        <Card className="flex flex-1 flex-col overflow-hidden">
-          <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4">
+        {/* Chat area */}
+        <div className="flex flex-1 flex-col overflow-hidden md:rounded-xl md:border md:border-border md:bg-card">
+          <div ref={scrollRef} className="flex-1 space-y-3 md:space-y-4 overflow-y-auto px-3 py-3 md:p-4">
             {messages.map((msg, i) => (
               <div key={i}>
-                <div className={`flex gap-3 ${msg.role === "user" ? "justify-end" : ""}`}>
+                <div className={`flex gap-2 md:gap-3 ${msg.role === "user" ? "justify-end" : ""}`}>
                   {msg.role === "assistant" && (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-primary/5 text-lg">
+                    <div className="flex h-7 w-7 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-primary/5 text-base md:text-lg">
                       🧞
                     </div>
                   )}
-                  <div className={`max-w-[90%] rounded-xl px-4 py-3 text-sm ${
+                  <div className={`max-w-[85%] md:max-w-[90%] rounded-2xl px-3 py-2 md:px-4 md:py-3 text-sm ${
                     msg.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
                   }`}>
                     {msg.role === "user" && msg.actionUsed && (
                       <p className="text-[10px] opacity-70 mb-1">{msg.actionUsed}</p>
                     )}
                     {msg.role === "assistant" ? (
-                      <div className="prose prose-sm max-w-none dark:prose-invert">
+                      <div className="prose prose-sm max-w-none dark:prose-invert [&_table]:text-xs [&_th]:px-2 [&_td]:px-2 [&_th]:py-1 [&_td]:py-1">
                         <ReactMarkdown>{msg.content}</ReactMarkdown>
                       </div>
                     ) : (
@@ -570,26 +574,26 @@ export default function ChatAssistant() {
                     )}
                   </div>
                   {msg.role === "user" && (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary/10">
-                      <User className="h-4 w-4 text-secondary" />
+                    <div className="flex h-7 w-7 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-full bg-secondary/10">
+                      <User className="h-3.5 w-3.5 md:h-4 md:w-4 text-secondary" />
                     </div>
                   )}
                 </div>
 
                 {/* Expandable match results table */}
                 {msg.matchResults && msg.matchResults.length > 0 && (
-                  <div className="ml-11 mt-3 overflow-x-auto rounded-lg border border-border">
-                    <table className="w-full text-sm">
+                  <div className="ml-9 md:ml-11 mt-2 md:mt-3 overflow-x-auto rounded-lg border border-border">
+                    <table className="w-full text-xs md:text-sm">
                       <thead>
                         <tr className="border-b border-border bg-muted/50">
-                          <th className="px-3 py-2 text-left font-medium text-muted-foreground">#</th>
-                          <th className="px-3 py-2 text-left font-medium text-muted-foreground">Name</th>
-                          <th className="px-3 py-2 text-left font-medium text-muted-foreground">Location</th>
-                          <th className="px-3 py-2 text-right font-medium text-muted-foreground">Salary</th>
-                          <th className="px-3 py-2 text-left font-medium text-muted-foreground">Skills</th>
-                          <th className="px-3 py-2 text-center font-medium text-muted-foreground">Match %</th>
-                          <th className="px-3 py-2 text-left font-medium text-muted-foreground">Reason</th>
-                          <th className="px-3 py-2 text-center font-medium text-muted-foreground">Actions</th>
+                          <th className="px-2 md:px-3 py-1.5 text-left font-medium text-muted-foreground">#</th>
+                          <th className="px-2 md:px-3 py-1.5 text-left font-medium text-muted-foreground">Name</th>
+                          <th className="px-2 md:px-3 py-1.5 text-left font-medium text-muted-foreground hidden sm:table-cell">Location</th>
+                          <th className="px-2 md:px-3 py-1.5 text-right font-medium text-muted-foreground">Salary</th>
+                          <th className="px-2 md:px-3 py-1.5 text-left font-medium text-muted-foreground hidden md:table-cell">Skills</th>
+                          <th className="px-2 md:px-3 py-1.5 text-center font-medium text-muted-foreground">Match</th>
+                          <th className="px-2 md:px-3 py-1.5 text-left font-medium text-muted-foreground hidden lg:table-cell">Reason</th>
+                          <th className="px-2 md:px-3 py-1.5 text-center font-medium text-muted-foreground">↗</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -603,11 +607,11 @@ export default function ChatAssistant() {
 
                 {/* Confirmation buttons */}
                 {msg.pendingAction && (
-                  <div className="ml-11 mt-2 flex gap-2">
-                    <Button size="sm" onClick={() => handleConfirm(i)} disabled={loading} className="gap-1.5">
+                  <div className="ml-9 md:ml-11 mt-2 flex gap-2">
+                    <Button size="sm" onClick={() => handleConfirm(i)} disabled={loading} className="gap-1.5 h-8 text-xs">
                       <Check className="h-3.5 w-3.5" /> Yes, Save
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => handleCancel(i)} disabled={loading} className="gap-1.5">
+                    <Button size="sm" variant="outline" onClick={() => handleCancel(i)} disabled={loading} className="gap-1.5 h-8 text-xs">
                       <X className="h-3.5 w-3.5" /> Cancel
                     </Button>
                   </div>
@@ -615,20 +619,20 @@ export default function ChatAssistant() {
               </div>
             ))}
             {loading && (
-              <div className="flex gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
+              <div className="flex gap-2 md:gap-3">
+                <div className="flex h-7 w-7 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
                   <Loader2 className="h-4 w-4 animate-spin text-primary" />
                 </div>
-                <div className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">Thinking...</div>
+                <div className="rounded-2xl bg-muted px-3 py-2 md:px-4 md:py-3 text-sm text-muted-foreground">Thinking...</div>
               </div>
             )}
           </div>
 
-          {/* Action selector + input */}
-          <div className="border-t border-border p-3 space-y-2">
-            <div className="flex items-center gap-2">
+          {/* Action selector + input - improved mobile layout */}
+          <div className="border-t border-border px-3 py-2 md:p-3 space-y-2 bg-card">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <Select value={selectedAction} onValueChange={(v) => setSelectedAction(v as ChatAction)}>
-                <SelectTrigger className="w-[220px] h-9 text-xs">
+                <SelectTrigger className="h-8 text-xs sm:w-[200px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -643,15 +647,15 @@ export default function ChatAssistant() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   disabled={loading}
-                  className="flex-1"
+                  className="flex-1 h-9"
                 />
-                <Button type="submit" size="icon" disabled={loading || !input.trim()}>
+                <Button type="submit" size="icon" disabled={loading || !input.trim()} className="h-9 w-9 shrink-0">
                   <Send className="h-4 w-4" />
                 </Button>
               </form>
             </div>
           </div>
-        </Card>
+        </div>
       </div>
     </AppLayout>
   );

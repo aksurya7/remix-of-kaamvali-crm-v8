@@ -20,6 +20,7 @@ import BulkCampaignDialog from "@/components/BulkCampaignDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { useToast } from "@/hooks/use-toast";
 import FilterConditionBuilder, { FilterCondition, FilterDefinition } from "@/components/shared/FilterConditionBuilder";
+import ServiceQuickFilter from "@/components/shared/ServiceQuickFilter";
 
 export default function MaidList() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -223,17 +224,7 @@ export default function MaidList() {
         </div>
 
         {/* Service quick-select badges */}
-        <div>
-          <p className="mb-1.5 text-xs font-medium text-muted-foreground">Services (select multiple)</p>
-          <div className="flex flex-wrap gap-2">
-            <Badge variant={filterServices.length === 0 ? "default" : "outline"} className="cursor-pointer" onClick={() => setFilterServices([])}>All</Badge>
-            {categories.map((svc) => (
-              <Badge key={svc.key} variant={filterServices.includes(svc.key) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleService(svc.key)}>
-                {svc.icon} {svc.label}
-              </Badge>
-            ))}
-          </div>
-        </div>
+        <ServiceQuickFilter selected={filterServices} onChange={setFilterServices} />
 
         {/* Advanced condition builder */}
         <FilterConditionBuilder
