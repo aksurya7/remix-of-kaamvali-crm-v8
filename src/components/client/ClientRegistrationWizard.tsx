@@ -84,8 +84,6 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
       hours_needed: form.hours_needed || "8",
       work_type: form.work_type || "full_time",
       pipeline_stage: pipelineStages[0]?.name || "fresh",
-      date_of_birth: form.date_of_birth || null,
-      marriage_anniversary: form.marriage_anniversary || null,
     };
 
     const { data: inserted, error } = await supabase.from("clients").insert(payload).select("id").single();
