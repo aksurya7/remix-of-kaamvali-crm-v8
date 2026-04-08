@@ -8,6 +8,7 @@ import ServiceSelector from "@/components/shared/ServiceSelector";
 import TimingSelector from "@/components/shared/TimingSelector";
 import MaidPreferencesForm from "@/components/shared/MaidPreferencesForm";
 import FilterConditionBuilder, { FilterCondition, FilterDefinition } from "@/components/shared/FilterConditionBuilder";
+import ServiceQuickFilter from "@/components/shared/ServiceQuickFilter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -604,17 +605,7 @@ export default function Clients() {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input placeholder="Search clients by name, phone, location..." value={clientSearch} onChange={(e) => setClientSearch(e.target.value)} className="pl-10" />
             </div>
-            <div>
-              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Services needed (select multiple)</p>
-              <div className="flex flex-wrap gap-2">
-                <Badge variant={clientFilterServices.length === 0 ? "default" : "outline"} className="cursor-pointer" onClick={() => setClientFilterServices([])}>All</Badge>
-                {serviceCategories.map((svc) => (
-                  <Badge key={svc.key} variant={clientFilterServices.includes(svc.key) ? "default" : "outline"} className="cursor-pointer" onClick={() => toggleClientService(svc.key)}>
-                    {svc.icon} {svc.label}
-                  </Badge>
-                ))}
-              </div>
-            </div>
+            <ServiceQuickFilter selected={clientFilterServices} onChange={setClientFilterServices} />
             <FilterConditionBuilder
               definitions={clientFilterDefs}
               conditions={clientFilterConditions}
