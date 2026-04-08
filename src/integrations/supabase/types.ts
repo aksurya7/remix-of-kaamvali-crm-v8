@@ -166,6 +166,7 @@ export type Database = {
           contract_offer_amount: number | null
           contract_start_date: string | null
           created_at: string
+          date_of_birth: string | null
           deleted_at: string | null
           email: string | null
           enrolled_status: string | null
@@ -177,6 +178,7 @@ export type Database = {
           live_in: boolean | null
           location: string
           lost_reason: string | null
+          marriage_anniversary: string | null
           num_persons: number | null
           payment_details: string | null
           payment_mode: string | null
@@ -213,6 +215,7 @@ export type Database = {
           contract_offer_amount?: number | null
           contract_start_date?: string | null
           created_at?: string
+          date_of_birth?: string | null
           deleted_at?: string | null
           email?: string | null
           enrolled_status?: string | null
@@ -224,6 +227,7 @@ export type Database = {
           live_in?: boolean | null
           location: string
           lost_reason?: string | null
+          marriage_anniversary?: string | null
           num_persons?: number | null
           payment_details?: string | null
           payment_mode?: string | null
@@ -260,6 +264,7 @@ export type Database = {
           contract_offer_amount?: number | null
           contract_start_date?: string | null
           created_at?: string
+          date_of_birth?: string | null
           deleted_at?: string | null
           email?: string | null
           enrolled_status?: string | null
@@ -271,6 +276,7 @@ export type Database = {
           live_in?: boolean | null
           location?: string
           lost_reason?: string | null
+          marriage_anniversary?: string | null
           num_persons?: number | null
           payment_details?: string | null
           payment_mode?: string | null
@@ -456,6 +462,7 @@ export type Database = {
           cook_details: Json | null
           created_at: string
           current_address: string
+          date_of_birth: string | null
           deleted_at: string | null
           documents: Json
           email: string | null
@@ -467,6 +474,7 @@ export type Database = {
           lead_source: string
           lead_source_detail: string | null
           maid_id: string | null
+          marriage_anniversary: string | null
           name: string
           native_place: string | null
           phone: string
@@ -501,6 +509,7 @@ export type Database = {
           cook_details?: Json | null
           created_at?: string
           current_address: string
+          date_of_birth?: string | null
           deleted_at?: string | null
           documents?: Json
           email?: string | null
@@ -512,6 +521,7 @@ export type Database = {
           lead_source?: string
           lead_source_detail?: string | null
           maid_id?: string | null
+          marriage_anniversary?: string | null
           name: string
           native_place?: string | null
           phone: string
@@ -546,6 +556,7 @@ export type Database = {
           cook_details?: Json | null
           created_at?: string
           current_address?: string
+          date_of_birth?: string | null
           deleted_at?: string | null
           documents?: Json
           email?: string | null
@@ -557,6 +568,7 @@ export type Database = {
           lead_source?: string
           lead_source_detail?: string | null
           maid_id?: string | null
+          marriage_anniversary?: string | null
           name?: string
           native_place?: string | null
           phone?: string
