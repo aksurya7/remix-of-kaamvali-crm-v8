@@ -791,31 +791,61 @@ export type Database = {
         Row: {
           client_id: string
           created_at: string | null
+          hired_as: string | null
           id: string
           maid_id: string
           notes: string | null
+          rejection_reason: string | null
           shared_by: string | null
           status: string | null
+          status_history: Json | null
+          status_reason: string | null
+          trial_days: number | null
+          trial_end_date: string | null
+          trial_notes: string | null
+          trial_scheduled: boolean | null
+          trial_start_date: string | null
+          trial_status: string | null
           updated_at: string | null
         }
         Insert: {
           client_id: string
           created_at?: string | null
+          hired_as?: string | null
           id?: string
           maid_id: string
           notes?: string | null
+          rejection_reason?: string | null
           shared_by?: string | null
           status?: string | null
+          status_history?: Json | null
+          status_reason?: string | null
+          trial_days?: number | null
+          trial_end_date?: string | null
+          trial_notes?: string | null
+          trial_scheduled?: boolean | null
+          trial_start_date?: string | null
+          trial_status?: string | null
           updated_at?: string | null
         }
         Update: {
           client_id?: string
           created_at?: string | null
+          hired_as?: string | null
           id?: string
           maid_id?: string
           notes?: string | null
+          rejection_reason?: string | null
           shared_by?: string | null
           status?: string | null
+          status_history?: Json | null
+          status_reason?: string | null
+          trial_days?: number | null
+          trial_end_date?: string | null
+          trial_notes?: string | null
+          trial_scheduled?: boolean | null
+          trial_start_date?: string | null
+          trial_status?: string | null
           updated_at?: string | null
         }
         Relationships: []

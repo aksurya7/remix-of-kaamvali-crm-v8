@@ -1,131 +1,58 @@
 
+## Plan: Client Profile Enhancements + Share Pipeline Trial Tracking
 
-## Plan: Fix Pet Module, Unify Service Selector, Add Assignment Tracking & Share Pipeline
+### 1. Services Needed on Client Profile Page
+- Show service badges (read-only) using the same `ServiceSelector` component as maid registration
+- Add an "Edit" toggle button that switches to inline editable mode
+- When editing, save changes directly to the `clients.services_needed` field
 
-### Summary
-Fix pet count per type, replace requirement service dropdown with the shared ServiceSelector cards, remove urgency, lock contract to enrolled-only, and add two new features: maid-client assignment linking and profile share tracking pipeline.
+### 2. Requirements Section — Accordion Style
+- Replace the current "click Edit to see requirements" with expandable/collapsible accordion cards
+- Each requirement shows a compact summary header (service icon, location, budget, status)
+- Click to expand and see full details (work type, hours, pets, baby age, notes, etc.)
+- Add "Edit" and "Delete" action buttons inside each expanded card
+- "Add Requirement" button at the top
 
----
+### 3. Share Pipeline — Full Trial & Hire Tracking
 
-### 1. Pet Module — Per-Pet-Type Count Inputs
+**New fields on `profile_shares` table (migration):**
+- `trial_scheduled` (boolean, default false)
+- `trial_days` (integer)
+- `trial_start_date` (date)
+- `trial_end_date` (date)
+- `trial_status` (text: scheduled / ongoing / completed / failed)
+- `trial_notes` (text)
+- `hired_as` (text: 'new_contract' or 'replacement')
+- `rejection_reason` (text)
+- `status_reason` (text — reason for EVERY status transition)
+- `status_history` (jsonb — log of all transitions with timestamp + reason)
 
-**Current**: Single `pet_count` number for all pets combined.
-**New**: When user selects "Dog" and "Cat", show two separate number inputs — "How many Dogs?" and "How many Cats?" — one per selected type.
+**Updated pipeline statuses:** Shared → Shortlisted → Trial → Hired / Rejected
 
-**File**: `src/components/shared/ClientRequirementsManager.tsx`
-- Change `pet_count: number` to `pet_counts: Record<string, number>` (e.g. `{ "Dog": 2, "Cat": 1 }`)
-- Store as JSON in existing `pet_types` (text[]) + new approach: store counts in a JSONB field
+**Status change flow:**
+- Every status change opens a reason dialog (mandatory text input)
+- When changing to "Trial": show trial fields (days, start date, notes)
+- When changing to "Hired": ask "Is this a Replacement or New Contract?"
+  - **Replacement** → auto-create entry in `client_replacements`, increment `replacements_used`
+  - **New Contract** → redirect to Edit Client > Enrolled section to fill contract details
+- When changing to "Rejected": ask for rejection reason (stored separately for easy filtering)
+- All transitions logged in `status_history` jsonb array
 
-**Database migration**: Add `pet_counts jsonb default '{}'` to `client_requirements`. Keep `pet_types` and `pet_count` for backward compat.
+### 4. UI Updates in SharePipelineView
+- Show trial info (days, dates, status) when trial is active
+- Show rejection reason badge when rejected
+- Show "Replacement" or "New Contract" tag when hired
+- Compact card layout with status timeline
 
----
-
-### 2. Replace Service Dropdown with Shared ServiceSelector
-
-**Current**: Requirements form uses a `<Select>` dropdown for service type.
-**New**: Use the same `ServiceSelector` component (badge variant) used in maid registration. This becomes THE single service selector across the entire app.
-
-**File**: `src/components/shared/ClientRequirementsManager.tsx`
-- Replace service `<Select>` with `<ServiceSelector variant="badges" />` (single-select mode — add `singleSelect` prop to ServiceSelector)
-- Same component used in: maid registration, client requirements, filters, Genie
-
-**File**: `src/components/shared/ServiceSelector.tsx`
-- Add optional `singleSelect?: boolean` prop — when true, clicking replaces selection instead of toggling
-
----
-
-### 3. Remove Urgency Field
-
-**File**: `src/components/shared/ClientRequirementsManager.tsx`
-- Remove urgency `<Select>`, remove from `EMPTY_FORM`, remove from save payload, remove from requirement card display
-- Keep column in DB (no migration needed), just stop showing/saving it
-
----
-
-### 4. Contract Tab — Only When Enrolled
-
-**Current**: Already conditional on `enrolled_status === "enrolled"` in EditClientDialog — confirmed working.
-**Wizard Step 5**: Check if Step5Contract also respects this. If not, gate it.
-
-**File**: `src/components/client/steps/Step5Contract.tsx` — wrap content with enrolled check
-
----
-
-### 5. New Feature: Maid-Client Assignment Tracking
-
-When a client is enrolled, allow linking one or more maids to the client.
-
-**New table**: `client_maid_assignments`
-```sql
-CREATE TABLE client_maid_assignments (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  client_id uuid NOT NULL,
-  maid_id uuid NOT NULL,
-  service_type text,
-  agreed_salary integer DEFAULT 0,
-  start_date date DEFAULT CURRENT_DATE,
-  end_date date,
-  status text DEFAULT 'active', -- active, ended, replaced
-  notes text,
-  created_at timestamptz DEFAULT now()
-);
-ALTER TABLE client_maid_assignments ENABLE ROW LEVEL SECURITY;
--- RLS: anon + authenticated full access (internal CRM)
-```
-
-**UI — Client Side** (`EditClientDialog.tsx` enrolled section):
-- New card: "👥 Assigned Maids" showing linked maids with basic details (name, maid_id, service, salary, location)
-- Add/remove assignment button
-- Searchable maid picker (search by name/phone/maid_id)
-
-**UI — Maid Side** (`MaidProfile.tsx`):
-- New card: "👤 Working With" showing linked client(s) with basic details (name, phone, location)
-
----
-
-### 6. New Feature: Profile Share Pipeline (Share → Shortlisted → Hired → Rejected)
-
-**New table**: `profile_shares`
-```sql
-CREATE TABLE profile_shares (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  maid_id uuid NOT NULL,
-  client_id uuid NOT NULL,
-  shared_by text DEFAULT 'Admin',
-  status text DEFAULT 'shared', -- shared, shortlisted, hired, rejected
-  notes text,
-  created_at timestamptz DEFAULT now(),
-  updated_at timestamptz DEFAULT now()
-);
-ALTER TABLE profile_shares ENABLE ROW LEVEL SECURITY;
-```
-
-**Share Flow** (`MaidProfile.tsx` — copyShareLink):
-- Instead of direct clipboard copy, show a dialog: "Select Client" with searchable client list
-- After selecting client → copy link to clipboard + insert `profile_shares` record
-- Log activity with client + maid IDs
-
-**Client Profile** (`EditClientDialog.tsx`):
-- New section: "📋 Shared Profiles" — list of maids shared with this client
-- Each entry shows: maid name, maid_id, date shared, status badge
-- Dropdown to change status: Shared → Shortlisted → Hired → Rejected
-
-**Maid Profile** (`MaidProfile.tsx`):
-- New section: "📤 Shared With Clients" — list of clients this maid was shared with
-- Shows: client name, date, status
-
----
-
-### Files to Create/Edit
-
+### Files to Edit/Create
 | File | Action |
 |------|--------|
-| `src/components/shared/ClientRequirementsManager.tsx` | Fix pet per-type counts, replace service dropdown with ServiceSelector badges, remove urgency |
-| `src/components/shared/ServiceSelector.tsx` | Add `singleSelect` prop |
-| `src/components/EditClientDialog.tsx` | Add Assignment section + Share Pipeline section |
-| `src/pages/MaidProfile.tsx` | Add "Working With" card + "Shared With" card + share-with-client dialog |
-| `src/components/shared/ShareWithClientDialog.tsx` | Create — client picker + share action |
-| `src/components/shared/AssignmentManager.tsx` | Create — manage maid-client assignments |
-| `src/components/shared/SharePipelineView.tsx` | Create — display shared profiles with status |
-| DB migration | Add `pet_counts`, `client_maid_assignments`, `profile_shares` tables |
+| `src/pages/ClientProfile.tsx` | Add services badges section + accordion requirements |
+| `src/components/shared/SharePipelineView.tsx` | Add trial fields, status change reason dialog, hire flow |
+| `src/components/shared/ClientRequirementsManager.tsx` | Add accordion mode for view-only display |
+| DB migration | Add trial + hire fields to `profile_shares` |
 
+### What stays the same
+- Database schema for requirements, assignments, replacements unchanged
+- ServiceSelector component unchanged
+- Edit Client dialog unchanged
