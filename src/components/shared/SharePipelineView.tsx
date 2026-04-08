@@ -128,7 +128,7 @@ export default function SharePipelineView({ entityType, entityId }: Props) {
       at: new Date().toISOString(),
     }];
 
-    const update: Record<string, any> = {
+    const update: any = {
       status: pendingStatus,
       status_reason: statusReason,
       status_history: history,
