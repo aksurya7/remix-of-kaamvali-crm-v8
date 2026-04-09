@@ -663,6 +663,9 @@ export default function Clients() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
                             <p className="text-sm font-medium text-foreground truncate">{client.client_name}</p>
+                            {(client as any).client_id && (
+                              <Badge variant="outline" className="text-[9px] font-mono h-5">{(client as any).client_id}</Badge>
+                            )}
                             {(client as any).lead_score > 0 && (
                               <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${(client as any).lead_score >= 7 ? "bg-green-100 text-green-700" : (client as any).lead_score >= 4 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>
                                 {(client as any).lead_score}

@@ -1,6 +1,7 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
+import { toast as sonnerToast } from "sonner";
 import { SERVICE_LABELS, SERVICE_ICONS, ServiceType, MaidProfile as MaidProfileType, MaidStatus } from "@/types/maid";
 import { SERVICE_SKILLS } from "@/data/serviceSkills";
 import { Badge } from "@/components/ui/badge";
@@ -159,7 +160,15 @@ export default function MaidProfile() {
               <div className="flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h1 className="text-2xl font-bold text-foreground">{maid.name}</h1>
-                  {(maid as any).maid_id && <Badge variant="outline" className="text-[10px] font-mono">{(maid as any).maid_id}</Badge>}
+                  {(maid as any).maid_id && (
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] font-mono cursor-pointer hover:bg-muted"
+                      onClick={() => { navigator.clipboard.writeText((maid as any).maid_id); sonnerToast("Copied", { description: (maid as any).maid_id }); }}
+                    >
+                      {(maid as any).maid_id} 📋
+                    </Badge>
+                  )}
                   <Badge variant={maid.status === "active" ? "default" : maid.status === "on_hold" ? "secondary" : "destructive"}>{maid.status}</Badge>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">

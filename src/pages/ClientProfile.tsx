@@ -5,7 +5,8 @@ import { SERVICE_LABELS, SERVICE_ICONS, ServiceType } from "@/types/maid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X } from "lucide-react";
+import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X, Copy } from "lucide-react";
+import { toast as sonnerToast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
@@ -112,6 +113,15 @@ export default function ClientProfile() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h1 className="text-2xl font-bold text-foreground">{client.client_name}</h1>
+                  {client.client_id && (
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] font-mono cursor-pointer hover:bg-muted"
+                      onClick={() => { navigator.clipboard.writeText(client.client_id); sonnerToast("Copied", { description: client.client_id }); }}
+                    >
+                      {client.client_id} 📋
+                    </Badge>
+                  )}
                   <Badge variant={client.status === "open" ? "default" : "secondary"}>{client.status}</Badge>
                   {client.pipeline_stage && <Badge variant="outline">📌 {client.pipeline_stage}</Badge>}
                   {client.enrolled_status === "enrolled" && <Badge className="bg-primary/10 text-primary text-[10px]">📄 Enrolled</Badge>}

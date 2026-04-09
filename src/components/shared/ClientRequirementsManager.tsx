@@ -12,7 +12,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import SmartSelect from "@/components/SmartSelect";
 import ServiceSelector from "@/components/shared/ServiceSelector";
-import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee } from "lucide-react";
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, ChevronDown } from "lucide-react";
 
 interface Requirement {
   id: string;
