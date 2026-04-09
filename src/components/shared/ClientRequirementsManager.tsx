@@ -12,7 +12,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import SmartSelect from "@/components/SmartSelect";
 import ServiceSelector from "@/components/shared/ServiceSelector";
-import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee } from "lucide-react";
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, ChevronDown } from "lucide-react";
 
 interface Requirement {
   id: string;
@@ -76,6 +78,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, any>>({ ...EMPTY_FORM });
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const { toast } = useToast();
   const { categories, labelMap, iconMap } = useServiceCategories();
 
@@ -437,48 +440,116 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
         </Card>
       )}
 
-      {/* List */}
+      {/* Accordion List */}
       {requirements.length === 0 && !showForm && (
         <p className="text-xs text-muted-foreground text-center py-4">No requirements yet. Add one to get started.</p>
       )}
-      {requirements.map((req) => {
-        const petCounts = (req as any).pet_counts || {};
-        const petSummary = Object.entries(petCounts).map(([type, count]) => `${count} ${type}`).join(", ");
+      {requirements.length > 0 && (
+        <Accordion type="multiple" className="space-y-2">
+          {requirements.map((req) => {
+            const petCounts = (req as any).pet_counts || {};
+            const petSummary = Object.entries(petCounts).map(([type, count]) => `${count} ${type}`).join(", ");
 
-        return (
-          <Card key={req.id}>
-            <CardContent className="p-3">
-              <div className="flex items-start justify-between">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium">{iconMap[req.service_type]} {labelMap[req.service_type] || req.service_type}</span>
-                    <Badge className={`text-[10px] ${statusColor(req.status)}`}>{req.status}</Badge>
+            return (
+              <AccordionItem key={req.id} value={req.id} className="border rounded-lg overflow-hidden">
+                <div className="flex items-center px-3 py-2">
+                  <AccordionTrigger className="flex-1 py-0 hover:no-underline">
+                    <div className="flex items-center gap-2 text-left">
+                      <span className="text-sm font-medium">{iconMap[req.service_type]} {labelMap[req.service_type] || req.service_type}</span>
+                      <Badge className={`text-[10px] ${statusColor(req.status)}`}>{req.status}</Badge>
+                      {req.location && <span className="text-[10px] text-muted-foreground flex items-center gap-0.5"><MapPin className="h-3 w-3" />{req.location}</span>}
+                      <span className="text-[10px] text-muted-foreground">₹{req.budget_min / 1000}-{req.budget_max / 1000}K</span>
+                    </div>
+                  </AccordionTrigger>
+                  <div className="flex gap-1 shrink-0 ml-2" onClick={(e) => e.stopPropagation()}>
+                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => startEdit(req)}>
+                      <Edit className="h-3 w-3" />
+                    </Button>
+                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => setDeleteTarget({ id: req.id, name: `${labelMap[req.service_type] || req.service_type} - ${req.location || "No location"}` })}>
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
                   </div>
-                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                    {req.location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {req.location}</span>}
-                    <span className="flex items-center gap-1"><IndianRupee className="h-3 w-3" /> {req.budget_min / 1000}-{req.budget_max / 1000}K</span>
-                    <span>{req.hours_needed}h • {req.work_type?.replace(/_/g, " ")}</span>
-                    {req.stay_type && <span>• {req.stay_type === "live_in" ? "Live-in" : req.stay_type === "rotational" ? "Rotational" : "Day"}</span>}
-                    {req.house_type && <span>• {req.house_type}</span>}
-                    {req.hiring_timeline && <span>• {req.hiring_timeline.replace(/_/g, " ")}</span>}
-                    {req.has_pets && petSummary && <span>• 🐾 {petSummary}</span>}
-                    {req.baby_age && <span>• 👶 {req.baby_age}</span>}
+                </div>
+                <AccordionContent className="px-3 pb-3">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3">
+                    <div>
+                      <p className="text-[10px] text-muted-foreground">Work Type</p>
+                      <p className="font-medium">{(req.work_type || "full_time").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-muted-foreground">Working Hours</p>
+                      <p className="font-medium">{req.hours_needed === "24" ? "24 Hrs (Live-in)" : `${req.hours_needed} Hrs`}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-muted-foreground">Budget</p>
+                      <p className="font-medium">₹{req.budget_min.toLocaleString()} - ₹{req.budget_max.toLocaleString()}</p>
+                    </div>
+                    {req.location && (
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">Location</p>
+                        <p className="font-medium">{req.location}</p>
+                      </div>
+                    )}
+                    {req.stay_type && (
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">Stay Type</p>
+                        <p className="font-medium">{req.stay_type === "live_in" ? "Live-in" : req.stay_type === "rotational" ? "Rotational" : "Day Worker"}</p>
+                      </div>
+                    )}
+                    {req.house_type && (
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">House Type</p>
+                        <p className="font-medium">{req.house_type}</p>
+                      </div>
+                    )}
+                    {req.family_members && (
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">Family Members</p>
+                        <p className="font-medium">{req.family_members}</p>
+                      </div>
+                    )}
+                    {req.hiring_timeline && (
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">Hiring Timeline</p>
+                        <p className="font-medium">{req.hiring_timeline.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</p>
+                      </div>
+                    )}
+                    {req.has_pets && petSummary && (
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">🐾 Pets</p>
+                        <p className="font-medium">{petSummary}</p>
+                      </div>
+                    )}
+                    {req.baby_age && (
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">👶 Baby Age</p>
+                        <p className="font-medium">{req.baby_age.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</p>
+                      </div>
+                    )}
                   </div>
-                  {req.notes && <p className="mt-1 text-[10px] text-muted-foreground">{req.notes}</p>}
-                </div>
-                <div className="flex gap-1 shrink-0">
-                  <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => startEdit(req)}>
-                    <Edit className="h-3 w-3" />
-                  </Button>
-                  <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => remove(req.id)}>
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        );
-      })}
+                  {req.notes && (
+                    <div className="mt-2 pt-2 border-t">
+                      <p className="text-[10px] text-muted-foreground">Notes</p>
+                      <p className="text-xs">{req.notes}</p>
+                    </div>
+                  )}
+                </AccordionContent>
+              </AccordionItem>
+            );
+          })}
+        </Accordion>
+      )}
+
+      {/* Delete confirmation */}
+      {deleteTarget && (
+        <DeleteConfirmDialog
+          open={!!deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={() => { remove(deleteTarget.id); setDeleteTarget(null); }}
+          entityName={deleteTarget.name}
+          entityType="requirement"
+        />
+      )}
     </div>
   );
 }

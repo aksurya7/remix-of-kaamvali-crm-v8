@@ -270,6 +270,7 @@ export type Database = {
           bhk: string | null
           budget_max: number
           budget_min: number
+          client_id: string | null
           client_name: string
           contract_document_url: string | null
           contract_end_date: string | null
@@ -321,6 +322,7 @@ export type Database = {
           bhk?: string | null
           budget_max?: number
           budget_min?: number
+          client_id?: string | null
           client_name: string
           contract_document_url?: string | null
           contract_end_date?: string | null
@@ -372,6 +374,7 @@ export type Database = {
           bhk?: string | null
           budget_max?: number
           budget_min?: number
+          client_id?: string | null
           client_name?: string
           contract_document_url?: string | null
           contract_end_date?: string | null
