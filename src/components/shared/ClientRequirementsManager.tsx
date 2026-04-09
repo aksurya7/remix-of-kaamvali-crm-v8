@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
+import { SERVICE_SKILLS, CUISINE_DISHES } from "@/data/serviceSkills";
+import { ServiceType } from "@/types/maid";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +12,12 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import SmartSelect from "@/components/SmartSelect";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, ChevronDown } from "lucide-react";
+import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, CheckCircle2, Circle } from "lucide-react";
 
 interface Requirement {
   id: string;
@@ -35,6 +38,8 @@ interface Requirement {
   pet_count: number;
   pet_counts: Record<string, number>;
   baby_age: string | null;
+  skills: Record<string, string[]>;
+  cook_details: any;
 }
 
 interface Props {
@@ -61,7 +66,21 @@ const EMPTY_FORM: Record<string, any> = {
   pet_types: [],
   pet_counts: {},
   baby_age: "",
+  skills: {},
+  cook_details: null,
+  diet_type_list: [],
+  cuisines: [],
+  selected_dishes: [],
+  best_dishes: "",
 };
+
+const DIET_OPTIONS = [
+  { value: "veg", label: "Vegetarian" },
+  { value: "non_veg", label: "Non-Vegetarian" },
+  { value: "vegan", label: "Vegan" },
+  { value: "jain", label: "Jain" },
+  { value: "eggetarian", label: "Eggetarian" },
+];
 
 const PART_TIME_HOURS = ["0.5", "1", "2", "3", "4", "5", "6"];
 const FULL_TIME_HOURS = ["6", "7", "8", "9", "10", "11", "12", "13", "14", "15"];
