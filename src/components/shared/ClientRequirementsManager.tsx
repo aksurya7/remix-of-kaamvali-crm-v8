@@ -78,6 +78,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, any>>({ ...EMPTY_FORM });
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const { toast } = useToast();
   const { categories, labelMap, iconMap } = useServiceCategories();
 
