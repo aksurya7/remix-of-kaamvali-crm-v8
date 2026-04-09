@@ -664,6 +664,72 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       </div>
                     )}
                   </div>
+
+                  {/* Skills checklist */}
+                  {(() => {
+                    const reqSkills = (req as any).skills || {};
+                    const svcSkills = SERVICE_SKILLS[req.service_type as ServiceType] || [];
+                    const clientSkills: string[] = reqSkills[req.service_type] || [];
+                    if (svcSkills.length === 0 && clientSkills.length === 0) return null;
+                    return (
+                      <div className="mt-2 pt-2 border-t">
+                        <p className="text-[10px] text-muted-foreground font-semibold mb-1">Skills Needed</p>
+                        <div className="grid grid-cols-2 gap-1">
+                          {svcSkills.map((skill) => {
+                            const has = clientSkills.includes(skill);
+                            return (
+                              <div key={skill} className={`flex items-center gap-1.5 text-[11px] ${has ? "text-foreground" : "text-muted-foreground/40"}`}>
+                                {has ? <CheckCircle2 className="h-3 w-3 text-green-500 shrink-0" /> : <Circle className="h-3 w-3 shrink-0" />}
+                                {skill}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Cook details display */}
+                  {(() => {
+                    const cookD = (req as any).cook_details;
+                    if (!cookD || req.service_type !== "cook") return null;
+                    return (
+                      <div className="mt-2 pt-2 border-t">
+                        <p className="text-[10px] text-muted-foreground font-semibold mb-1">🍳 Cook Details</p>
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          {cookD.diet_type_list?.length > 0 && (
+                            <div>
+                              <p className="text-[10px] text-muted-foreground">Diet Type</p>
+                              <p className="font-medium">{cookD.diet_type_list.map((d: string) => d.replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())).join(", ")}</p>
+                            </div>
+                          )}
+                          {cookD.cuisines?.length > 0 && (
+                            <div>
+                              <p className="text-[10px] text-muted-foreground">Cuisines</p>
+                              <p className="font-medium">{cookD.cuisines.join(", ")}</p>
+                            </div>
+                          )}
+                          {cookD.selected_dishes?.length > 0 && (
+                            <div className="col-span-2">
+                              <p className="text-[10px] text-muted-foreground">Dishes</p>
+                              <div className="flex flex-wrap gap-1 mt-0.5">
+                                {cookD.selected_dishes.map((d: string) => (
+                                  <Badge key={d} variant="outline" className="text-[9px]">{d}</Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          {cookD.best_dishes && (
+                            <div className="col-span-2">
+                              <p className="text-[10px] text-muted-foreground">Special Requests</p>
+                              <p className="font-medium">{cookD.best_dishes}</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {req.notes && (
                     <div className="mt-2 pt-2 border-t">
                       <p className="text-[10px] text-muted-foreground">Notes</p>
