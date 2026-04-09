@@ -227,6 +227,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       counts[pt] = petCounts[pt] || 1;
     });
 
+    const cookD = (r as any).cook_details || null;
     setForm({
       service_type: r.service_type,
       location: r.location,
@@ -244,6 +245,12 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       pet_types: r.pet_types || [],
       pet_counts: counts,
       baby_age: r.baby_age || "",
+      skills: (r as any).skills || {},
+      cook_details: cookD,
+      diet_type_list: cookD?.diet_type_list || [],
+      cuisines: cookD?.cuisines || [],
+      selected_dishes: cookD?.selected_dishes || [],
+      best_dishes: cookD?.best_dishes || "",
     });
     setEditId(r.id);
     setShowForm(true);
