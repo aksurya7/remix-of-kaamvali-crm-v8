@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
+import { SERVICE_SKILLS, CUISINE_DISHES } from "@/data/serviceSkills";
+import { ServiceType } from "@/types/maid";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +12,12 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import SmartSelect from "@/components/SmartSelect";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, ChevronDown } from "lucide-react";
+import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, CheckCircle2, Circle } from "lucide-react";
 
 interface Requirement {
   id: string;
@@ -35,6 +38,8 @@ interface Requirement {
   pet_count: number;
   pet_counts: Record<string, number>;
   baby_age: string | null;
+  skills: Record<string, string[]>;
+  cook_details: any;
 }
 
 interface Props {
@@ -61,7 +66,21 @@ const EMPTY_FORM: Record<string, any> = {
   pet_types: [],
   pet_counts: {},
   baby_age: "",
+  skills: {},
+  cook_details: null,
+  diet_type_list: [],
+  cuisines: [],
+  selected_dishes: [],
+  best_dishes: "",
 };
+
+const DIET_OPTIONS = [
+  { value: "veg", label: "Vegetarian" },
+  { value: "non_veg", label: "Non-Vegetarian" },
+  { value: "vegan", label: "Vegan" },
+  { value: "jain", label: "Jain" },
+  { value: "eggetarian", label: "Eggetarian" },
+];
 
 const PART_TIME_HOURS = ["0.5", "1", "2", "3", "4", "5", "6"];
 const FULL_TIME_HOURS = ["6", "7", "8", "9", "10", "11", "12", "13", "14", "15"];
@@ -135,6 +154,23 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     const petCounts: Record<string, number> = form.pet_counts || {};
     const totalPets = Object.values(petCounts).reduce((a: number, b: number) => a + b, 0);
 
+    // Build skills object
+    const skillsObj: Record<string, string[]> = {};
+    if (form.service_type && (form.skills?.[form.service_type]?.length > 0)) {
+      skillsObj[form.service_type] = form.skills[form.service_type];
+    }
+
+    // Build cook_details if cook service
+    let cookDetails = null;
+    if (form.service_type === "cook") {
+      cookDetails = {
+        diet_type_list: form.diet_type_list || [],
+        cuisines: form.cuisines || [],
+        selected_dishes: form.selected_dishes || [],
+        best_dishes: form.best_dishes || "",
+      };
+    }
+
     const payload: any = {
       client_id: clientId,
       service_type: form.service_type,
@@ -154,6 +190,8 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       pet_count: totalPets,
       pet_counts: petCounts,
       baby_age: form.baby_age || null,
+      skills: skillsObj,
+      cook_details: cookDetails,
     };
 
     if (editId) {
@@ -189,6 +227,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       counts[pt] = petCounts[pt] || 1;
     });
 
+    const cookD = (r as any).cook_details || null;
     setForm({
       service_type: r.service_type,
       location: r.location,
@@ -206,6 +245,12 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       pet_types: r.pet_types || [],
       pet_counts: counts,
       baby_age: r.baby_age || "",
+      skills: (r as any).skills || {},
+      cook_details: cookD,
+      diet_type_list: cookD?.diet_type_list || [],
+      cuisines: cookD?.cuisines || [],
+      selected_dishes: cookD?.selected_dishes || [],
+      best_dishes: cookD?.best_dishes || "",
     });
     setEditId(r.id);
     setShowForm(true);
@@ -221,8 +266,37 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   };
 
   const isBabyCare = form.service_type === "babysitter" || form.service_type === "baby_care";
+  const isCook = form.service_type === "cook";
   const isLiveIn = form.work_type === "live_in";
   const hoursOptions = getHoursForType(form.work_type);
+
+  const allSkillsForService = form.service_type ? (SERVICE_SKILLS[form.service_type as ServiceType] || []) : [];
+  const selectedSkills: string[] = form.skills?.[form.service_type] || [];
+
+  const toggleSkill = (skill: string) => {
+    const svc = form.service_type;
+    if (!svc) return;
+    const current: string[] = form.skills?.[svc] || [];
+    const updated = current.includes(skill) ? current.filter((s: string) => s !== skill) : [...current, skill];
+    u("skills", { ...form.skills, [svc]: updated });
+  };
+
+  const selectedCuisines: string[] = form.cuisines || [];
+  const toggleCuisine = (c: string) => {
+    const updated = selectedCuisines.includes(c) ? selectedCuisines.filter((x: string) => x !== c) : [...selectedCuisines, c];
+    u("cuisines", updated);
+  };
+  const toggleDiet = (val: string) => {
+    const dietTypes: string[] = form.diet_type_list || [];
+    const updated = dietTypes.includes(val) ? dietTypes.filter((d: string) => d !== val) : [...dietTypes, val];
+    u("diet_type_list", updated);
+  };
+  const autoDishes: string[] = selectedCuisines.flatMap((c: string) => CUISINE_DISHES[c] || []);
+  const selectedDishes: string[] = form.selected_dishes || [];
+  const toggleDish = (d: string) => {
+    const updated = selectedDishes.includes(d) ? selectedDishes.filter((x: string) => x !== d) : [...selectedDishes, d];
+    u("selected_dishes", updated);
+  };
 
   if (loading) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>;
 
@@ -256,6 +330,69 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 singleSelect
               />
             </div>
+
+            {/* Skills for selected service */}
+            {form.service_type && allSkillsForService.length > 0 && (
+              <div className="space-y-1.5 rounded-md border p-3">
+                <Label className="text-xs font-medium">Skills Needed</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {allSkillsForService.map((skill) => (
+                    <Badge
+                      key={skill}
+                      variant={selectedSkills.includes(skill) ? "default" : "outline"}
+                      className="cursor-pointer text-[10px] px-2 py-1 transition-colors"
+                      onClick={() => toggleSkill(skill)}
+                    >
+                      {skill}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Cook Details */}
+            {isCook && (
+              <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
+                <Label className="text-xs font-semibold">🍳 Cook Details</Label>
+                <div className="space-y-2">
+                  <Label className="text-[10px]">Diet Type</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {DIET_OPTIONS.map((opt) => (
+                      <label key={opt.value} className="flex items-center gap-1.5 text-xs cursor-pointer">
+                        <Checkbox checked={(form.diet_type_list || []).includes(opt.value)} onCheckedChange={() => toggleDiet(opt.value)} />
+                        {opt.label}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px]">Cuisines</Label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {Object.keys(CUISINE_DISHES).map((c) => (
+                      <Badge key={c} variant={selectedCuisines.includes(c) ? "default" : "outline"} className="cursor-pointer text-[10px] px-2 py-1" onClick={() => toggleCuisine(c)}>
+                        {c}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+                {autoDishes.length > 0 && (
+                  <div className="space-y-1">
+                    <Label className="text-[10px] text-muted-foreground">Popular dishes (tap to select):</Label>
+                    <div className="flex flex-wrap gap-1">
+                      {[...new Set(autoDishes)].map((dish) => (
+                        <Badge key={dish} variant={selectedDishes.includes(dish) ? "default" : "outline"} className="cursor-pointer text-[9px] px-1.5 py-0.5" onClick={() => toggleDish(dish)}>
+                          {dish}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <Label className="text-[10px]">Best Dishes / Special Requests</Label>
+                  <Input className="h-8 text-xs" placeholder="e.g. Paneer Butter Masala, Biryani" value={form.best_dishes || ""} onChange={(e) => u("best_dishes", e.target.value)} />
+                </div>
+              </div>
+            )}
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
@@ -527,6 +664,72 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       </div>
                     )}
                   </div>
+
+                  {/* Skills checklist */}
+                  {(() => {
+                    const reqSkills = (req as any).skills || {};
+                    const svcSkills = SERVICE_SKILLS[req.service_type as ServiceType] || [];
+                    const clientSkills: string[] = reqSkills[req.service_type] || [];
+                    if (svcSkills.length === 0 && clientSkills.length === 0) return null;
+                    return (
+                      <div className="mt-2 pt-2 border-t">
+                        <p className="text-[10px] text-muted-foreground font-semibold mb-1">Skills Needed</p>
+                        <div className="grid grid-cols-2 gap-1">
+                          {svcSkills.map((skill) => {
+                            const has = clientSkills.includes(skill);
+                            return (
+                              <div key={skill} className={`flex items-center gap-1.5 text-[11px] ${has ? "text-foreground" : "text-muted-foreground/40"}`}>
+                                {has ? <CheckCircle2 className="h-3 w-3 text-green-500 shrink-0" /> : <Circle className="h-3 w-3 shrink-0" />}
+                                {skill}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Cook details display */}
+                  {(() => {
+                    const cookD = (req as any).cook_details;
+                    if (!cookD || req.service_type !== "cook") return null;
+                    return (
+                      <div className="mt-2 pt-2 border-t">
+                        <p className="text-[10px] text-muted-foreground font-semibold mb-1">🍳 Cook Details</p>
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          {cookD.diet_type_list?.length > 0 && (
+                            <div>
+                              <p className="text-[10px] text-muted-foreground">Diet Type</p>
+                              <p className="font-medium">{cookD.diet_type_list.map((d: string) => d.replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())).join(", ")}</p>
+                            </div>
+                          )}
+                          {cookD.cuisines?.length > 0 && (
+                            <div>
+                              <p className="text-[10px] text-muted-foreground">Cuisines</p>
+                              <p className="font-medium">{cookD.cuisines.join(", ")}</p>
+                            </div>
+                          )}
+                          {cookD.selected_dishes?.length > 0 && (
+                            <div className="col-span-2">
+                              <p className="text-[10px] text-muted-foreground">Dishes</p>
+                              <div className="flex flex-wrap gap-1 mt-0.5">
+                                {cookD.selected_dishes.map((d: string) => (
+                                  <Badge key={d} variant="outline" className="text-[9px]">{d}</Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          {cookD.best_dishes && (
+                            <div className="col-span-2">
+                              <p className="text-[10px] text-muted-foreground">Special Requests</p>
+                              <p className="font-medium">{cookD.best_dishes}</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {req.notes && (
                     <div className="mt-2 pt-2 border-t">
                       <p className="text-[10px] text-muted-foreground">Notes</p>
