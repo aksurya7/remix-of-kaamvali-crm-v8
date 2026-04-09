@@ -185,6 +185,7 @@ export type Database = {
           budget_max: number
           budget_min: number
           client_id: string
+          cook_details: Json | null
           created_at: string
           family_members: number | null
           has_pets: boolean | null
@@ -198,6 +199,7 @@ export type Database = {
           pet_counts: Json | null
           pet_types: string[] | null
           service_type: string
+          skills: Json | null
           status: string
           stay_type: string | null
           updated_at: string
@@ -210,6 +212,7 @@ export type Database = {
           budget_max?: number
           budget_min?: number
           client_id: string
+          cook_details?: Json | null
           created_at?: string
           family_members?: number | null
           has_pets?: boolean | null
@@ -223,6 +226,7 @@ export type Database = {
           pet_counts?: Json | null
           pet_types?: string[] | null
           service_type: string
+          skills?: Json | null
           status?: string
           stay_type?: string | null
           updated_at?: string
@@ -235,6 +239,7 @@ export type Database = {
           budget_max?: number
           budget_min?: number
           client_id?: string
+          cook_details?: Json | null
           created_at?: string
           family_members?: number | null
           has_pets?: boolean | null
@@ -248,6 +253,7 @@ export type Database = {
           pet_counts?: Json | null
           pet_types?: string[] | null
           service_type?: string
+          skills?: Json | null
           status?: string
           stay_type?: string | null
           updated_at?: string
