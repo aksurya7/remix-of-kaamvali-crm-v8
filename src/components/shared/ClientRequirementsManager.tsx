@@ -154,6 +154,23 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     const petCounts: Record<string, number> = form.pet_counts || {};
     const totalPets = Object.values(petCounts).reduce((a: number, b: number) => a + b, 0);
 
+    // Build skills object
+    const skillsObj: Record<string, string[]> = {};
+    if (form.service_type && (form.skills?.[form.service_type]?.length > 0)) {
+      skillsObj[form.service_type] = form.skills[form.service_type];
+    }
+
+    // Build cook_details if cook service
+    let cookDetails = null;
+    if (form.service_type === "cook") {
+      cookDetails = {
+        diet_type_list: form.diet_type_list || [],
+        cuisines: form.cuisines || [],
+        selected_dishes: form.selected_dishes || [],
+        best_dishes: form.best_dishes || "",
+      };
+    }
+
     const payload: any = {
       client_id: clientId,
       service_type: form.service_type,
@@ -173,6 +190,8 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       pet_count: totalPets,
       pet_counts: petCounts,
       baby_age: form.baby_age || null,
+      skills: skillsObj,
+      cook_details: cookDetails,
     };
 
     if (editId) {
