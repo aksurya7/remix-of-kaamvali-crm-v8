@@ -266,8 +266,37 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   };
 
   const isBabyCare = form.service_type === "babysitter" || form.service_type === "baby_care";
+  const isCook = form.service_type === "cook";
   const isLiveIn = form.work_type === "live_in";
   const hoursOptions = getHoursForType(form.work_type);
+
+  const allSkillsForService = form.service_type ? (SERVICE_SKILLS[form.service_type as ServiceType] || []) : [];
+  const selectedSkills: string[] = form.skills?.[form.service_type] || [];
+
+  const toggleSkill = (skill: string) => {
+    const svc = form.service_type;
+    if (!svc) return;
+    const current: string[] = form.skills?.[svc] || [];
+    const updated = current.includes(skill) ? current.filter((s: string) => s !== skill) : [...current, skill];
+    u("skills", { ...form.skills, [svc]: updated });
+  };
+
+  const selectedCuisines: string[] = form.cuisines || [];
+  const toggleCuisine = (c: string) => {
+    const updated = selectedCuisines.includes(c) ? selectedCuisines.filter((x: string) => x !== c) : [...selectedCuisines, c];
+    u("cuisines", updated);
+  };
+  const toggleDiet = (val: string) => {
+    const dietTypes: string[] = form.diet_type_list || [];
+    const updated = dietTypes.includes(val) ? dietTypes.filter((d: string) => d !== val) : [...dietTypes, val];
+    u("diet_type_list", updated);
+  };
+  const autoDishes: string[] = selectedCuisines.flatMap((c: string) => CUISINE_DISHES[c] || []);
+  const selectedDishes: string[] = form.selected_dishes || [];
+  const toggleDish = (d: string) => {
+    const updated = selectedDishes.includes(d) ? selectedDishes.filter((x: string) => x !== d) : [...selectedDishes, d];
+    u("selected_dishes", updated);
+  };
 
   if (loading) return <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>;
 
