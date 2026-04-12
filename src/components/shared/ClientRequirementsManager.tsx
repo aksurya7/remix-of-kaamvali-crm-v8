@@ -623,9 +623,9 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                   <div className="flex gap-1 shrink-0 ml-2" onClick={(e) => e.stopPropagation()}>
                     <Button
                       size="sm"
-                      variant={matchOpenId === req.id ? "default" : "outline"}
+                      variant="outline"
                       className="h-7 px-2 text-[10px] gap-1"
-                      onClick={() => setMatchOpenId(matchOpenId === req.id ? null : req.id)}
+                      onClick={() => navigate(`/match-engine?requirementId=${req.id}`)}
                     >
                       <Sparkles className="h-3 w-3" /> Auto Match
                     </Button>
@@ -761,25 +761,6 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                     </div>
                   )}
 
-                  {/* Match Engine — toggled by Auto Match button */}
-                  {matchOpenId === req.id && (
-                    <div className="mt-3 pt-3 border-t">
-                      <MatchEngine
-                        requirement={{
-                          id: req.id,
-                          client_id: clientId,
-                          service_type: req.service_type,
-                          location: req.location,
-                          budget_min: req.budget_min,
-                          budget_max: req.budget_max,
-                          hours_needed: req.hours_needed,
-                          work_type: req.work_type,
-                          skills: req.skills,
-                        }}
-                        clientId={clientId}
-                      />
-                    </div>
-                  )}
                 </AccordionContent>
               </AccordionItem>
             );
