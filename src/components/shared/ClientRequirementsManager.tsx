@@ -17,7 +17,8 @@ import SmartSelect from "@/components/SmartSelect";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, CheckCircle2, Circle } from "lucide-react";
+import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, CheckCircle2, Circle, Search } from "lucide-react";
+import MatchEngine from "@/components/shared/MatchEngine";
 
 interface Requirement {
   id: string;
@@ -750,6 +751,27 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       <p className="text-xs">{req.notes}</p>
                     </div>
                   )}
+
+                  {/* Match Engine */}
+                  <div className="mt-3 pt-3 border-t">
+                    <p className="text-xs font-semibold flex items-center gap-1.5 mb-1">
+                      <Search className="h-3.5 w-3.5" /> Find Matching Maids
+                    </p>
+                    <MatchEngine
+                      requirement={{
+                        id: req.id,
+                        client_id: clientId,
+                        service_type: req.service_type,
+                        location: req.location,
+                        budget_min: req.budget_min,
+                        budget_max: req.budget_max,
+                        hours_needed: req.hours_needed,
+                        work_type: req.work_type,
+                        skills: req.skills,
+                      }}
+                      clientId={clientId}
+                    />
+                  </div>
                 </AccordionContent>
               </AccordionItem>
             );
