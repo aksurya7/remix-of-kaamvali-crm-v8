@@ -32,7 +32,6 @@ interface Requirement {
   family_members: number | null;
   house_type: string | null;
   hiring_timeline: string | null;
-  stay_type: string | null;
   has_pets: boolean;
   pet_types: string[];
   pet_count: number;
@@ -41,6 +40,9 @@ interface Requirement {
   skills: Record<string, string[]>;
   cook_details: any;
 }
+
+const HOUSE_TYPES = ["Flat", "Row House", "Bungalow", "Villa", "Other"];
+const BHK_OPTIONS = ["1 BHK", "2 BHK", "3 BHK", "4+ BHK"];
 
 interface Props {
   clientId: string;
