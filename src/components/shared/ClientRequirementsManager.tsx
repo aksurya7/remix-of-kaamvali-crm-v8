@@ -673,7 +673,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                   {/* Skills checklist */}
                   {(() => {
                     const reqSkills = (req as any).skills || {};
-                    const svcSkills = SERVICE_SKILLS[req.service_type as ServiceType] || [];
+                    const svcSkills = getSkillsForService(req.service_type as any);
                     const clientSkills: string[] = reqSkills[req.service_type] || [];
                     if (svcSkills.length === 0 && clientSkills.length === 0) return null;
                     return (
