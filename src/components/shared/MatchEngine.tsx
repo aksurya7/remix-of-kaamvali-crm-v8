@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,6 +47,11 @@ export default function MatchEngine({ requirement, clientId }: Props) {
   const [excludeRejected, setExcludeRejected] = useState(true);
   const [excludeAssigned, setExcludeAssigned] = useState(true);
   const { labelMap, iconMap } = useServiceCategories();
+
+  // Auto-run match on mount
+  useEffect(() => {
+    runMatch();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const runMatch = async () => {
     setLoading(true);
