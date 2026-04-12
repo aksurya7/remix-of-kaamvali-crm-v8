@@ -1,5 +1,3 @@
-import { ServiceType, SERVICE_LABELS } from "@/types/maid";
-import { SERVICE_SKILLS, CUISINE_DISHES } from "@/data/serviceSkills";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -8,9 +6,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useState } from "react";
 import { AlertCircle } from "lucide-react";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
+import { useSkills } from "@/hooks/useSkills";
+import { useServiceCategories } from "@/hooks/useServiceCategories";
+import { useCuisines, useDishes } from "@/hooks/useGlobalData";
 
 interface SkillsStepProps {
-  services: ServiceType[];
+  services: string[];
   data: Record<string, any>;
   onChange: (key: string, value: any) => void;
   showValidation?: boolean;
@@ -25,17 +26,19 @@ const DIET_OPTIONS = [
 ];
 
 export default function SkillsStep({ services, data, onChange, showValidation }: SkillsStepProps) {
-  const getSkills = (service: ServiceType): string[] => data[`skills_${service}`] || [];
+  const { getSkillsForService } = useSkills();
+  const { labelMap } = useServiceCategories();
+  const getSkills = (service: string): string[] => data[`skills_${service}`] || [];
   const [customSkillInputs, setCustomSkillInputs] = useState<Record<string, string>>({});
 
-  const toggleSkill = (service: ServiceType, skill: string) => {
+  const toggleSkill = (service: string, skill: string) => {
     const key = `skills_${service}`;
     const current: string[] = data[key] || [];
     const updated = current.includes(skill) ? current.filter((s) => s !== skill) : [...current, skill];
     onChange(key, updated);
   };
 
-  const addCustomSkill = (service: ServiceType) => {
+  const addCustomSkill = (service: string) => {
     const val = customSkillInputs[service]?.trim();
     if (!val) return;
     const key = `skills_${service}`;
@@ -50,9 +53,10 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
     onChange("cuisines", updated);
   };
 
+  const getLabel = (s: string) => labelMap[s] || s;
+
   return (
     <div className="space-y-5">
-      {/* Shared Work Type & Hours */}
       <WorkTypeHoursSelector
         workType={data.work_type || ""}
         workHours={data.work_hours || ""}
@@ -65,13 +69,12 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
         showTimePicker={true}
       />
 
-      {/* Per-service skills */}
       {services.length > 1 ? (
         <Tabs defaultValue={services[0]} className="w-full">
           <TabsList className="w-full flex-wrap h-auto">
             {services.map((s) => (
               <TabsTrigger key={s} value={s} className="flex-1 text-xs relative">
-                {SERVICE_LABELS[s]}
+                {getLabel(s)}
                 {showValidation && !(data[`skills_${s}`]?.length > 0) && (
                   <AlertCircle className="h-3 w-3 text-destructive ml-1" />
                 )}
@@ -82,18 +85,18 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
             <TabsContent key={service} value={service} className="mt-3">
               {showValidation && !(data[`skills_${service}`]?.length > 0) && (
                 <p className="text-xs text-destructive mb-2 flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3" /> Select at least 1 skill for {SERVICE_LABELS[service]}
+                  <AlertCircle className="h-3 w-3" /> Select at least 1 skill for {getLabel(service)}
                 </p>
               )}
               <SkillGrid
                 service={service}
-                skills={SERVICE_SKILLS[service]}
+                skills={getSkillsForService(service as any)}
                 selected={getSkills(service)}
                 onToggle={(skill) => toggleSkill(service, skill)}
               />
               <div className="mt-2 flex gap-2">
                 <Input
-                  placeholder={`Add custom ${SERVICE_LABELS[service]} skill...`}
+                  placeholder={`Add custom ${getLabel(service)} skill...`}
                   value={customSkillInputs[service] || ""}
                   onChange={(e) => setCustomSkillInputs((p) => ({ ...p, [service]: e.target.value }))}
                   className="text-xs h-8"
@@ -108,7 +111,7 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
         </Tabs>
       ) : services.length === 1 ? (
         <div className="space-y-3">
-          <Label>{SERVICE_LABELS[services[0]]} — Skills</Label>
+          <Label>{getLabel(services[0])} — Skills</Label>
           {showValidation && !(data[`skills_${services[0]}`]?.length > 0) && (
             <p className="text-xs text-destructive flex items-center gap-1">
               <AlertCircle className="h-3 w-3" /> Select at least 1 skill
@@ -116,7 +119,7 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
           )}
           <SkillGrid
             service={services[0]}
-            skills={SERVICE_SKILLS[services[0]]}
+            skills={getSkillsForService(services[0] as any)}
             selected={getSkills(services[0])}
             onToggle={(skill) => toggleSkill(services[0], skill)}
           />
@@ -140,7 +143,7 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
   );
 }
 
-function SkillGrid({ skills, selected, onToggle }: { service: ServiceType; skills: string[]; selected: string[]; onToggle: (s: string) => void }) {
+function SkillGrid({ skills, selected, onToggle }: { service: string; skills: string[]; selected: string[]; onToggle: (s: string) => void }) {
   const customSelected = selected.filter((s) => !skills.includes(s));
   const allSkills = [...skills, ...customSelected];
 
@@ -166,8 +169,14 @@ function CookExtras({ data, onChange, selectedCuisines, toggleCuisine }: {
   selectedCuisines: string[];
   toggleCuisine: (c: string) => void;
 }) {
-  const allCuisineNames = Object.keys(CUISINE_DISHES);
-  const autoDishes: string[] = selectedCuisines.flatMap((c) => CUISINE_DISHES[c] || []);
+  const { cuisines } = useCuisines("cook");
+  const { dishes: allDishes } = useDishes();
+  
+  // Get dishes for selected cuisines
+  const cuisineNameToId = Object.fromEntries(cuisines.map(c => [c.name, c.id]));
+  const selectedCuisineIds = selectedCuisines.map(name => cuisineNameToId[name]).filter(Boolean);
+  const autoDishes = allDishes.filter(d => selectedCuisineIds.includes(d.cuisine_id)).map(d => d.name);
+  
   const selectedDishes: string[] = data.selected_dishes || [];
   const dietTypes: string[] = data.diet_type_list || (data.diet_type ? [data.diet_type] : []);
 
@@ -201,9 +210,9 @@ function CookExtras({ data, onChange, selectedCuisines, toggleCuisine }: {
       <div className="space-y-1.5">
         <Label>Cuisines</Label>
         <div className="flex flex-wrap gap-2">
-          {allCuisineNames.map((c) => (
-            <Badge key={c} variant={selectedCuisines.includes(c) ? "default" : "outline"} className="cursor-pointer px-3 py-1.5 text-xs" onClick={() => toggleCuisine(c)}>
-              {c}
+          {cuisines.map((c) => (
+            <Badge key={c.id} variant={selectedCuisines.includes(c.name) ? "default" : "outline"} className="cursor-pointer px-3 py-1.5 text-xs" onClick={() => toggleCuisine(c.name)}>
+              {c.name}
             </Badge>
           ))}
         </div>
