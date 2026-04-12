@@ -12,7 +12,7 @@ import { SERVICE_LABELS, ServiceType } from "@/types/maid";
 import { SERVICE_SKILLS } from "@/data/serviceSkills";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Building2, Palette, BookOpen, Plus, Trash2, Save, FileText, Download, Share2, Shield, Check, X, AlertTriangle, MessageCircle, HelpCircle, Users, Globe } from "lucide-react";
+import { Building2, Palette, BookOpen, Plus, Trash2, Save, FileText, Download, Share2, Shield, Check, X, AlertTriangle, MessageCircle, HelpCircle, Users, Globe, GitBranch } from "lucide-react";
 import DocumentationSection from "@/components/admin/DocumentationSection";
 import OptionsManager from "@/components/admin/OptionsManager";
 import { useTheme } from "@/components/ThemeProvider";
@@ -21,6 +21,8 @@ import { exportAllToExcel } from "@/lib/exportUtils";
 import { useSkillsAdmin, useSuggestions } from "@/hooks/useSkills";
 import UserManagement from "@/components/admin/UserManagement";
 import GlobalModulesManager from "@/components/admin/GlobalModulesManager";
+import PipelineStagesManager from "@/components/admin/PipelineStagesManager";
+import ReasonsManager from "@/components/admin/ReasonsManager";
 
 function SkillsManager() {
   const { skills, loading, addSkill, updateSkill, deleteSkill } = useSkillsAdmin();
@@ -378,6 +380,8 @@ export default function AdminSettings() {
           <TabsTrigger value="docs"><HelpCircle className="mr-1 h-3 w-3" /> Docs</TabsTrigger>
           <TabsTrigger value="users"><Users className="mr-1 h-3 w-3" /> Users</TabsTrigger>
           <TabsTrigger value="global"><Globe className="mr-1 h-3 w-3" /> Global Modules</TabsTrigger>
+          <TabsTrigger value="pipeline"><GitBranch className="mr-1 h-3 w-3" /> Pipeline</TabsTrigger>
+          <TabsTrigger value="reasons">🔍 Reasons</TabsTrigger>
         </TabsList>
 
         <TabsContent value="branding">
