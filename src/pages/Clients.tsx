@@ -309,7 +309,7 @@ export default function Clients() {
                           <PipelineStageBadge
                             currentStage={stage}
                             stages={pipelineStages}
-                            onChangeStage={(v) => updateStage(client.id, v)}
+                            onChangeStage={(v, reason) => updateStage(client.id, v, reason)}
                           />
                           {(client as any).enrolled_status === "enrolled" && <Badge className="text-[9px] h-5 bg-accent text-accent-foreground">Enrolled</Badge>}
                         </div>
