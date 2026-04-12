@@ -31,6 +31,7 @@ export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar 
   const [aadhaarDupInfo, setAadhaarDupInfo] = useState<{ name: string; id: string } | null>(null);
   const [emailStatus, setEmailStatus] = useState<ValidationStatus>("idle");
   const { genders } = useGenders();
+  const { religions } = useReligions();
 
   const phoneTimer = useRef<ReturnType<typeof setTimeout>>();
   const aadhaarTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -186,10 +187,17 @@ export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar 
           </Select>
         </div>
 
-        {/* Religion - still uses SmartSelect which reads from field_suggestions + fieldDefaults */}
+        {/* Religion - from DB */}
         <div className="space-y-1.5">
           <Label>Religion</Label>
-          <SmartSelect fieldName="religion" value={data.religion || ""} onChange={(v) => onChange("religion", v)} placeholder="Select religion" />
+          <Select value={data.religion || ""} onValueChange={(v) => onChange("religion", v)}>
+            <SelectTrigger><SelectValue placeholder="Select religion" /></SelectTrigger>
+            <SelectContent>
+              {religions.map((r) => (
+                <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Community */}
