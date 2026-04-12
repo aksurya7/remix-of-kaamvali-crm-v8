@@ -32,7 +32,6 @@ interface Requirement {
   family_members: number | null;
   house_type: string | null;
   hiring_timeline: string | null;
-  stay_type: string | null;
   has_pets: boolean;
   pet_types: string[];
   pet_count: number;
@@ -41,6 +40,9 @@ interface Requirement {
   skills: Record<string, string[]>;
   cook_details: any;
 }
+
+const HOUSE_TYPES = ["Flat", "Row House", "Bungalow", "Villa", "Other"];
+const BHK_OPTIONS = ["1 BHK", "2 BHK", "3 BHK", "4+ BHK"];
 
 interface Props {
   clientId: string;
@@ -60,8 +62,8 @@ const EMPTY_FORM: Record<string, any> = {
   notes: "",
   family_members: "",
   house_type: "",
+  bhk_type: "",
   hiring_timeline: "",
-  stay_type: "",
   has_pets: false,
   pet_types: [],
   pet_counts: {},
@@ -186,9 +188,8 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       status: form.status || "open",
       notes: form.notes || null,
       family_members: parseInt(form.family_members) || null,
-      house_type: form.house_type || null,
+      house_type: form.house_type ? `${form.house_type}${form.bhk_type ? ` - ${form.bhk_type}` : ""}` : null,
       hiring_timeline: form.hiring_timeline || null,
-      stay_type: form.stay_type || null,
       has_pets: form.has_pets || false,
       pet_types: form.pet_types || [],
       pet_count: totalPets,
@@ -232,6 +233,17 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     });
 
     const cookD = (r as any).cook_details || null;
+    // Parse house_type back into house_type + bhk_type
+    const storedHouse = r.house_type || "";
+    let parsedHouseType = "";
+    let parsedBhkType = "";
+    if (storedHouse.includes(" - ")) {
+      const parts = storedHouse.split(" - ");
+      parsedHouseType = parts[0];
+      parsedBhkType = parts[1];
+    } else {
+      parsedHouseType = storedHouse;
+    }
     setForm({
       service_type: r.service_type,
       location: r.location,
@@ -242,9 +254,9 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       status: r.status,
       notes: r.notes || "",
       family_members: r.family_members?.toString() || "",
-      house_type: r.house_type || "",
+      house_type: parsedHouseType,
+      bhk_type: parsedBhkType,
       hiring_timeline: r.hiring_timeline || "",
-      stay_type: r.stay_type || "",
       has_pets: r.has_pets || false,
       pet_types: r.pet_types || [],
       pet_counts: counts,
@@ -450,35 +462,35 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
               </div>
 
               <div className="space-y-1">
-                <Label className="text-xs">Stay Type</Label>
-                <Select value={form.stay_type || ""} onValueChange={(v) => u("stay_type", v)}>
-                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="day">Day Worker</SelectItem>
-                    <SelectItem value="live_in">Live-in</SelectItem>
-                    <SelectItem value="rotational">Rotational</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label className="text-xs">Family Members</Label>
+                <Input type="number" className="h-9 text-xs" placeholder="e.g. 4" value={form.family_members || ""} onChange={(e) => u("family_members", e.target.value)} />
               </div>
-
-              {(form.stay_type === "live_in" || form.stay_type === "rotational") && (
-                <div className="space-y-1">
-                  <Label className="text-xs">Family Members</Label>
-                  <Input type="number" className="h-9 text-xs" placeholder="e.g. 4" value={form.family_members || ""} onChange={(e) => u("family_members", e.target.value)} />
-                </div>
-              )}
 
               <div className="space-y-1">
                 <Label className="text-xs">House Type</Label>
-                <Select value={form.house_type || ""} onValueChange={(v) => u("house_type", v)}>
-                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select" /></SelectTrigger>
+                <Select value={form.house_type || ""} onValueChange={(v) => { u("house_type", v); u("bhk_type", ""); }}>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select house type" /></SelectTrigger>
                   <SelectContent>
-                    {["1BHK","2BHK","3BHK","4BHK","5BHK","Villa","Bungalow","Row House","Penthouse"].map((t) => (
+                    {HOUSE_TYPES.map((t) => (
                       <SelectItem key={t} value={t}>{t}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
+
+              {form.house_type && (
+                <div className="space-y-1">
+                  <Label className="text-xs">BHK</Label>
+                  <Select value={form.bhk_type || ""} onValueChange={(v) => u("bhk_type", v)}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select BHK" /></SelectTrigger>
+                    <SelectContent>
+                      {BHK_OPTIONS.map((b) => (
+                        <SelectItem key={b} value={b}>{b}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
 
               <div className="space-y-1">
                 <Label className="text-xs">Hiring Timeline</Label>
@@ -633,12 +645,6 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       <div>
                         <p className="text-[10px] text-muted-foreground">Location</p>
                         <p className="font-medium">{req.location}</p>
-                      </div>
-                    )}
-                    {req.stay_type && (
-                      <div>
-                        <p className="text-[10px] text-muted-foreground">Stay Type</p>
-                        <p className="font-medium">{req.stay_type === "live_in" ? "Live-in" : req.stay_type === "rotational" ? "Rotational" : "Day Worker"}</p>
                       </div>
                     )}
                     {req.house_type && (
