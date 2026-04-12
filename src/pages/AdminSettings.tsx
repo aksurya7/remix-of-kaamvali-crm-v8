@@ -369,7 +369,7 @@ export default function AdminSettings() {
         <TabsList className="mb-4 flex-wrap">
           <TabsTrigger value="branding"><Building2 className="mr-1 h-3 w-3" /> Branding</TabsTrigger>
           <TabsTrigger value="sharing"><Share2 className="mr-1 h-3 w-3" /> Sharing</TabsTrigger>
-          <TabsTrigger value="skills"><Palette className="mr-1 h-3 w-3" /> Skills</TabsTrigger>
+          
           <TabsTrigger value="options"><Shield className="mr-1 h-3 w-3" /> Options</TabsTrigger>
           <TabsTrigger value="suggestions"><AlertTriangle className="mr-1 h-3 w-3" /> Suggestions</TabsTrigger>
           <TabsTrigger value="template"><FileText className="mr-1 h-3 w-3" /> PDF Template</TabsTrigger>
@@ -443,9 +443,6 @@ export default function AdminSettings() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="skills">
-          <SkillsManager />
-        </TabsContent>
 
         <TabsContent value="suggestions">
           <SuggestionsManager />

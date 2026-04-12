@@ -524,6 +524,7 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
+          service_key: string | null
           sort_order: number
         }
         Insert: {
@@ -531,6 +532,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name: string
+          service_key?: string | null
           sort_order?: number
         }
         Update: {
@@ -538,6 +540,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+          service_key?: string | null
           sort_order?: number
         }
         Relationships: []

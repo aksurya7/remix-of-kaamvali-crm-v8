@@ -14,9 +14,63 @@ import {
   useWorkTypesAdmin,
   useCuisinesAdmin,
   useDishesAdmin,
+  useServiceCategoriesAdmin,
 } from "@/hooks/useGlobalData";
+import { useSkillsAdmin } from "@/hooks/useSkills";
 
-// ── Generic nested child manager ──────────────────────
+// ── Generic badge list with add/toggle/remove ─────────
+function ItemBadgeList({
+  items,
+  loading,
+  label,
+  placeholder,
+  onAdd,
+  onUpdate,
+  onRemove,
+  emoji,
+}: {
+  items: any[];
+  loading: boolean;
+  label: string;
+  placeholder: string;
+  onAdd: (name: string) => Promise<boolean>;
+  onUpdate: (id: string, updates: any) => Promise<boolean>;
+  onRemove: (id: string) => Promise<boolean>;
+  emoji?: string;
+}) {
+  const [newName, setNewName] = useState("");
+  const { toast } = useToast();
+
+  const handleAdd = async () => {
+    if (!newName.trim()) return;
+    const ok = await onAdd(newName.trim());
+    if (ok) { setNewName(""); toast({ title: `${label} added` }); }
+    else toast({ title: "Failed", description: "May already exist", variant: "destructive" });
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-2">
+        <Input placeholder={placeholder} value={newName} onChange={(e) => setNewName(e.target.value)} className="flex-1 h-8 text-xs" onKeyDown={(e) => e.key === "Enter" && handleAdd()} />
+        <Button size="sm" variant="outline" className="h-8" onClick={handleAdd}><Plus className="h-3 w-3" /></Button>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {items.map((item) => (
+          <Badge key={item.id} variant={item.is_active ? "outline" : "secondary"} className="gap-1 text-xs">
+            {emoji && <span>{emoji}</span>}{item.name}
+            <button onClick={() => onUpdate(item.id, { is_active: !item.is_active })} className="ml-0.5">
+              {item.is_active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+            </button>
+            <X className="h-3 w-3 cursor-pointer" onClick={() => onRemove(item.id)} />
+          </Badge>
+        ))}
+        {!loading && items.length === 0 && <p className="text-xs text-muted-foreground">No {label.toLowerCase()}s yet</p>}
+      </div>
+    </div>
+  );
+}
+
+// ── Nested child manager (cuisines→dishes, etc) ───────
 function NestedChildManager({
   parentId,
   parentName,
@@ -36,40 +90,24 @@ function NestedChildManager({
 }) {
   const hook = useAdminHook(parentId);
   const items = hook.communities || hook.dishes || [];
-  const [newName, setNewName] = useState("");
-  const { toast } = useToast();
-
-  const handleAdd = async () => {
-    if (!newName.trim()) return;
-    const ok = await hook.add(newName.trim(), parentId);
-    if (ok) { setNewName(""); toast({ title: `${childLabel} added` }); }
-    else toast({ title: "Failed", description: "May already exist", variant: "destructive" });
-  };
 
   return (
-    <div className="ml-4 mt-2 border-l-2 border-muted pl-4 space-y-2">
-      <p className="text-xs font-medium text-muted-foreground">{childLabel}s under {parentName}</p>
-      <div className="flex gap-2">
-        <Input placeholder={`New ${childLabel.toLowerCase()}...`} value={newName} onChange={(e) => setNewName(e.target.value)} className="flex-1 h-8 text-xs" onKeyDown={(e) => e.key === "Enter" && handleAdd()} />
-        <Button size="sm" variant="outline" className="h-8" onClick={handleAdd}><Plus className="h-3 w-3" /></Button>
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        {items.map((c: any) => (
-          <Badge key={c.id} variant={c.is_active ? "outline" : "secondary"} className="gap-1 text-xs">
-            {c.name}
-            <button onClick={() => hook.update(c.id, { is_active: !c.is_active })} className="ml-0.5">
-              {c.is_active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-            </button>
-            <X className="h-3 w-3 cursor-pointer" onClick={() => hook.remove(c.id)} />
-          </Badge>
-        ))}
-        {!hook.loading && items.length === 0 && <p className="text-xs text-muted-foreground">No {childLabel.toLowerCase()}s yet</p>}
-      </div>
+    <div className="ml-4 mt-2 border-l-2 border-muted pl-4">
+      <p className="text-xs font-medium text-muted-foreground mb-1">{childLabel}s under {parentName}</p>
+      <ItemBadgeList
+        items={items}
+        loading={hook.loading}
+        label={childLabel}
+        placeholder={`New ${childLabel.toLowerCase()}...`}
+        onAdd={(name) => hook.add(name, parentId)}
+        onUpdate={hook.update}
+        onRemove={hook.remove}
+      />
     </div>
   );
 }
 
-// ── Generic parent-child manager ──────────────────────
+// ── Collapsible parent-child manager ──────────────────
 function ParentChildManager({
   title,
   emoji,
@@ -137,12 +175,7 @@ function ParentChildManager({
                 </Badge>
               </div>
               <CollapsibleContent>
-                <NestedChildManager
-                  parentId={p.id}
-                  parentName={p.name}
-                  childLabel={childLabel}
-                  useAdminHook={useChildAdminHook}
-                />
+                <NestedChildManager parentId={p.id} parentName={p.name} childLabel={childLabel} useAdminHook={useChildAdminHook} />
               </CollapsibleContent>
             </Collapsible>
           ))}
@@ -153,21 +186,163 @@ function ParentChildManager({
   );
 }
 
-// ── Simple flat manager (no children) ─────────────────
-function FlatManager({
-  title,
-  emoji,
-  items,
-  loading,
-  onAdd,
-  onUpdate,
-  onRemove,
-  extraFields,
-}: {
-  title: string;
-  emoji: string;
-  items: any[];
-  loading: boolean;
+// ── Skills panel for a service ────────────────────────
+function ServiceSkillsPanel({ serviceKey }: { serviceKey: string }) {
+  const { skills, loading, addSkill, updateSkill, deleteSkill } = useSkillsAdmin();
+  const serviceSkills = skills.filter(s => s.service_type === serviceKey);
+
+  return (
+    <div>
+      <p className="text-xs font-semibold text-muted-foreground mb-1">🎯 Skills</p>
+      <ItemBadgeList
+        items={serviceSkills}
+        loading={loading}
+        label="Skill"
+        placeholder="New skill..."
+        onAdd={async (name) => addSkill(name, serviceKey)}
+        onUpdate={updateSkill}
+        onRemove={deleteSkill}
+      />
+    </div>
+  );
+}
+
+// ── Cuisines panel for cook service ───────────────────
+function ServiceCuisinesPanel({ serviceKey }: { serviceKey: string }) {
+  const { cuisines, loading, add, update, remove } = useCuisinesAdmin(serviceKey);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [newName, setNewName] = useState("");
+  const { toast } = useToast();
+
+  const handleAdd = async () => {
+    if (!newName.trim()) return;
+    const ok = await add(newName.trim());
+    if (ok) { setNewName(""); toast({ title: "Cuisine added" }); }
+    else toast({ title: "Failed", variant: "destructive" });
+  };
+
+  return (
+    <div>
+      <p className="text-xs font-semibold text-muted-foreground mb-1">🍳 Cuisines & Dishes</p>
+      <div className="flex gap-2 mb-2">
+        <Input placeholder="New cuisine..." value={newName} onChange={(e) => setNewName(e.target.value)} className="flex-1 h-8 text-xs" onKeyDown={(e) => e.key === "Enter" && handleAdd()} />
+        <Button size="sm" variant="outline" className="h-8" onClick={handleAdd}><Plus className="h-3 w-3" /></Button>
+      </div>
+      <div className="space-y-1">
+        {cuisines.map((c) => (
+          <Collapsible key={c.id} open={expandedId === c.id} onOpenChange={(open) => setExpandedId(open ? c.id : null)}>
+            <div className="flex items-center gap-1">
+              <CollapsibleTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                  {expandedId === c.id ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                </Button>
+              </CollapsibleTrigger>
+              <Badge variant={c.is_active ? "outline" : "secondary"} className="gap-1 text-xs">
+                🍳 {c.name}
+                <button onClick={() => update(c.id, { is_active: !c.is_active })} className="ml-0.5">
+                  {c.is_active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                </button>
+                <X className="h-3 w-3 cursor-pointer" onClick={() => {
+                  if (confirm(`Delete "${c.name}" and all its dishes?`)) remove(c.id);
+                }} />
+              </Badge>
+            </div>
+            <CollapsibleContent>
+              <NestedChildManager parentId={c.id} parentName={c.name} childLabel="Dish" useAdminHook={useDishesAdmin} />
+            </CollapsibleContent>
+          </Collapsible>
+        ))}
+        {!loading && cuisines.length === 0 && <p className="text-xs text-muted-foreground">No cuisines yet</p>}
+      </div>
+    </div>
+  );
+}
+
+// ── Service detail panel (shows skills + context fields) ─
+function ServiceDetailPanel({ serviceKey }: { serviceKey: string }) {
+  // Context-based: show cuisines only for cook
+  const showCuisines = serviceKey === "cook";
+
+  return (
+    <div className="space-y-4 mt-3 border-l-2 border-primary/20 pl-4">
+      <ServiceSkillsPanel serviceKey={serviceKey} />
+      {showCuisines && <ServiceCuisinesPanel serviceKey={serviceKey} />}
+    </div>
+  );
+}
+
+// ── Main Services Manager (service-first architecture) ─
+function ServicesManager() {
+  const { services, loading, add, update, remove } = useServiceCategoriesAdmin();
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [newLabel, setNewLabel] = useState("");
+  const [newKey, setNewKey] = useState("");
+  const [newIcon, setNewIcon] = useState("");
+  const { toast } = useToast();
+
+  const handleAdd = async () => {
+    if (!newLabel.trim() || !newKey.trim()) return;
+    const ok = await add(newLabel.trim(), newKey.trim().toLowerCase().replace(/\s+/g, "_"), newIcon.trim() || "🔧");
+    if (ok) { setNewLabel(""); setNewKey(""); setNewIcon(""); toast({ title: "Service added" }); }
+    else toast({ title: "Failed", description: "May already exist", variant: "destructive" });
+  };
+
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm">📋 Services → Skills → Context Fields</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="flex gap-2">
+          <Input placeholder="Service label..." value={newLabel} onChange={(e) => setNewLabel(e.target.value)} className="flex-1" />
+          <Input placeholder="Key (e.g. cook)" value={newKey} onChange={(e) => setNewKey(e.target.value)} className="w-32" />
+          <Input placeholder="Icon emoji" value={newIcon} onChange={(e) => setNewIcon(e.target.value)} className="w-16" />
+          <Button size="sm" onClick={handleAdd}><Plus className="mr-1 h-3 w-3" /> Add</Button>
+        </div>
+
+        <div className="space-y-1">
+          {services.map((svc) => (
+            <Collapsible key={svc.id} open={expandedKey === svc.key} onOpenChange={(open) => setExpandedKey(open ? svc.key : null)}>
+              <div className="flex items-center gap-1">
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+                    {expandedKey === svc.key ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                  </Button>
+                </CollapsibleTrigger>
+                <Badge variant={svc.is_active ? "outline" : "secondary"} className="gap-1 text-xs">
+                  {svc.icon} {svc.label} <span className="text-muted-foreground">({svc.key})</span>
+                  <button onClick={() => update(svc.id, { is_active: !svc.is_active })} className="ml-0.5">
+                    {svc.is_active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                  </button>
+                  <X className="h-3 w-3 cursor-pointer" onClick={() => {
+                    if (confirm(`Delete service "${svc.label}"?`)) remove(svc.id);
+                  }} />
+                </Badge>
+              </div>
+              <CollapsibleContent>
+                <ServiceDetailPanel serviceKey={svc.key} />
+              </CollapsibleContent>
+            </Collapsible>
+          ))}
+        </div>
+        {loading && <p className="text-xs text-muted-foreground">Loading...</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ── Religions Manager ─────────────────────────────────
+function ReligionsManager() {
+  const { religions, loading, add, update, remove } = useReligionsAdmin();
+  return (
+    <ParentChildManager title="Religions & Communities" emoji="🙏" parentLabel="Religion" childLabel="Community"
+      parents={religions} loading={loading} onAdd={add} onUpdate={update} onRemove={remove} useChildAdminHook={useCommunitiesAdmin} />
+  );
+}
+
+// ── Simple flat managers ──────────────────────────────
+function FlatManager({ title, emoji, items, loading, onAdd, onUpdate, onRemove, extraFields }: {
+  title: string; emoji: string; items: any[]; loading: boolean;
   onAdd: (...args: any[]) => Promise<boolean>;
   onUpdate: (id: string, updates: any) => Promise<boolean>;
   onRemove: (id: string) => Promise<boolean>;
@@ -188,20 +363,13 @@ function FlatManager({
       }
     }
     const ok = await onAdd(...args);
-    if (ok) {
-      setNewName("");
-      setExtraValues({});
-      toast({ title: `${title} added` });
-    } else {
-      toast({ title: "Failed", description: "May already exist", variant: "destructive" });
-    }
+    if (ok) { setNewName(""); setExtraValues({}); toast({ title: `${title} added` }); }
+    else toast({ title: "Failed", description: "May already exist", variant: "destructive" });
   };
 
   return (
     <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm">{emoji} {title}</CardTitle>
-      </CardHeader>
+      <CardHeader className="pb-2"><CardTitle className="text-sm">{emoji} {title}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <div className="flex gap-2">
           <Input placeholder={`New ${title.toLowerCase()}...`} value={newName} onChange={(e) => setNewName(e.target.value)} className="flex-1" onKeyDown={(e) => !extraFields && e.key === "Enter" && handleAdd()} />
@@ -227,43 +395,6 @@ function FlatManager({
   );
 }
 
-// ── Wrappers using hooks ──────────────────────────────
-function ReligionsManager() {
-  const { religions, loading, add, update, remove } = useReligionsAdmin();
-  return (
-    <ParentChildManager
-      title="Religions & Communities"
-      emoji="🙏"
-      parentLabel="Religion"
-      childLabel="Community"
-      parents={religions}
-      loading={loading}
-      onAdd={add}
-      onUpdate={update}
-      onRemove={remove}
-      useChildAdminHook={useCommunitiesAdmin}
-    />
-  );
-}
-
-function CuisinesManager() {
-  const { cuisines, loading, add, update, remove } = useCuisinesAdmin();
-  return (
-    <ParentChildManager
-      title="Cuisines & Dishes"
-      emoji="🍳"
-      parentLabel="Cuisine"
-      childLabel="Dish"
-      parents={cuisines}
-      loading={loading}
-      onAdd={add}
-      onUpdate={update}
-      onRemove={remove}
-      useChildAdminHook={useDishesAdmin}
-    />
-  );
-}
-
 function GendersManager() {
   const { genders, loading, add, update, remove } = useGendersAdmin();
   return <FlatManager title="Genders" emoji="👤" items={genders} loading={loading} onAdd={add} onUpdate={update} onRemove={remove} />;
@@ -274,18 +405,19 @@ function WorkTypesManager() {
   return <FlatManager title="Work Types" emoji="⏰" items={workTypes} loading={loading} onAdd={add} onUpdate={update} onRemove={remove} extraFields={[{ placeholder: "Key (e.g. part_time)", key: "key" }]} />;
 }
 
+// ── Main export ───────────────────────────────────────
 export default function GlobalModulesManager() {
   return (
-    <Tabs defaultValue="religions">
+    <Tabs defaultValue="services">
       <TabsList className="mb-4 flex-wrap">
+        <TabsTrigger value="services">📋 Services & Skills</TabsTrigger>
         <TabsTrigger value="religions">🙏 Religions</TabsTrigger>
-        <TabsTrigger value="cuisines">🍳 Cuisines</TabsTrigger>
         <TabsTrigger value="genders">👤 Genders</TabsTrigger>
         <TabsTrigger value="work_types">⏰ Work Types</TabsTrigger>
       </TabsList>
 
+      <TabsContent value="services"><ServicesManager /></TabsContent>
       <TabsContent value="religions"><ReligionsManager /></TabsContent>
-      <TabsContent value="cuisines"><CuisinesManager /></TabsContent>
       <TabsContent value="genders"><GendersManager /></TabsContent>
       <TabsContent value="work_types"><WorkTypesManager /></TabsContent>
     </Tabs>
