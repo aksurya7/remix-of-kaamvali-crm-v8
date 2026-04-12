@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import PipelineStageBadge from "@/components/shared/PipelineStageBadge";
 import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X, Copy } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -124,23 +125,15 @@ export default function ClientProfile() {
                     </Badge>
                   )}
                   <Badge variant={client.status === "open" ? "default" : "secondary"}>{client.status}</Badge>
-                  <Select
-                    value={client.pipeline_stage || "fresh"}
-                    onValueChange={async (v) => {
+                  <PipelineStageBadge
+                    currentStage={client.pipeline_stage || "fresh"}
+                    stages={pipelineStages}
+                    onChangeStage={async (v) => {
                       await supabase.from("clients").update({ pipeline_stage: v } as any).eq("id", id!);
                       setClient({ ...client, pipeline_stage: v });
                       toast({ title: `Stage → ${v}` });
                     }}
-                  >
-                    <SelectTrigger className="h-6 text-[10px] w-auto min-w-[100px] gap-1 border-none bg-secondary px-2">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {pipelineStages.map((ps: any) => (
-                        <SelectItem key={ps.id} value={ps.name} className="text-xs">{ps.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  />
                   {client.enrolled_status === "enrolled" && <Badge className="bg-primary/10 text-primary text-[10px]">📄 Enrolled</Badge>}
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
