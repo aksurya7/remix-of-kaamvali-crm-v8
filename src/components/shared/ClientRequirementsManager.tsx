@@ -273,7 +273,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const isLiveIn = form.work_type === "live_in";
   const hoursOptions = getHoursForType(form.work_type);
 
-  const allSkillsForService = form.service_type ? (SERVICE_SKILLS[form.service_type as ServiceType] || []) : [];
+  const allSkillsForService = form.service_type ? getSkillsForService(form.service_type as any) : [];
   const selectedSkills: string[] = form.skills?.[form.service_type] || [];
 
   const toggleSkill = (skill: string) => {
@@ -294,7 +294,9 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     const updated = dietTypes.includes(val) ? dietTypes.filter((d: string) => d !== val) : [...dietTypes, val];
     u("diet_type_list", updated);
   };
-  const autoDishes: string[] = selectedCuisines.flatMap((c: string) => CUISINE_DISHES[c] || []);
+  const cuisineNameToId = Object.fromEntries(dbCuisines.map(c => [c.name, c.id]));
+  const selectedCuisineIds = selectedCuisines.map((name: string) => cuisineNameToId[name]).filter(Boolean);
+  const autoDishes: string[] = dbDishes.filter(d => selectedCuisineIds.includes(d.cuisine_id)).map(d => d.name);
   const selectedDishes: string[] = form.selected_dishes || [];
   const toggleDish = (d: string) => {
     const updated = selectedDishes.includes(d) ? selectedDishes.filter((x: string) => x !== d) : [...selectedDishes, d];
@@ -371,9 +373,9 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 <div className="space-y-1.5">
                   <Label className="text-[10px]">Cuisines</Label>
                   <div className="flex flex-wrap gap-1.5">
-                    {Object.keys(CUISINE_DISHES).map((c) => (
-                      <Badge key={c} variant={selectedCuisines.includes(c) ? "default" : "outline"} className="cursor-pointer text-[10px] px-2 py-1" onClick={() => toggleCuisine(c)}>
-                        {c}
+                    {dbCuisines.map((c) => (
+                      <Badge key={c.id} variant={selectedCuisines.includes(c.name) ? "default" : "outline"} className="cursor-pointer text-[10px] px-2 py-1" onClick={() => toggleCuisine(c.name)}>
+                        {c.name}
                       </Badge>
                     ))}
                   </div>
