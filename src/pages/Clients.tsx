@@ -612,11 +612,8 @@ export default function Clients() {
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-4">
-          <TabsTrigger value="list">Requirements</TabsTrigger>
-          <TabsTrigger value="auto"><Zap className="mr-1 h-3 w-3" /> Auto Match</TabsTrigger>
+          <TabsTrigger value="list">Clients</TabsTrigger>
           <TabsTrigger value="add"><Plus className="mr-1 h-3 w-3" /> Add New</TabsTrigger>
-          {selectedClient && <TabsTrigger value="match"><Target className="mr-1 h-3 w-3" /> Matches</TabsTrigger>}
-          
         </TabsList>
 
         <TabsContent value="list">
