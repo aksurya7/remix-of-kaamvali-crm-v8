@@ -137,6 +137,78 @@ export function useWorkTypes() {
   };
 }
 
+// ── Types for Cuisines ────────────────────────────────
+export interface Cuisine {
+  id: string;
+  name: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface Dish {
+  id: string;
+  cuisine_id: string;
+  name: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+// ── Cuisines Hook ─────────────────────────────────────
+export function useCuisines() {
+  const [cuisines, setCuisines] = useState<Cuisine[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetch = useCallback(async () => {
+    setLoading(true);
+    const { data } = await supabase
+      .from("cuisines")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order");
+    setCuisines((data as any[] as Cuisine[]) || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetch(); }, [fetch]);
+
+  return { cuisines, loading, refetch: fetch, names: cuisines.map(c => c.name) };
+}
+
+// ── Dishes Hook ───────────────────────────────────────
+export function useDishes(cuisineName?: string) {
+  const [dishes, setDishes] = useState<Dish[]>([]);
+  const [cuisines, setCuisines] = useState<Cuisine[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetch = useCallback(async () => {
+    setLoading(true);
+    const { data: cData } = await supabase
+      .from("cuisines")
+      .select("id, name")
+      .eq("is_active", true);
+    setCuisines((cData as any[] as Cuisine[]) || []);
+
+    let query = supabase
+      .from("dishes")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order");
+
+    if (cuisineName && cData) {
+      const c = (cData as any[]).find(r => r.name === cuisineName);
+      if (c) query = query.eq("cuisine_id", c.id);
+    }
+
+    const { data } = await query;
+    setDishes((data as any[] as Dish[]) || []);
+    setLoading(false);
+  }, [cuisineName]);
+
+  useEffect(() => { fetch(); }, [fetch]);
+
+  return { dishes, loading, refetch: fetch, names: dishes.map(d => d.name) };
+}
+
 // ── Admin CRUD Hooks ───────────────────────────────────
 
 export function useReligionsAdmin() {
@@ -279,4 +351,76 @@ export function useWorkTypesAdmin() {
   };
 
   return { workTypes, loading, add, update, remove, refetch: fetchAll };
+}
+
+export function useCuisinesAdmin() {
+  const [cuisines, setCuisines] = useState<Cuisine[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchAll = useCallback(async () => {
+    setLoading(true);
+    const { data } = await supabase.from("cuisines").select("*").order("sort_order");
+    setCuisines((data as any[] as Cuisine[]) || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  const add = async (name: string) => {
+    const maxSort = cuisines.length;
+    const { error } = await supabase.from("cuisines").insert({ name, sort_order: maxSort } as any);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  const update = async (id: string, updates: Partial<Pick<Cuisine, "name" | "is_active" | "sort_order">>) => {
+    const { error } = await supabase.from("cuisines").update(updates as any).eq("id", id);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  const remove = async (id: string) => {
+    const { error } = await supabase.from("cuisines").delete().eq("id", id);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  return { cuisines, loading, add, update, remove, refetch: fetchAll };
+}
+
+export function useDishesAdmin(cuisineId?: string) {
+  const [dishes, setDishes] = useState<Dish[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchAll = useCallback(async () => {
+    setLoading(true);
+    let query = supabase.from("dishes").select("*").order("sort_order");
+    if (cuisineId) query = query.eq("cuisine_id", cuisineId);
+    const { data } = await query;
+    setDishes((data as any[] as Dish[]) || []);
+    setLoading(false);
+  }, [cuisineId]);
+
+  useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  const add = async (name: string, cuisine_id: string) => {
+    const maxSort = dishes.filter(d => d.cuisine_id === cuisine_id).length;
+    const { error } = await supabase.from("dishes").insert({ name, cuisine_id, sort_order: maxSort } as any);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  const update = async (id: string, updates: Partial<Pick<Dish, "name" | "is_active" | "sort_order">>) => {
+    const { error } = await supabase.from("dishes").update(updates as any).eq("id", id);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  const remove = async (id: string) => {
+    const { error } = await supabase.from("dishes").delete().eq("id", id);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  return { dishes, loading, add, update, remove, refetch: fetchAll };
 }
