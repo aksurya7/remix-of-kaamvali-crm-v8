@@ -2,6 +2,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TIME_SLOTS } from "@/data/serviceSkills";
+import { useWorkTypes } from "@/hooks/useGlobalData";
 
 const PART_TIME_HOURS = ["0.5", "1", "2", "3", "4", "5", "6"];
 const FULL_TIME_HOURS = ["6", "7", "8", "9", "10", "11", "12", "13", "14", "15"];
@@ -35,6 +36,7 @@ export default function WorkTypeHoursSelector({
   onEndTimeChange,
   showTimePicker = true,
 }: WorkTypeHoursSelectorProps) {
+  const { workTypes } = useWorkTypes();
   const isLiveIn = workType === "live_in";
   const hoursOptions = getHoursForType(workType);
 
@@ -48,6 +50,14 @@ export default function WorkTypeHoursSelector({
     }
   };
 
+  // Labels for work types with hour hints
+  const getWorkTypeLabel = (wt: { key: string; name: string }) => {
+    if (wt.key === "part_time") return `${wt.name} (30 min - 6 hrs)`;
+    if (wt.key === "full_time") return `${wt.name} (6-15 hrs)`;
+    if (wt.key === "live_in") return `${wt.name} (24 hrs)`;
+    return wt.name;
+  };
+
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -56,9 +66,9 @@ export default function WorkTypeHoursSelector({
           <Select value={workType} onValueChange={handleWorkTypeChange}>
             <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="part_time">Part Time (30 min - 6 hrs)</SelectItem>
-              <SelectItem value="full_time">Full Time (6-15 hrs)</SelectItem>
-              <SelectItem value="live_in">Live In (24 hrs)</SelectItem>
+              {workTypes.map((wt) => (
+                <SelectItem key={wt.key} value={wt.key}>{getWorkTypeLabel(wt)}</SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>

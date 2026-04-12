@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { COMMUNITY_BY_RELIGION } from "@/data/fieldDefaults";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
+import { useCommunities } from "@/hooks/useGlobalData";
 
 interface Props {
   religion: string;
@@ -18,24 +18,34 @@ export default function CommunitySelect({ religion, value, onChange, placeholder
   const inputRef = useRef<HTMLInputElement>(null);
   const prevReligion = useRef(religion);
 
-  const options = religion ? COMMUNITY_BY_RELIGION[religion] || ["Other"] : [];
+  const { names: options, loading } = useCommunities(religion || undefined);
 
   // Reset community when religion changes and current value not in new list
   useEffect(() => {
     if (prevReligion.current !== religion && value) {
-      const newOptions = religion ? COMMUNITY_BY_RELIGION[religion] || ["Other"] : [];
-      if (!newOptions.includes(value)) {
+      if (options.length > 0 && !options.includes(value)) {
         onChange("");
       }
     }
     prevReligion.current = religion;
-  }, [religion, value, onChange]);
+  }, [religion, value, onChange, options]);
 
   if (!religion) {
     return (
       <Select disabled>
         <SelectTrigger className={className}>
           <SelectValue placeholder="Select religion first" />
+        </SelectTrigger>
+        <SelectContent />
+      </Select>
+    );
+  }
+
+  if (loading) {
+    return (
+      <Select disabled>
+        <SelectTrigger className={className}>
+          <SelectValue placeholder="Loading..." />
         </SelectTrigger>
         <SelectContent />
       </Select>
