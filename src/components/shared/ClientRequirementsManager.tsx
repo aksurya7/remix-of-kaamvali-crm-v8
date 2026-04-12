@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { useSkills } from "@/hooks/useSkills";
-import { useCuisines, useDishes } from "@/hooks/useGlobalData";
+import { useCuisines, useDishes, useWorkTypes } from "@/hooks/useGlobalData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -103,6 +103,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const { getSkillsForService } = useSkills();
   const { cuisines: dbCuisines } = useCuisines("cook");
   const { dishes: dbDishes } = useDishes();
+  const { workTypes: dbWorkTypes } = useWorkTypes();
 
   const fetchReqs = async () => {
     const { data } = await supabase
@@ -411,9 +412,11 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 <Select value={form.work_type || ""} onValueChange={handleWorkTypeChange}>
                   <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select type" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="part_time">Part Time (30 min - 6 hrs)</SelectItem>
-                    <SelectItem value="full_time">Full Time (6-15 hrs)</SelectItem>
-                    <SelectItem value="live_in">Live In (24 hrs)</SelectItem>
+                    {dbWorkTypes.map((wt) => (
+                      <SelectItem key={wt.key} value={wt.key}>
+                        {wt.key === "part_time" ? `${wt.name} (30 min - 6 hrs)` : wt.key === "full_time" ? `${wt.name} (6-15 hrs)` : wt.key === "live_in" ? `${wt.name} (24 hrs)` : wt.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
