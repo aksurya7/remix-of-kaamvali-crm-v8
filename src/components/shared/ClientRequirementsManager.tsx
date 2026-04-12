@@ -100,6 +100,9 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const { toast } = useToast();
   const { categories, labelMap, iconMap } = useServiceCategories();
+  const { getSkillsForService } = useSkills();
+  const { cuisines: dbCuisines } = useCuisines("cook");
+  const { dishes: dbDishes } = useDishes();
 
   const fetchReqs = async () => {
     const { data } = await supabase
