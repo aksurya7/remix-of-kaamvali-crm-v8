@@ -161,14 +161,14 @@ export function useCuisines(serviceKey?: string) {
 
   const fetch = useCallback(async () => {
     setLoading(true);
-    let query = supabase
+    const { data } = await supabase
       .from("cuisines")
       .select("*")
       .eq("is_active", true)
       .order("sort_order");
-    if (serviceKey) query = query.eq("service_key" as any, serviceKey);
-    const { data } = await query;
-    setCuisines((data as any[] as Cuisine[]) || []);
+    let filtered = (data as any[] as Cuisine[]) || [];
+    if (serviceKey) filtered = filtered.filter(c => (c as any).service_key === serviceKey);
+    setCuisines(filtered);
     setLoading(false);
   }, [serviceKey]);
 
