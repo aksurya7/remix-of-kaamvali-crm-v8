@@ -1,36 +1,21 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
-import { SERVICE_LABELS, ServiceType, ClientRequirement, MaidProfile, SERVICE_ICONS } from "@/types/maid";
+import { SERVICE_LABELS, ServiceType, ClientRequirement } from "@/types/maid";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
-import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import ClientRegistrationWizard from "@/components/client/ClientRegistrationWizard";
-import ServiceSelector from "@/components/shared/ServiceSelector";
-import TimingSelector from "@/components/shared/TimingSelector";
-import MaidPreferencesForm from "@/components/shared/MaidPreferencesForm";
 import FilterConditionBuilder, { FilterCondition, FilterDefinition } from "@/components/shared/FilterConditionBuilder";
 import ServiceQuickFilter from "@/components/shared/ServiceQuickFilter";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { MUMBAI_AREAS } from "@/data/serviceSkills";
-import SmartSelect from "@/components/SmartSelect";
-import ClientServiceSkills from "@/components/ClientServiceSkills";
-import { Plus, Target, MapPin, Clock, IndianRupee, Settings2, Loader2, Trash2, Search, X, Zap, Users, User, Briefcase, ChevronDown, ChevronUp, MessageCircle, Edit, History, CheckSquare, CheckCircle2, XCircle } from "lucide-react";
+import { Plus, MapPin, Loader2, Trash2, Search, X, Briefcase, Edit, CheckSquare, CheckCircle2, XCircle } from "lucide-react";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { getMatchShareText, getWhatsAppShareLink } from "@/lib/whatsappUtils";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
-import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getClientCompletion } from "@/lib/profileCompletion";
 import EditClientDialog from "@/components/EditClientDialog";
 import ChangeLogViewer from "@/components/ChangeLogViewer";
@@ -38,325 +23,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import WhatsAppMessageDialog from "@/components/WhatsAppMessageDialog";
 import BulkCampaignDialog from "@/components/BulkCampaignDialog";
 import DuplicateDetectedDialog from "@/components/DuplicateDetectedDialog";
-import ClientRequirements from "@/components/ClientRequirements";
-import RevenueTracker from "@/components/RevenueTracker";
-
-
-
-function ClientPhoneField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const [status, setStatus] = useState<"idle"|"checking"|"valid"|"duplicate"|"invalid">("idle");
-  const [dupInfo, setDupInfo] = useState<{ name: string; id: string } | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
-  const isValid = (p: string) => /^\d{10}$/.test(p.replace(/\s/g, ""));
-
-  useEffect(() => {
-    clearTimeout(timer.current);
-    if (!value) { setStatus("idle"); setDupInfo(null); return; }
-    if (!isValid(value)) { setStatus("invalid"); setDupInfo(null); return; }
-    setStatus("checking");
-    timer.current = setTimeout(async () => {
-      try {
-        const { data: dups } = await supabase.from("clients").select("id, client_name").eq("phone", value.replace(/\s/g, "")).is("deleted_at", null).limit(1);
-        if (dups && dups.length > 0) {
-          setStatus("duplicate");
-          setDupInfo({ name: (dups[0] as any).client_name, id: (dups[0] as any).id });
-        } else { setStatus("valid"); setDupInfo(null); }
-      } catch { setStatus("valid"); setDupInfo(null); }
-    }, 500);
-    return () => clearTimeout(timer.current);
-  }, [value]);
-
-  return (
-    <div className="space-y-1.5">
-      <Label>Phone *</Label>
-      <div className="relative">
-        <Input type="tel" placeholder="10-digit phone" value={value} onChange={(e) => onChange(e.target.value)}
-          className={status === "duplicate" || status === "invalid" ? "border-destructive pr-8" : status === "valid" ? "border-green-500 pr-8" : "pr-8"} />
-        <span className="absolute right-2 top-1/2 -translate-y-1/2">
-          {status === "checking" && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-          {status === "valid" && <CheckCircle2 className="h-4 w-4 text-green-500" />}
-          {(status === "duplicate" || status === "invalid") && <XCircle className="h-4 w-4 text-destructive" />}
-        </span>
-      </div>
-      {status === "invalid" && <p className="text-xs text-destructive">Enter valid 10-digit number</p>}
-      {status === "valid" && <p className="text-xs text-green-600">✓ Phone available</p>}
-      {status === "duplicate" && dupInfo && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/5 p-2 text-xs">
-          <p className="text-destructive font-medium">⚠️ Client already exists: {dupInfo.name}</p>
-          <button onClick={() => window.open(`/clients`, "_self")} className="text-primary underline">View →</button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ClientEmailField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const isValidEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
-  const status = !value ? "idle" : isValidEmail(value) ? "valid" : "invalid";
-  return (
-    <div className="space-y-1.5">
-      <Label>Email (Optional)</Label>
-      <div className="relative">
-        <Input type="email" placeholder="email@example.com" value={value} onChange={(e) => onChange(e.target.value)}
-          className={status === "invalid" ? "border-destructive pr-8" : status === "valid" ? "border-green-500 pr-8" : "pr-8"} />
-        <span className="absolute right-2 top-1/2 -translate-y-1/2">
-          {status === "valid" && <CheckCircle2 className="h-4 w-4 text-green-500" />}
-          {status === "invalid" && <XCircle className="h-4 w-4 text-destructive" />}
-        </span>
-      </div>
-      {status === "invalid" && <p className="text-xs text-destructive">Invalid email format</p>}
-    </div>
-  );
-}
-
-interface MatchWeights {
-  service: number;
-  location: number;
-  salary: number;
-  hours: number;
-  experience: number;
-  language: number;
-}
-
-const DEFAULT_WEIGHTS: MatchWeights = {
-  service: 30,
-  location: 25,
-  salary: 20,
-  hours: 15,
-  experience: 5,
-  language: 5,
-};
-
-function matchScore(client: ClientRequirement, maid: MaidProfile, weights: MatchWeights): { total: number; breakdown: { param: string; score: number; maxScore: number; detail: string }[] } {
-  const breakdown: { param: string; score: number; maxScore: number; detail: string }[] = [];
-  let total = 0;
-  const maxTotal = Object.values(weights).reduce((a, b) => a + b, 0);
-
-  // Service
-  const serviceOverlap = client.services_needed.filter((s) => maid.services.includes(s));
-  const serviceScore = client.services_needed.length > 0 ? Math.round((serviceOverlap.length / client.services_needed.length) * weights.service) : 0;
-  total += serviceScore;
-  breakdown.push({ param: "Services", score: serviceScore, maxScore: weights.service, detail: `${serviceOverlap.length}/${client.services_needed.length} match` });
-
-  // Location
-  const locMatch = maid.work_area.toLowerCase().includes(client.location.toLowerCase()) || client.location.toLowerCase().includes(maid.work_area.toLowerCase());
-  const locScore = locMatch ? weights.location : 0;
-  total += locScore;
-  breakdown.push({ param: "Location", score: locScore, maxScore: weights.location, detail: locMatch ? "match" : "different" });
-
-  // Salary
-  let salScore = 0;
-  if (maid.salary_expectation) {
-    if (maid.salary_expectation <= client.budget_max) salScore = weights.salary;
-    else if (maid.salary_expectation <= client.budget_max * 1.2) salScore = Math.round(weights.salary * 0.5);
-  }
-  total += salScore;
-  breakdown.push({ param: "Salary", score: salScore, maxScore: weights.salary, detail: maid.salary_expectation ? `₹${maid.salary_expectation.toLocaleString()}` : "N/A" });
-
-  // Hours
-  const maidHours = parseInt(maid.work_hours);
-  const clientHours = parseInt(client.hours_needed);
-  const hoursScore = maidHours >= clientHours ? weights.hours : 0;
-  total += hoursScore;
-  breakdown.push({ param: "Hours", score: hoursScore, maxScore: weights.hours, detail: `${maidHours}h vs ${clientHours}h needed` });
-
-  // Experience
-  const exp = maid.experience_years || 0;
-  const expScore = Math.min(weights.experience, Math.round((exp / 10) * weights.experience));
-  total += expScore;
-  breakdown.push({ param: "Experience", score: expScore, maxScore: weights.experience, detail: `${exp} years` });
-
-  // Language
-  const langScore = maid.languages?.length > 0 ? weights.language : 0;
-  total += langScore;
-  breakdown.push({ param: "Language", score: langScore, maxScore: weights.language, detail: maid.languages?.join(", ") || "N/A" });
-
-  const pct = maxTotal > 0 ? Math.round((total / maxTotal) * 100) : 0;
-  return { total: pct, breakdown };
-}
-
-// Auto Match component
-function AutoMatchView({ clients, maids, weights, onSelectClient }: {
-  clients: ClientRequirement[];
-  maids: MaidProfile[];
-  weights: MatchWeights;
-  onSelectClient: (c: ClientRequirement) => void;
-}) {
-  const [expandedClient, setExpandedClient] = useState<string | null>(null);
-  const [expandedMaid, setExpandedMaid] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<"clients" | "maids">("clients");
-
-  // For each client, find best matching maids
-  const clientOpportunities = useMemo(() => {
-    return clients.filter(c => c.status === "open").map((client) => {
-      const matches = maids.map((maid) => ({
-        maid,
-        ...matchScore(client, maid, weights),
-      })).sort((a, b) => b.total - a.total);
-      const goodMatches = matches.filter((m) => m.total >= 50);
-      return { client, matches: matches.slice(0, 5), goodCount: goodMatches.length, bestScore: matches[0]?.total || 0 };
-    }).sort((a, b) => b.goodCount - a.goodCount);
-  }, [clients, maids, weights]);
-
-  // For each maid, find potential clients they could serve
-  const maidOpportunities = useMemo(() => {
-    return maids.filter(m => m.status === "active").map((maid) => {
-      const potentialClients = clients.filter(c => c.status === "open").map((client) => ({
-        client,
-        ...matchScore(client, maid, weights),
-      })).sort((a, b) => b.total - a.total);
-      const goodMatches = potentialClients.filter((c) => c.total >= 50);
-      return { maid, potentialClients: potentialClients.slice(0, 5), goodCount: goodMatches.length, bestScore: potentialClients[0]?.total || 0 };
-    }).sort((a, b) => b.goodCount - a.goodCount);
-  }, [clients, maids, weights]);
-
-  const clientsWithMatches = clientOpportunities.filter(c => c.goodCount > 0).length;
-  const maidsWithOpportunity = maidOpportunities.filter(m => m.goodCount > 0).length;
-
-  return (
-    <div className="space-y-4">
-      {/* Summary cards */}
-      <div className="grid grid-cols-2 gap-3">
-        <Card className="cursor-pointer border-2 transition-colors" style={{ borderColor: viewMode === "clients" ? "hsl(var(--primary))" : "transparent" }} onClick={() => setViewMode("clients")}>
-          <CardContent className="p-4 text-center">
-            <Users className="mx-auto h-6 w-6 text-primary mb-1" />
-            <p className="text-2xl font-bold text-foreground">{clientsWithMatches}/{clients.filter(c => c.status === "open").length}</p>
-            <p className="text-xs text-muted-foreground">Clients with potential maids</p>
-          </CardContent>
-        </Card>
-        <Card className="cursor-pointer border-2 transition-colors" style={{ borderColor: viewMode === "maids" ? "hsl(var(--primary))" : "transparent" }} onClick={() => setViewMode("maids")}>
-          <CardContent className="p-4 text-center">
-            <Briefcase className="mx-auto h-6 w-6 text-primary mb-1" />
-            <p className="text-2xl font-bold text-foreground">{maidsWithOpportunity}/{maids.filter(m => m.status === "active").length}</p>
-            <p className="text-xs text-muted-foreground">Maids with potential work</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {viewMode === "clients" && (
-        <div className="space-y-3">
-          <p className="text-sm font-medium text-foreground">📋 Client Opportunities — explore which clients can be fulfilled</p>
-          {clientOpportunities.map(({ client, matches, goodCount, bestScore }) => (
-            <Collapsible key={client.id} open={expandedClient === client.id} onOpenChange={(open) => setExpandedClient(open ? client.id : null)}>
-              <Card>
-                <CardContent className="p-3">
-                  <CollapsibleTrigger className="w-full">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3 text-left">
-                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${goodCount >= 3 ? "bg-green-100 text-green-700" : goodCount >= 1 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>
-                          {goodCount}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-foreground truncate">{client.client_name}</p>
-                          <p className="text-[10px] text-muted-foreground">
-                            {client.services_needed.map(s => SERVICE_LABELS[s as ServiceType]).join(" + ")} · {client.location} · ₹{client.budget_max/1000}K
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant={goodCount >= 3 ? "default" : "secondary"} className="text-[10px]">
-                          {goodCount} match{goodCount !== 1 ? "es" : ""}
-                        </Badge>
-                        {expandedClient === client.id ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
-                      </div>
-                    </div>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <div className="mt-3 border-t pt-3 space-y-2">
-                      {matches.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">No matching maids found</p>
-                      ) : matches.map(({ maid, total }) => (
-                        <div key={maid.id} className="flex items-center justify-between text-xs">
-                          <div className="flex items-center gap-2">
-                            <span className={`inline-flex h-6 w-10 items-center justify-center rounded text-[10px] font-bold ${total >= 70 ? "bg-green-100 text-green-700" : total >= 50 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>{total}%</span>
-                            <span className="font-medium text-foreground">{maid.name}</span>
-                            <span className="text-muted-foreground">{maid.work_area} · ₹{maid.salary_expectation?.toLocaleString() || "N/A"}</span>
-                          </div>
-                          <Link to={`/maid/${maid.id}`} target="_blank" className="text-primary hover:underline text-[10px]">View</Link>
-                        </div>
-                      ))}
-                      <Button size="sm" variant="outline" className="w-full mt-2 text-xs" onClick={() => onSelectClient(client)}>
-                        <Target className="mr-1 h-3 w-3" /> Full Match Analysis
-                      </Button>
-                    </div>
-                  </CollapsibleContent>
-                </CardContent>
-              </Card>
-            </Collapsible>
-          ))}
-        </div>
-      )}
-
-      {viewMode === "maids" && (
-        <div className="space-y-3">
-          <p className="text-sm font-medium text-foreground">👩‍💼 Maid Opportunities — maids who can get work from open requirements</p>
-          {maidOpportunities.map(({ maid, potentialClients, goodCount }) => (
-            <Collapsible key={maid.id} open={expandedMaid === maid.id} onOpenChange={(open) => setExpandedMaid(open ? maid.id : null)}>
-              <Card>
-                <CardContent className="p-3">
-                  <CollapsibleTrigger className="w-full">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3 text-left">
-                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${goodCount >= 3 ? "bg-green-100 text-green-700" : goodCount >= 1 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>
-                          {goodCount}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-foreground truncate">{maid.name}</p>
-                          <p className="text-[10px] text-muted-foreground">
-                            {maid.services.map(s => SERVICE_LABELS[s]).join(", ")} · {maid.work_area} · ₹{maid.salary_expectation?.toLocaleString() || "N/A"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant={goodCount >= 3 ? "default" : "secondary"} className="text-[10px]">
-                          {goodCount} client{goodCount !== 1 ? "s" : ""}
-                        </Badge>
-                        {expandedMaid === maid.id ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
-                      </div>
-                    </div>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <div className="mt-3 border-t pt-3 space-y-2">
-                      {potentialClients.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">No matching clients found</p>
-                      ) : potentialClients.map(({ client, total }) => (
-                        <div key={client.id} className="flex items-center justify-between text-xs">
-                          <div className="flex items-center gap-2">
-                            <span className={`inline-flex h-6 w-10 items-center justify-center rounded text-[10px] font-bold ${total >= 70 ? "bg-green-100 text-green-700" : total >= 50 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>{total}%</span>
-                            <span className="font-medium text-foreground">{client.client_name}</span>
-                            <span className="text-muted-foreground">{client.location} · ₹{client.budget_min/1000}-{client.budget_max/1000}K</span>
-                          </div>
-                          <Button size="sm" variant="ghost" className="text-primary text-[10px] h-6 px-2" onClick={() => onSelectClient(client)}>
-                            Match
-                          </Button>
-                        </div>
-                      ))}
-                      <Link to={`/maid/${maid.id}`} target="_blank">
-                        <Button size="sm" variant="outline" className="w-full mt-2 text-xs">View Maid Profile</Button>
-                      </Link>
-                    </div>
-                  </CollapsibleContent>
-                </CardContent>
-              </Card>
-            </Collapsible>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+import { MessageCircle } from "lucide-react";
 
 export default function Clients() {
   const navigate = useNavigate();
   const [tab, setTab] = useState("list");
-  const [selectedClient, setSelectedClient] = useState<ClientRequirement | null>(null);
-  const [newReq, setNewReq] = useState<Record<string, any>>({});
-  const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [clients, setClients] = useState<ClientRequirement[]>([]);
-  const [maids, setMaids] = useState<MaidProfile[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showWeights, setShowWeights] = useState(false);
-  const [weights, setWeights] = useState<MatchWeights>(DEFAULT_WEIGHTS);
   const { toast } = useToast();
 
   // Client list filters
@@ -383,6 +56,9 @@ export default function Clients() {
   const [savedClientId, setSavedClientId] = useState<string | null>(null);
   const [savedClientName, setSavedClientName] = useState<string>("");
 
+  // Requirement counts per client
+  const [reqCounts, setReqCounts] = useState<Record<string, { total: number; active: number; closed: number }>>({});
+
   const toggleClientSelect = (id: string) => {
     setSelectedClients((prev) => {
       const next = new Set(prev);
@@ -401,14 +77,25 @@ export default function Clients() {
   const fetchData = async (background = false) => {
     if (!background) setLoading(true);
     try {
-      const [{ data: cd }, { data: md }, { data: ps }] = await Promise.all([
+      const [{ data: cd }, { data: ps }, { data: reqs }] = await Promise.all([
         supabase.from("clients").select("*").is("deleted_at", null).order("created_at", { ascending: false }),
-        supabase.from("maids").select("*"),
         supabase.from("pipeline_stages").select("*").order("sort_order"),
+        supabase.from("client_requirements").select("id, client_id, status"),
       ]);
       if (cd) setClients(cd as any[]);
-      if (md) setMaids(md as unknown as MaidProfile[]);
       if (ps) setPipelineStages(ps);
+
+      // Build requirement counts
+      if (reqs) {
+        const counts: Record<string, { total: number; active: number; closed: number }> = {};
+        for (const r of reqs) {
+          if (!counts[r.client_id]) counts[r.client_id] = { total: 0, active: 0, closed: 0 };
+          counts[r.client_id].total++;
+          if (r.status === "closed" || r.status === "fulfilled") counts[r.client_id].closed++;
+          else counts[r.client_id].active++;
+        }
+        setReqCounts(counts);
+      }
     } finally {
       if (!background) setLoading(false);
     }
@@ -463,79 +150,8 @@ export default function Clients() {
     });
   }, [clients, clientSearch, clientFilterServices, clientFilterConditions]);
 
-  const matchResults = selectedClient
-    ? maids
-        .map((maid) => ({ maid, ...matchScore(selectedClient, maid, weights) }))
-        .sort((a, b) => b.total - a.total)
-    : [];
 
-  const fulfillmentPct = matchResults.length > 0
-    ? Math.round(matchResults.filter((r) => r.total >= 60).length / matchResults.length * 100)
-    : 0;
 
-  const update = (k: string, v: any) => setNewReq((p) => ({ ...p, [k]: v }));
-
-  const saveClient = async () => {
-    // Mandatory field validation
-    if (!newReq.client_name?.trim()) {
-      toast({ title: "Name is required", variant: "destructive" });
-      return;
-    }
-    const phone = (newReq.phone || "").replace(/\s/g, "");
-    if (!phone || !/^\d{10}$/.test(phone)) {
-      toast({ title: "Valid 10-digit phone is required", variant: "destructive" });
-      return;
-    }
-
-    // Duplicate detection
-    const { data: phoneDup } = await supabase.from("clients").select("id, client_name").eq("phone", phone).is("deleted_at", null).limit(1);
-    if (phoneDup && phoneDup.length > 0) {
-      setClientDuplicate({ name: (phoneDup[0] as any).client_name, id: (phoneDup[0] as any).id });
-      return;
-    }
-
-    const payload: any = {
-      client_name: newReq.client_name.trim(),
-      phone,
-      email: newReq.email || null,
-      location: newReq.location || "",
-      services_needed: selectedServices,
-      budget_min: parseInt(newReq.budget_min) || 0,
-      budget_max: parseInt(newReq.budget_max) || 0,
-      hours_needed: newReq.hours_needed || "8",
-      work_type: newReq.work_type || "full_time",
-      timing: newReq.timing || null,
-      bhk: newReq.bhk || null,
-      special_requirements: newReq.special || null,
-      pipeline_stage: newReq.pipeline_stage || pipelineStages[0]?.name || "fresh",
-      lost_reason: newReq.lost_reason || null,
-      hold_reason: newReq.hold_reason || null,
-      ready_to_pay_status: newReq.ready_to_pay_status || "not_asked",
-      ready_to_pay: newReq.ready_to_pay_status === "yes",
-      pref_age_min: parseInt(newReq.pref_age_min) || null,
-      pref_age_max: parseInt(newReq.pref_age_max) || null,
-      pref_religion: newReq.pref_religion || null,
-      pref_caste: newReq.pref_caste || null,
-      pref_locations: newReq.pref_locations || [],
-      pref_experience: newReq.pref_experience || "any",
-      pref_experience_years: parseInt(newReq.pref_experience_years) || null,
-      pref_notes: newReq.pref_notes || null,
-    };
-    const { data: inserted, error } = await supabase.from("clients").insert(payload).select("id").single();
-    if (!error && inserted) {
-      logActivity("client_added", `Added client "${newReq.client_name}"`, "client");
-      toast({ title: "Client Saved ✅", description: "Now add requirements for this client below." });
-      setSavedClientId(inserted.id);
-      setSavedClientName(newReq.client_name.trim());
-      fetchData();
-    } else {
-      toast({ title: "Error", description: error?.message, variant: "destructive" });
-    }
-  };
-
-  const updateWeight = (key: keyof MatchWeights, value: number) => {
-    setWeights((prev) => ({ ...prev, [key]: value }));
-  };
 
   const softDeleteClient = async (id: string, name: string) => {
     await supabase.from("clients").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
@@ -596,11 +212,8 @@ export default function Clients() {
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-4">
-          <TabsTrigger value="list">Requirements</TabsTrigger>
-          <TabsTrigger value="auto"><Zap className="mr-1 h-3 w-3" /> Auto Match</TabsTrigger>
+          <TabsTrigger value="list">Clients</TabsTrigger>
           <TabsTrigger value="add"><Plus className="mr-1 h-3 w-3" /> Add New</TabsTrigger>
-          {selectedClient && <TabsTrigger value="match"><Target className="mr-1 h-3 w-3" /> Matches</TabsTrigger>}
-          
         </TabsList>
 
         <TabsContent value="list">
@@ -643,6 +256,8 @@ export default function Clients() {
                 </div>
               )}
                {filteredClients.map((client) => {
+                const rc = reqCounts[client.id] || { total: 0, active: 0, closed: 0 };
+                const stage = (client as any).pipeline_stage || "fresh";
                 const completion = getClientCompletion(client);
                 return (
                 <div key={client.id} className="flex items-center gap-2">
@@ -666,43 +281,35 @@ export default function Clients() {
                             {(client as any).client_id && (
                               <Badge variant="outline" className="text-[9px] font-mono h-5">{(client as any).client_id}</Badge>
                             )}
-                            {(client as any).lead_score > 0 && (
-                              <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${(client as any).lead_score >= 7 ? "bg-green-100 text-green-700" : (client as any).lead_score >= 4 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>
-                                {(client as any).lead_score}
+                          </div>
+                          <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-0.5">
+                            <span className="flex items-center gap-0.5"><MapPin className="h-3 w-3" /> {client.location || "—"}</span>
+                            <span>₹{client.budget_min/1000}-{client.budget_max/1000}K</span>
+                            {rc.total > 0 && (
+                              <span className="flex items-center gap-0.5">
+                                <Briefcase className="h-3 w-3" />
+                                {rc.total} req{rc.total !== 1 ? "s" : ""}
+                                {rc.active > 0 && rc.closed > 0 && (
+                                  <span className="text-muted-foreground/70">({rc.active} active, {rc.closed} closed)</span>
+                                )}
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                            <span className="flex items-center gap-0.5"><MapPin className="h-3 w-3" /> {client.location || "—"}</span>
-                            <span>₹ {client.budget_min/1000}-{client.budget_max/1000}K</span>
-                            <span>{client.phone}</span>
-                          </div>
                         </div>
-                        {/* Badges */}
+                        {/* Stage + Status badges */}
                         <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-                          <Badge variant="outline" className="text-[9px] h-5">{client.status}</Badge>
-                          {(client as any).pipeline_stage && (client as any).pipeline_stage !== "fresh" && (
-                            <Badge variant="secondary" className="text-[9px] h-5">📌 {(client as any).pipeline_stage}</Badge>
-                          )}
-                          {(client as any).enrolled_status === "enrolled" && <Badge className="text-[9px] h-5 bg-blue-100 text-blue-700">Enrolled</Badge>}
-                          <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
+                          <Badge variant="secondary" className="text-[9px] h-5">
+                            📌 {stage} {completion.percentage > 0 && <span className="ml-1 opacity-60">• {completion.percentage}%</span>}
+                          </Badge>
+                          {(client as any).enrolled_status === "enrolled" && <Badge className="text-[9px] h-5 bg-accent text-accent-foreground">Enrolled</Badge>}
                         </div>
-                        {/* Actions */}
+                        {/* Minimal actions */}
                         <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                          <Button size="sm" variant="outline" className="h-7 text-[10px] px-2" onClick={() => navigate(`/client/${client.id}`)}>
-                            <User className="mr-1 h-3 w-3" /> View
-                          </Button>
                           <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setEditClient(client)}>
                             <Edit className="h-3 w-3" />
                           </Button>
-                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => { setSelectedClient(client as any); setTab("match"); }}>
-                            <Target className="h-3 w-3" />
-                          </Button>
                           <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => setDeleteTarget({ id: client.id, name: client.client_name })}>
                             <Trash2 className="h-3 w-3" />
-                          </Button>
-                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-green-600" onClick={() => setWaClientDialog(client)}>
-                            <MessageCircle className="h-3 w-3" />
                           </Button>
                         </div>
                       </div>
@@ -719,124 +326,6 @@ export default function Clients() {
           <ClientRegistrationWizard pipelineStages={pipelineStages} onClientSaved={() => { void fetchData(true); }} />
         </TabsContent>
 
-        <TabsContent value="match">
-          {selectedClient && (
-            <div>
-              <Card className="mb-4">
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">{selectedClient.client_name}'s Requirement</p>
-                      <p className="text-xs text-muted-foreground">
-                        {selectedClient.services_needed.map((s) => SERVICE_LABELS[s as ServiceType]).join(" + ")} · {selectedClient.location} · ₹{selectedClient.budget_min/1000}-{selectedClient.budget_max/1000}K{selectedClient.timing ? ` · ${selectedClient.timing}` : ""}
-                      </p>
-                    </div>
-                    <Button size="sm" variant="ghost" onClick={() => setShowWeights(!showWeights)}>
-                      <Settings2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-
-                  {/* Fulfillment probability */}
-                  <div className="mt-3 rounded-md bg-muted p-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium">Fulfillment Probability</span>
-                      <span className={`text-sm font-bold ${fulfillmentPct >= 60 ? "text-green-600" : fulfillmentPct >= 30 ? "text-yellow-600" : "text-red-600"}`}>
-                        {fulfillmentPct}%
-                      </span>
-                    </div>
-                    <div className="mt-1 h-2 rounded-full bg-muted-foreground/20">
-                      <div
-                        className={`h-full rounded-full transition-all ${fulfillmentPct >= 60 ? "bg-green-500" : fulfillmentPct >= 30 ? "bg-yellow-500" : "bg-red-500"}`}
-                        style={{ width: `${fulfillmentPct}%` }}
-                      />
-                    </div>
-                    <p className="mt-1 text-[10px] text-muted-foreground">
-                      {matchResults.filter((r) => r.total >= 60).length} of {matchResults.length} maids score 60%+
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Configurable weights */}
-              {showWeights && (
-                <Card className="mb-4">
-                  <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><Settings2 className="h-4 w-4" /> Match Parameters</CardTitle></CardHeader>
-                  <CardContent className="space-y-3">
-                    {(Object.entries(weights) as [keyof MatchWeights, number][]).map(([key, val]) => (
-                      <div key={key} className="flex items-center gap-3">
-                        <span className="w-24 text-xs font-medium capitalize">{key}</span>
-                        <Slider
-                          value={[val]}
-                          min={0}
-                          max={50}
-                          step={5}
-                          onValueChange={([v]) => updateWeight(key, v)}
-                          className="flex-1"
-                        />
-                        <span className="w-8 text-right text-xs font-bold">{val}</span>
-                      </div>
-                    ))}
-                    <Button size="sm" variant="outline" onClick={() => setWeights(DEFAULT_WEIGHTS)} className="w-full text-xs">
-                      Reset to Default
-                    </Button>
-                  </CardContent>
-                </Card>
-              )}
-
-              <div className="mb-3 flex items-center justify-between">
-                <p className="text-sm text-muted-foreground">{matchResults.length} profiles ranked by match score</p>
-                <Button size="sm" variant="outline" onClick={() => {
-                  const text = getMatchShareText(
-                    selectedClient!.client_name,
-                    matchResults.slice(0, 5).map(r => ({ name: r.maid.name, score: r.total, area: r.maid.work_area, salary: r.maid.salary_expectation }))
-                  );
-                  window.open(getWhatsAppShareLink(text), "_blank");
-                }}>
-                  <MessageCircle className="mr-1 h-3 w-3" /> Share Results
-                </Button>
-              </div>
-
-              <div className="space-y-3">
-                {matchResults.map(({ maid, total, breakdown }) => (
-                  <Card key={maid.id}>
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-bold ${
-                          total >= 70 ? "bg-green-100 text-green-700" : total >= 40 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"
-                        }`}>
-                          {total}%
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <Link to={`/maid/${maid.id}`} className="font-medium text-primary hover:underline">{maid.name}</Link>
-                          <p className="text-xs text-muted-foreground">{maid.work_area} · ₹{maid.salary_expectation?.toLocaleString() || "N/A"} · {maid.work_hours}hrs</p>
-                          <div className="mt-2 space-y-1">
-                            {breakdown.map((b, i) => (
-                              <div key={i} className="flex items-center gap-2 text-[10px]">
-                                <span className="w-16 text-muted-foreground">{b.param}:</span>
-                                <div className="flex-1 h-1.5 rounded-full bg-muted-foreground/20">
-                                  <div
-                                    className="h-full rounded-full bg-primary transition-all"
-                                    style={{ width: b.maxScore > 0 ? `${(b.score / b.maxScore) * 100}%` : "0%" }}
-                                  />
-                                </div>
-                                <span className="w-12 text-right font-medium">{b.score}/{b.maxScore}</span>
-                                <span className="text-muted-foreground">({b.detail})</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          )}
-        </TabsContent>
-
-        <TabsContent value="auto">
-          <AutoMatchView clients={clients} maids={maids} weights={weights} onSelectClient={(c) => { setSelectedClient(c); setTab("match"); }} />
-        </TabsContent>
 
       </Tabs>
 
