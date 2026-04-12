@@ -13,12 +13,24 @@ import { LogIn, UserPlus } from "lucide-react";
 const DEV_BYPASS_AUTH = true;
 
 export default function Login() {
+  const navigate = useNavigate();
+
+  // Dev bypass: skip login entirely
+  useEffect(() => {
+    if (DEV_BYPASS_AUTH) {
+      navigate("/", { replace: true });
+    }
+  }, [navigate]);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
   const { toast } = useToast();
+
+  if (DEV_BYPASS_AUTH) {
+    return null;
+  }
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
