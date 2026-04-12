@@ -621,6 +621,14 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                     </div>
                   </AccordionTrigger>
                   <div className="flex gap-1 shrink-0 ml-2" onClick={(e) => e.stopPropagation()}>
+                    <Button
+                      size="sm"
+                      variant={matchOpenId === req.id ? "default" : "outline"}
+                      className="h-7 px-2 text-[10px] gap-1"
+                      onClick={() => setMatchOpenId(matchOpenId === req.id ? null : req.id)}
+                    >
+                      <Sparkles className="h-3 w-3" /> Auto Match
+                    </Button>
                     <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => startEdit(req)}>
                       <Edit className="h-3 w-3" />
                     </Button>
