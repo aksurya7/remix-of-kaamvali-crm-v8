@@ -462,35 +462,35 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
               </div>
 
               <div className="space-y-1">
-                <Label className="text-xs">Stay Type</Label>
-                <Select value={form.stay_type || ""} onValueChange={(v) => u("stay_type", v)}>
-                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="day">Day Worker</SelectItem>
-                    <SelectItem value="live_in">Live-in</SelectItem>
-                    <SelectItem value="rotational">Rotational</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label className="text-xs">Family Members</Label>
+                <Input type="number" className="h-9 text-xs" placeholder="e.g. 4" value={form.family_members || ""} onChange={(e) => u("family_members", e.target.value)} />
               </div>
-
-              {(form.stay_type === "live_in" || form.stay_type === "rotational") && (
-                <div className="space-y-1">
-                  <Label className="text-xs">Family Members</Label>
-                  <Input type="number" className="h-9 text-xs" placeholder="e.g. 4" value={form.family_members || ""} onChange={(e) => u("family_members", e.target.value)} />
-                </div>
-              )}
 
               <div className="space-y-1">
                 <Label className="text-xs">House Type</Label>
-                <Select value={form.house_type || ""} onValueChange={(v) => u("house_type", v)}>
-                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select" /></SelectTrigger>
+                <Select value={form.house_type || ""} onValueChange={(v) => { u("house_type", v); u("bhk_type", ""); }}>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select house type" /></SelectTrigger>
                   <SelectContent>
-                    {["1BHK","2BHK","3BHK","4BHK","5BHK","Villa","Bungalow","Row House","Penthouse"].map((t) => (
+                    {HOUSE_TYPES.map((t) => (
                       <SelectItem key={t} value={t}>{t}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
+
+              {form.house_type && (
+                <div className="space-y-1">
+                  <Label className="text-xs">BHK</Label>
+                  <Select value={form.bhk_type || ""} onValueChange={(v) => u("bhk_type", v)}>
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select BHK" /></SelectTrigger>
+                    <SelectContent>
+                      {BHK_OPTIONS.map((b) => (
+                        <SelectItem key={b} value={b}>{b}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
 
               <div className="space-y-1">
                 <Label className="text-xs">Hiring Timeline</Label>
