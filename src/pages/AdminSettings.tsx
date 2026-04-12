@@ -12,7 +12,7 @@ import { SERVICE_LABELS, ServiceType } from "@/types/maid";
 import { SERVICE_SKILLS } from "@/data/serviceSkills";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Building2, Palette, BookOpen, Plus, Trash2, Save, FileText, Download, Share2, Shield, Check, X, AlertTriangle, MessageCircle, HelpCircle, Users } from "lucide-react";
+import { Building2, Palette, BookOpen, Plus, Trash2, Save, FileText, Download, Share2, Shield, Check, X, AlertTriangle, MessageCircle, HelpCircle, Users, Globe } from "lucide-react";
 import DocumentationSection from "@/components/admin/DocumentationSection";
 import OptionsManager from "@/components/admin/OptionsManager";
 import { useTheme } from "@/components/ThemeProvider";
