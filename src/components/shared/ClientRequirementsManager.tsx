@@ -761,26 +761,25 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                     </div>
                   )}
 
-                  {/* Match Engine */}
-                  <div className="mt-3 pt-3 border-t">
-                    <p className="text-xs font-semibold flex items-center gap-1.5 mb-1">
-                      <Search className="h-3.5 w-3.5" /> Find Matching Maids
-                    </p>
-                    <MatchEngine
-                      requirement={{
-                        id: req.id,
-                        client_id: clientId,
-                        service_type: req.service_type,
-                        location: req.location,
-                        budget_min: req.budget_min,
-                        budget_max: req.budget_max,
-                        hours_needed: req.hours_needed,
-                        work_type: req.work_type,
-                        skills: req.skills,
-                      }}
-                      clientId={clientId}
-                    />
-                  </div>
+                  {/* Match Engine — toggled by Auto Match button */}
+                  {matchOpenId === req.id && (
+                    <div className="mt-3 pt-3 border-t">
+                      <MatchEngine
+                        requirement={{
+                          id: req.id,
+                          client_id: clientId,
+                          service_type: req.service_type,
+                          location: req.location,
+                          budget_min: req.budget_min,
+                          budget_max: req.budget_max,
+                          hours_needed: req.hours_needed,
+                          work_type: req.work_type,
+                          skills: req.skills,
+                        }}
+                        clientId={clientId}
+                      />
+                    </div>
+                  )}
                 </AccordionContent>
               </AccordionItem>
             );
