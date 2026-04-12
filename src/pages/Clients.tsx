@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, MapPin, Loader2, Trash2, Search, X, Briefcase, Edit, CheckSquare, CheckCircle2, XCircle } from "lucide-react";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -150,7 +151,11 @@ export default function Clients() {
     });
   }, [clients, clientSearch, clientFilterServices, clientFilterConditions]);
 
-
+  const updateStage = async (clientId: string, newStage: string) => {
+    await supabase.from("clients").update({ pipeline_stage: newStage } as any).eq("id", clientId);
+    setClients((prev) => prev.map((c) => c.id === clientId ? { ...c, pipeline_stage: newStage } as any : c));
+    toast({ title: `Stage → ${newStage}` });
+  };
 
 
   const softDeleteClient = async (id: string, name: string) => {
