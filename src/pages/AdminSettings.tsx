@@ -443,9 +443,6 @@ export default function AdminSettings() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="skills">
-          <SkillsManager />
-        </TabsContent>
 
         <TabsContent value="suggestions">
           <SuggestionsManager />
