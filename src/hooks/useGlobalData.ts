@@ -362,10 +362,10 @@ export function useCuisinesAdmin(serviceKey?: string) {
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
-    let query = supabase.from("cuisines").select("*").order("sort_order");
-    if (serviceKey) query = query.eq("service_key" as any, serviceKey);
-    const { data } = await query;
-    setCuisines((data as any[] as Cuisine[]) || []);
+    const { data } = await supabase.from("cuisines").select("*").order("sort_order");
+    let filtered = (data as any[] as Cuisine[]) || [];
+    if (serviceKey) filtered = filtered.filter(c => (c as any).service_key === serviceKey);
+    setCuisines(filtered);
     setLoading(false);
   }, [serviceKey]);
 
