@@ -150,79 +150,8 @@ export default function Clients() {
     });
   }, [clients, clientSearch, clientFilterServices, clientFilterConditions]);
 
-  const matchResults = selectedClient
-    ? maids
-        .map((maid) => ({ maid, ...matchScore(selectedClient, maid, weights) }))
-        .sort((a, b) => b.total - a.total)
-    : [];
 
-  const fulfillmentPct = matchResults.length > 0
-    ? Math.round(matchResults.filter((r) => r.total >= 60).length / matchResults.length * 100)
-    : 0;
 
-  const update = (k: string, v: any) => setNewReq((p) => ({ ...p, [k]: v }));
-
-  const saveClient = async () => {
-    // Mandatory field validation
-    if (!newReq.client_name?.trim()) {
-      toast({ title: "Name is required", variant: "destructive" });
-      return;
-    }
-    const phone = (newReq.phone || "").replace(/\s/g, "");
-    if (!phone || !/^\d{10}$/.test(phone)) {
-      toast({ title: "Valid 10-digit phone is required", variant: "destructive" });
-      return;
-    }
-
-    // Duplicate detection
-    const { data: phoneDup } = await supabase.from("clients").select("id, client_name").eq("phone", phone).is("deleted_at", null).limit(1);
-    if (phoneDup && phoneDup.length > 0) {
-      setClientDuplicate({ name: (phoneDup[0] as any).client_name, id: (phoneDup[0] as any).id });
-      return;
-    }
-
-    const payload: any = {
-      client_name: newReq.client_name.trim(),
-      phone,
-      email: newReq.email || null,
-      location: newReq.location || "",
-      services_needed: selectedServices,
-      budget_min: parseInt(newReq.budget_min) || 0,
-      budget_max: parseInt(newReq.budget_max) || 0,
-      hours_needed: newReq.hours_needed || "8",
-      work_type: newReq.work_type || "full_time",
-      timing: newReq.timing || null,
-      bhk: newReq.bhk || null,
-      special_requirements: newReq.special || null,
-      pipeline_stage: newReq.pipeline_stage || pipelineStages[0]?.name || "fresh",
-      lost_reason: newReq.lost_reason || null,
-      hold_reason: newReq.hold_reason || null,
-      ready_to_pay_status: newReq.ready_to_pay_status || "not_asked",
-      ready_to_pay: newReq.ready_to_pay_status === "yes",
-      pref_age_min: parseInt(newReq.pref_age_min) || null,
-      pref_age_max: parseInt(newReq.pref_age_max) || null,
-      pref_religion: newReq.pref_religion || null,
-      pref_caste: newReq.pref_caste || null,
-      pref_locations: newReq.pref_locations || [],
-      pref_experience: newReq.pref_experience || "any",
-      pref_experience_years: parseInt(newReq.pref_experience_years) || null,
-      pref_notes: newReq.pref_notes || null,
-    };
-    const { data: inserted, error } = await supabase.from("clients").insert(payload).select("id").single();
-    if (!error && inserted) {
-      logActivity("client_added", `Added client "${newReq.client_name}"`, "client");
-      toast({ title: "Client Saved ✅", description: "Now add requirements for this client below." });
-      setSavedClientId(inserted.id);
-      setSavedClientName(newReq.client_name.trim());
-      fetchData();
-    } else {
-      toast({ title: "Error", description: error?.message, variant: "destructive" });
-    }
-  };
-
-  const updateWeight = (key: keyof MatchWeights, value: number) => {
-    setWeights((prev) => ({ ...prev, [key]: value }));
-  };
 
   const softDeleteClient = async (id: string, name: string) => {
     await supabase.from("clients").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
