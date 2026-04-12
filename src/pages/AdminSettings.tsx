@@ -536,6 +536,17 @@ export default function AdminSettings() {
         <TabsContent value="global">
           <GlobalModulesManager />
         </TabsContent>
+
+        <TabsContent value="pipeline">
+          <PipelineStagesManager />
+        </TabsContent>
+
+        <TabsContent value="reasons">
+          <div className="space-y-4">
+            <ReasonsManager table="lost_reasons" title="Lost Reasons" />
+            <ReasonsManager table="hold_reasons" title="On Hold Reasons" />
+          </div>
+        </TabsContent>
       </Tabs>
     </AppLayout>
   );
