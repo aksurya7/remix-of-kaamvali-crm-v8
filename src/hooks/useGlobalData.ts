@@ -1,0 +1,282 @@
+import { useState, useEffect, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+
+// ── Types ──────────────────────────────────────────────
+export interface Religion {
+  id: string;
+  name: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface Community {
+  id: string;
+  religion_id: string;
+  name: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface Gender {
+  id: string;
+  name: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface WorkType {
+  id: string;
+  name: string;
+  key: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+// ── Religions Hook ─────────────────────────────────────
+export function useReligions() {
+  const [religions, setReligions] = useState<Religion[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetch = useCallback(async () => {
+    setLoading(true);
+    const { data } = await supabase
+      .from("religions")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order");
+    setReligions((data as any[] as Religion[]) || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetch(); }, [fetch]);
+
+  return { religions, loading, refetch: fetch, names: religions.map(r => r.name) };
+}
+
+// ── Communities Hook ───────────────────────────────────
+export function useCommunities(religionName?: string) {
+  const [communities, setCommunities] = useState<Community[]>([]);
+  const [religions, setReligions] = useState<Religion[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetch = useCallback(async () => {
+    setLoading(true);
+    // Fetch religions to map name→id
+    const { data: relData } = await supabase
+      .from("religions")
+      .select("id, name")
+      .eq("is_active", true);
+    setReligions((relData as any[] as Religion[]) || []);
+
+    let query = supabase
+      .from("communities")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order");
+
+    if (religionName && relData) {
+      const rel = (relData as any[]).find(r => r.name === religionName);
+      if (rel) query = query.eq("religion_id", rel.id);
+    }
+
+    const { data } = await query;
+    setCommunities((data as any[] as Community[]) || []);
+    setLoading(false);
+  }, [religionName]);
+
+  useEffect(() => { fetch(); }, [fetch]);
+
+  return { communities, loading, refetch: fetch, names: communities.map(c => c.name) };
+}
+
+// ── Genders Hook ───────────────────────────────────────
+export function useGenders() {
+  const [genders, setGenders] = useState<Gender[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetch = useCallback(async () => {
+    setLoading(true);
+    const { data } = await supabase
+      .from("genders")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order");
+    setGenders((data as any[] as Gender[]) || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetch(); }, [fetch]);
+
+  return { genders, loading, refetch: fetch, names: genders.map(g => g.name) };
+}
+
+// ── Work Types Hook ────────────────────────────────────
+export function useWorkTypes() {
+  const [workTypes, setWorkTypes] = useState<WorkType[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetch = useCallback(async () => {
+    setLoading(true);
+    const { data } = await supabase
+      .from("work_types")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order");
+    setWorkTypes((data as any[] as WorkType[]) || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetch(); }, [fetch]);
+
+  return {
+    workTypes,
+    loading,
+    refetch: fetch,
+    keys: workTypes.map(w => w.key),
+    keyLabelMap: Object.fromEntries(workTypes.map(w => [w.key, w.name])),
+  };
+}
+
+// ── Admin CRUD Hooks ───────────────────────────────────
+
+export function useReligionsAdmin() {
+  const [religions, setReligions] = useState<Religion[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchAll = useCallback(async () => {
+    setLoading(true);
+    const { data } = await supabase.from("religions").select("*").order("sort_order");
+    setReligions((data as any[] as Religion[]) || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  const add = async (name: string) => {
+    const maxSort = religions.length;
+    const { error } = await supabase.from("religions").insert({ name, sort_order: maxSort } as any);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  const update = async (id: string, updates: Partial<Pick<Religion, "name" | "is_active" | "sort_order">>) => {
+    const { error } = await supabase.from("religions").update(updates as any).eq("id", id);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  const remove = async (id: string) => {
+    const { error } = await supabase.from("religions").delete().eq("id", id);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  return { religions, loading, add, update, remove, refetch: fetchAll };
+}
+
+export function useCommunitiesAdmin(religionId?: string) {
+  const [communities, setCommunities] = useState<Community[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchAll = useCallback(async () => {
+    setLoading(true);
+    let query = supabase.from("communities").select("*").order("sort_order");
+    if (religionId) query = query.eq("religion_id", religionId);
+    const { data } = await query;
+    setCommunities((data as any[] as Community[]) || []);
+    setLoading(false);
+  }, [religionId]);
+
+  useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  const add = async (name: string, religion_id: string) => {
+    const maxSort = communities.filter(c => c.religion_id === religion_id).length;
+    const { error } = await supabase.from("communities").insert({ name, religion_id, sort_order: maxSort } as any);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  const update = async (id: string, updates: Partial<Pick<Community, "name" | "is_active" | "sort_order">>) => {
+    const { error } = await supabase.from("communities").update(updates as any).eq("id", id);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  const remove = async (id: string) => {
+    const { error } = await supabase.from("communities").delete().eq("id", id);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  return { communities, loading, add, update, remove, refetch: fetchAll };
+}
+
+export function useGendersAdmin() {
+  const [genders, setGenders] = useState<Gender[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchAll = useCallback(async () => {
+    setLoading(true);
+    const { data } = await supabase.from("genders").select("*").order("sort_order");
+    setGenders((data as any[] as Gender[]) || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  const add = async (name: string) => {
+    const maxSort = genders.length;
+    const { error } = await supabase.from("genders").insert({ name, sort_order: maxSort } as any);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  const update = async (id: string, updates: Partial<Pick<Gender, "name" | "is_active" | "sort_order">>) => {
+    const { error } = await supabase.from("genders").update(updates as any).eq("id", id);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  const remove = async (id: string) => {
+    const { error } = await supabase.from("genders").delete().eq("id", id);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  return { genders, loading, add, update, remove, refetch: fetchAll };
+}
+
+export function useWorkTypesAdmin() {
+  const [workTypes, setWorkTypes] = useState<WorkType[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchAll = useCallback(async () => {
+    setLoading(true);
+    const { data } = await supabase.from("work_types").select("*").order("sort_order");
+    setWorkTypes((data as any[] as WorkType[]) || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  const add = async (name: string, key: string) => {
+    const maxSort = workTypes.length;
+    const { error } = await supabase.from("work_types").insert({ name, key, sort_order: maxSort } as any);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  const update = async (id: string, updates: Partial<Pick<WorkType, "name" | "key" | "is_active" | "sort_order">>) => {
+    const { error } = await supabase.from("work_types").update(updates as any).eq("id", id);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  const remove = async (id: string) => {
+    const { error } = await supabase.from("work_types").delete().eq("id", id);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  return { workTypes, loading, add, update, remove, refetch: fetchAll };
+}
