@@ -143,6 +143,7 @@ export interface Cuisine {
   name: string;
   is_active: boolean;
   sort_order: number;
+  service_key?: string;
 }
 
 export interface Dish {
@@ -153,21 +154,23 @@ export interface Dish {
   sort_order: number;
 }
 
-// ── Cuisines Hook ─────────────────────────────────────
-export function useCuisines() {
+// ── Cuisines Hook (optionally filtered by service_key) ──
+export function useCuisines(serviceKey?: string) {
   const [cuisines, setCuisines] = useState<Cuisine[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetch = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase
+    let query = supabase
       .from("cuisines")
       .select("*")
       .eq("is_active", true)
       .order("sort_order");
+    if (serviceKey) query = query.eq("service_key" as any, serviceKey);
+    const { data } = await query;
     setCuisines((data as any[] as Cuisine[]) || []);
     setLoading(false);
-  }, []);
+  }, [serviceKey]);
 
   useEffect(() => { fetch(); }, [fetch]);
 
@@ -353,22 +356,24 @@ export function useWorkTypesAdmin() {
   return { workTypes, loading, add, update, remove, refetch: fetchAll };
 }
 
-export function useCuisinesAdmin() {
+export function useCuisinesAdmin(serviceKey?: string) {
   const [cuisines, setCuisines] = useState<Cuisine[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase.from("cuisines").select("*").order("sort_order");
+    let query = supabase.from("cuisines").select("*").order("sort_order");
+    if (serviceKey) query = query.eq("service_key" as any, serviceKey);
+    const { data } = await query;
     setCuisines((data as any[] as Cuisine[]) || []);
     setLoading(false);
-  }, []);
+  }, [serviceKey]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
   const add = async (name: string) => {
     const maxSort = cuisines.length;
-    const { error } = await supabase.from("cuisines").insert({ name, sort_order: maxSort } as any);
+    const { error } = await supabase.from("cuisines").insert({ name, sort_order: maxSort, service_key: serviceKey || 'cook' } as any);
     if (!error) await fetchAll();
     return !error;
   };
@@ -386,6 +391,42 @@ export function useCuisinesAdmin() {
   };
 
   return { cuisines, loading, add, update, remove, refetch: fetchAll };
+}
+
+// ── Service Categories Admin Hook ─────────────────────
+export function useServiceCategoriesAdmin() {
+  const [services, setServices] = useState<{ id: string; key: string; label: string; icon: string; is_active: boolean; sort_order: number }[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchAll = useCallback(async () => {
+    setLoading(true);
+    const { data } = await supabase.from("service_categories").select("*").order("sort_order");
+    setServices((data as any[]) || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  const add = async (label: string, key: string, icon: string) => {
+    const maxSort = services.length;
+    const { error } = await supabase.from("service_categories").insert({ label, key, icon, sort_order: maxSort } as any);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  const update = async (id: string, updates: any) => {
+    const { error } = await supabase.from("service_categories").update(updates as any).eq("id", id);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  const remove = async (id: string) => {
+    const { error } = await supabase.from("service_categories").delete().eq("id", id);
+    if (!error) await fetchAll();
+    return !error;
+  };
+
+  return { services, loading, add, update, remove, refetch: fetchAll };
 }
 
 export function useDishesAdmin(cuisineId?: string) {
