@@ -301,18 +301,13 @@ export default function Clients() {
                             )}
                           </div>
                         </div>
-                        {/* Stage dropdown + Status badges */}
+                        {/* Stage badge + Status badges */}
                         <div className="flex items-center gap-1.5 flex-wrap shrink-0" onClick={(e) => e.stopPropagation()}>
-                          <Select value={stage} onValueChange={(v) => updateStage(client.id, v)}>
-                            <SelectTrigger className="h-6 text-[9px] w-auto min-w-[100px] gap-1 border-none bg-secondary px-2">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {pipelineStages.map((ps: any) => (
-                                <SelectItem key={ps.id} value={ps.name} className="text-xs">{ps.name}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <PipelineStageBadge
+                            currentStage={stage}
+                            stages={pipelineStages}
+                            onChangeStage={(v) => updateStage(client.id, v)}
+                          />
                           {(client as any).enrolled_status === "enrolled" && <Badge className="text-[9px] h-5 bg-accent text-accent-foreground">Enrolled</Badge>}
                         </div>
                         {/* Minimal actions */}
