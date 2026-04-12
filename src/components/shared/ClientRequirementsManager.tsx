@@ -647,12 +647,6 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                         <p className="font-medium">{req.location}</p>
                       </div>
                     )}
-                    {req.stay_type && (
-                      <div>
-                        <p className="text-[10px] text-muted-foreground">Stay Type</p>
-                        <p className="font-medium">{req.stay_type === "live_in" ? "Live-in" : req.stay_type === "rotational" ? "Rotational" : "Day Worker"}</p>
-                      </div>
-                    )}
                     {req.house_type && (
                       <div>
                         <p className="text-[10px] text-muted-foreground">House Type</p>
