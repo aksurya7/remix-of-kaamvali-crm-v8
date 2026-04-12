@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
-import { SERVICE_LABELS, ServiceType, ClientRequirement, MaidProfile } from "@/types/maid";
+import { SERVICE_LABELS, ServiceType, ClientRequirement } from "@/types/maid";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import ClientRegistrationWizard from "@/components/client/ClientRegistrationWizard";
 import FilterConditionBuilder, { FilterCondition, FilterDefinition } from "@/components/shared/FilterConditionBuilder";
