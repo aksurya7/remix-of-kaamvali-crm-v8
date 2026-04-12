@@ -58,10 +58,18 @@ function ItemBadgeList({
         {items.map((item) => (
           <Badge key={item.id} variant={item.is_active ? "outline" : "secondary"} className="gap-1 text-xs">
             {emoji && <span>{emoji}</span>}{item.name}
-            <button onClick={() => onUpdate(item.id, { is_active: !item.is_active })} className="ml-0.5">
+            <button onClick={async () => {
+              const ok = await onUpdate(item.id, { is_active: !item.is_active });
+              if (ok) toast({ title: item.is_active ? `${item.name} deactivated` : `${item.name} activated` });
+              else toast({ title: "Something went wrong", variant: "destructive" });
+            }} className="ml-0.5">
               {item.is_active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
             </button>
-            <X className="h-3 w-3 cursor-pointer" onClick={() => onRemove(item.id)} />
+            <X className="h-3 w-3 cursor-pointer" onClick={async () => {
+              const ok = await onRemove(item.id);
+              if (ok) toast({ title: `${item.name} removed` });
+              else toast({ title: "Something went wrong", variant: "destructive" });
+            }} />
           </Badge>
         ))}
         {!loading && items.length === 0 && <p className="text-xs text-muted-foreground">No {label.toLowerCase()}s yet</p>}

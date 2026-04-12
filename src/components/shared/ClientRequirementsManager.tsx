@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
-import { SERVICE_SKILLS, CUISINE_DISHES } from "@/data/serviceSkills";
-import { ServiceType } from "@/types/maid";
+import { useSkills } from "@/hooks/useSkills";
+import { useCuisines, useDishes, useWorkTypes } from "@/hooks/useGlobalData";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -100,6 +100,10 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const { toast } = useToast();
   const { categories, labelMap, iconMap } = useServiceCategories();
+  const { getSkillsForService } = useSkills();
+  const { cuisines: dbCuisines } = useCuisines("cook");
+  const { dishes: dbDishes } = useDishes();
+  const { workTypes: dbWorkTypes } = useWorkTypes();
 
   const fetchReqs = async () => {
     const { data } = await supabase
@@ -270,7 +274,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const isLiveIn = form.work_type === "live_in";
   const hoursOptions = getHoursForType(form.work_type);
 
-  const allSkillsForService = form.service_type ? (SERVICE_SKILLS[form.service_type as ServiceType] || []) : [];
+  const allSkillsForService = form.service_type ? getSkillsForService(form.service_type as any) : [];
   const selectedSkills: string[] = form.skills?.[form.service_type] || [];
 
   const toggleSkill = (skill: string) => {
@@ -291,7 +295,9 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     const updated = dietTypes.includes(val) ? dietTypes.filter((d: string) => d !== val) : [...dietTypes, val];
     u("diet_type_list", updated);
   };
-  const autoDishes: string[] = selectedCuisines.flatMap((c: string) => CUISINE_DISHES[c] || []);
+  const cuisineNameToId = Object.fromEntries(dbCuisines.map(c => [c.name, c.id]));
+  const selectedCuisineIds = selectedCuisines.map((name: string) => cuisineNameToId[name]).filter(Boolean);
+  const autoDishes: string[] = dbDishes.filter(d => selectedCuisineIds.includes(d.cuisine_id)).map(d => d.name);
   const selectedDishes: string[] = form.selected_dishes || [];
   const toggleDish = (d: string) => {
     const updated = selectedDishes.includes(d) ? selectedDishes.filter((x: string) => x !== d) : [...selectedDishes, d];
@@ -368,9 +374,9 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 <div className="space-y-1.5">
                   <Label className="text-[10px]">Cuisines</Label>
                   <div className="flex flex-wrap gap-1.5">
-                    {Object.keys(CUISINE_DISHES).map((c) => (
-                      <Badge key={c} variant={selectedCuisines.includes(c) ? "default" : "outline"} className="cursor-pointer text-[10px] px-2 py-1" onClick={() => toggleCuisine(c)}>
-                        {c}
+                    {dbCuisines.map((c) => (
+                      <Badge key={c.id} variant={selectedCuisines.includes(c.name) ? "default" : "outline"} className="cursor-pointer text-[10px] px-2 py-1" onClick={() => toggleCuisine(c.name)}>
+                        {c.name}
                       </Badge>
                     ))}
                   </div>
@@ -406,9 +412,11 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 <Select value={form.work_type || ""} onValueChange={handleWorkTypeChange}>
                   <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select type" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="part_time">Part Time (30 min - 6 hrs)</SelectItem>
-                    <SelectItem value="full_time">Full Time (6-15 hrs)</SelectItem>
-                    <SelectItem value="live_in">Live In (24 hrs)</SelectItem>
+                    {dbWorkTypes.map((wt) => (
+                      <SelectItem key={wt.key} value={wt.key}>
+                        {wt.key === "part_time" ? `${wt.name} (30 min - 6 hrs)` : wt.key === "full_time" ? `${wt.name} (6-15 hrs)` : wt.key === "live_in" ? `${wt.name} (24 hrs)` : wt.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -668,7 +676,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                   {/* Skills checklist */}
                   {(() => {
                     const reqSkills = (req as any).skills || {};
-                    const svcSkills = SERVICE_SKILLS[req.service_type as ServiceType] || [];
+                    const svcSkills = getSkillsForService(req.service_type as any);
                     const clientSkills: string[] = reqSkills[req.service_type] || [];
                     if (svcSkills.length === 0 && clientSkills.length === 0) return null;
                     return (
