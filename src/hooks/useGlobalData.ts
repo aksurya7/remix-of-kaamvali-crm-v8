@@ -137,6 +137,78 @@ export function useWorkTypes() {
   };
 }
 
+// ── Types for Cuisines ────────────────────────────────
+export interface Cuisine {
+  id: string;
+  name: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface Dish {
+  id: string;
+  cuisine_id: string;
+  name: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+// ── Cuisines Hook ─────────────────────────────────────
+export function useCuisines() {
+  const [cuisines, setCuisines] = useState<Cuisine[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetch = useCallback(async () => {
+    setLoading(true);
+    const { data } = await supabase
+      .from("cuisines")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order");
+    setCuisines((data as any[] as Cuisine[]) || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetch(); }, [fetch]);
+
+  return { cuisines, loading, refetch: fetch, names: cuisines.map(c => c.name) };
+}
+
+// ── Dishes Hook ───────────────────────────────────────
+export function useDishes(cuisineName?: string) {
+  const [dishes, setDishes] = useState<Dish[]>([]);
+  const [cuisines, setCuisines] = useState<Cuisine[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetch = useCallback(async () => {
+    setLoading(true);
+    const { data: cData } = await supabase
+      .from("cuisines")
+      .select("id, name")
+      .eq("is_active", true);
+    setCuisines((cData as any[] as Cuisine[]) || []);
+
+    let query = supabase
+      .from("dishes")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order");
+
+    if (cuisineName && cData) {
+      const c = (cData as any[]).find(r => r.name === cuisineName);
+      if (c) query = query.eq("cuisine_id", c.id);
+    }
+
+    const { data } = await query;
+    setDishes((data as any[] as Dish[]) || []);
+    setLoading(false);
+  }, [cuisineName]);
+
+  useEffect(() => { fetch(); }, [fetch]);
+
+  return { dishes, loading, refetch: fetch, names: dishes.map(d => d.name) };
+}
+
 // ── Admin CRUD Hooks ───────────────────────────────────
 
 export function useReligionsAdmin() {
