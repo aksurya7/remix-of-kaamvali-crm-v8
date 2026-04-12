@@ -128,9 +128,12 @@ export default function ClientProfile() {
                   <PipelineStageBadge
                     currentStage={client.pipeline_stage || "fresh"}
                     stages={pipelineStages}
-                    onChangeStage={async (v) => {
-                      await supabase.from("clients").update({ pipeline_stage: v } as any).eq("id", id!);
-                      setClient({ ...client, pipeline_stage: v });
+                    onChangeStage={async (v, reason) => {
+                      const payload: any = { pipeline_stage: v };
+                      if (v.toLowerCase() === "lost") payload.lost_reason = reason || null;
+                      if (v.toLowerCase() === "on hold") payload.hold_reason = reason || null;
+                      await supabase.from("clients").update(payload).eq("id", id!);
+                      setClient({ ...client, ...payload });
                       toast({ title: `Stage → ${v}` });
                     }}
                   />

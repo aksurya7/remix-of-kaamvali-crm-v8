@@ -151,9 +151,12 @@ export default function Clients() {
     });
   }, [clients, clientSearch, clientFilterServices, clientFilterConditions]);
 
-  const updateStage = async (clientId: string, newStage: string) => {
-    await supabase.from("clients").update({ pipeline_stage: newStage } as any).eq("id", clientId);
-    setClients((prev) => prev.map((c) => c.id === clientId ? { ...c, pipeline_stage: newStage } as any : c));
+  const updateStage = async (clientId: string, newStage: string, reason?: string) => {
+    const updatePayload: any = { pipeline_stage: newStage };
+    if (newStage.toLowerCase() === "lost") updatePayload.lost_reason = reason || null;
+    if (newStage.toLowerCase() === "on hold") updatePayload.hold_reason = reason || null;
+    await supabase.from("clients").update(updatePayload).eq("id", clientId);
+    setClients((prev) => prev.map((c) => c.id === clientId ? { ...c, ...updatePayload } as any : c));
     toast({ title: `Stage → ${newStage}` });
   };
 
@@ -306,7 +309,7 @@ export default function Clients() {
                           <PipelineStageBadge
                             currentStage={stage}
                             stages={pipelineStages}
-                            onChangeStage={(v) => updateStage(client.id, v)}
+                            onChangeStage={(v, reason) => updateStage(client.id, v, reason)}
                           />
                           {(client as any).enrolled_status === "enrolled" && <Badge className="text-[9px] h-5 bg-accent text-accent-foreground">Enrolled</Badge>}
                         </div>
