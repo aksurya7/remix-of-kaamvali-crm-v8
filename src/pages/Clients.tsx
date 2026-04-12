@@ -77,14 +77,12 @@ export default function Clients() {
   const fetchData = async (background = false) => {
     if (!background) setLoading(true);
     try {
-      const [{ data: cd }, { data: md }, { data: ps }, { data: reqs }] = await Promise.all([
+      const [{ data: cd }, { data: ps }, { data: reqs }] = await Promise.all([
         supabase.from("clients").select("*").is("deleted_at", null).order("created_at", { ascending: false }),
-        supabase.from("maids").select("*"),
         supabase.from("pipeline_stages").select("*").order("sort_order"),
         supabase.from("client_requirements").select("id, client_id, status"),
       ]);
       if (cd) setClients(cd as any[]);
-      if (md) setMaids(md as unknown as MaidProfile[]);
       if (ps) setPipelineStages(ps);
 
       // Build requirement counts
