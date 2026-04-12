@@ -20,6 +20,7 @@ import ProfileTemplateSettings from "@/components/admin/ProfileTemplateSettings"
 import { exportAllToExcel } from "@/lib/exportUtils";
 import { useSkillsAdmin, useSuggestions } from "@/hooks/useSkills";
 import UserManagement from "@/components/admin/UserManagement";
+import GlobalModulesManager from "@/components/admin/GlobalModulesManager";
 
 function SkillsManager() {
   const { skills, loading, addSkill, updateSkill, deleteSkill } = useSkillsAdmin();
@@ -376,6 +377,7 @@ export default function AdminSettings() {
           <TabsTrigger value="whatsapp"><MessageCircle className="mr-1 h-3 w-3" /> WhatsApp</TabsTrigger>
           <TabsTrigger value="docs"><HelpCircle className="mr-1 h-3 w-3" /> Docs</TabsTrigger>
           <TabsTrigger value="users"><Users className="mr-1 h-3 w-3" /> Users</TabsTrigger>
+          <TabsTrigger value="global"><Globe className="mr-1 h-3 w-3" /> Global Modules</TabsTrigger>
         </TabsList>
 
         <TabsContent value="branding">
@@ -528,6 +530,10 @@ export default function AdminSettings() {
 
         <TabsContent value="users">
           <UserManagement />
+        </TabsContent>
+
+        <TabsContent value="global">
+          <GlobalModulesManager />
         </TabsContent>
       </Tabs>
     </AppLayout>
