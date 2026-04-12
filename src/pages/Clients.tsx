@@ -383,6 +383,9 @@ export default function Clients() {
   const [savedClientId, setSavedClientId] = useState<string | null>(null);
   const [savedClientName, setSavedClientName] = useState<string>("");
 
+  // Requirement counts per client
+  const [reqCounts, setReqCounts] = useState<Record<string, { total: number; active: number; closed: number }>>({});
+
   const toggleClientSelect = (id: string) => {
     setSelectedClients((prev) => {
       const next = new Set(prev);
@@ -401,14 +404,27 @@ export default function Clients() {
   const fetchData = async (background = false) => {
     if (!background) setLoading(true);
     try {
-      const [{ data: cd }, { data: md }, { data: ps }] = await Promise.all([
+      const [{ data: cd }, { data: md }, { data: ps }, { data: reqs }] = await Promise.all([
         supabase.from("clients").select("*").is("deleted_at", null).order("created_at", { ascending: false }),
         supabase.from("maids").select("*"),
         supabase.from("pipeline_stages").select("*").order("sort_order"),
+        supabase.from("client_requirements").select("id, client_id, status"),
       ]);
       if (cd) setClients(cd as any[]);
       if (md) setMaids(md as unknown as MaidProfile[]);
       if (ps) setPipelineStages(ps);
+
+      // Build requirement counts
+      if (reqs) {
+        const counts: Record<string, { total: number; active: number; closed: number }> = {};
+        for (const r of reqs) {
+          if (!counts[r.client_id]) counts[r.client_id] = { total: 0, active: 0, closed: 0 };
+          counts[r.client_id].total++;
+          if (r.status === "closed" || r.status === "fulfilled") counts[r.client_id].closed++;
+          else counts[r.client_id].active++;
+        }
+        setReqCounts(counts);
+      }
     } finally {
       if (!background) setLoading(false);
     }
