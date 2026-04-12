@@ -3,12 +3,21 @@ import { useAuth } from "@/hooks/useAuth";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
+// ⚠️ DEV MODE: Set to false to re-enable authentication
+const DEV_BYPASS_AUTH = true;
+
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const [profileStatus, setProfileStatus] = useState<string | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(true);
 
   useEffect(() => {
+    // In dev bypass mode, skip all auth checks
+    if (DEV_BYPASS_AUTH) {
+      setCheckingStatus(false);
+      return;
+    }
+
     if (user) {
       supabase
         .from("profiles")
@@ -23,6 +32,11 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
       setCheckingStatus(false);
     }
   }, [user, loading]);
+
+  // Dev bypass — skip all auth, allow direct access
+  if (DEV_BYPASS_AUTH) {
+    return <>{children}</>;
+  }
 
   if (loading || checkingStatus) {
     return (
