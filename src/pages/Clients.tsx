@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, MapPin, Loader2, Trash2, Search, X, Briefcase, Edit, CheckSquare, CheckCircle2, XCircle } from "lucide-react";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -150,7 +151,11 @@ export default function Clients() {
     });
   }, [clients, clientSearch, clientFilterServices, clientFilterConditions]);
 
-
+  const updateStage = async (clientId: string, newStage: string) => {
+    await supabase.from("clients").update({ pipeline_stage: newStage } as any).eq("id", clientId);
+    setClients((prev) => prev.map((c) => c.id === clientId ? { ...c, pipeline_stage: newStage } as any : c));
+    toast({ title: `Stage → ${newStage}` });
+  };
 
 
   const softDeleteClient = async (id: string, name: string) => {
@@ -296,11 +301,18 @@ export default function Clients() {
                             )}
                           </div>
                         </div>
-                        {/* Stage + Status badges */}
-                        <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-                          <Badge variant="secondary" className="text-[9px] h-5">
-                            📌 {stage} {completion.percentage > 0 && <span className="ml-1 opacity-60">• {completion.percentage}%</span>}
-                          </Badge>
+                        {/* Stage dropdown + Status badges */}
+                        <div className="flex items-center gap-1.5 flex-wrap shrink-0" onClick={(e) => e.stopPropagation()}>
+                          <Select value={stage} onValueChange={(v) => updateStage(client.id, v)}>
+                            <SelectTrigger className="h-6 text-[9px] w-auto min-w-[100px] gap-1 border-none bg-secondary px-2">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {pipelineStages.map((ps: any) => (
+                                <SelectItem key={ps.id} value={ps.name} className="text-xs">{ps.name}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                           {(client as any).enrolled_status === "enrolled" && <Badge className="text-[9px] h-5 bg-accent text-accent-foreground">Enrolled</Badge>}
                         </div>
                         {/* Minimal actions */}

@@ -17,7 +17,7 @@ import SmartSelect from "@/components/SmartSelect";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, CheckCircle2, Circle, Search } from "lucide-react";
+import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, CheckCircle2, Circle, Search, Sparkles } from "lucide-react";
 import MatchEngine from "@/components/shared/MatchEngine";
 
 interface Requirement {
@@ -101,6 +101,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, any>>({ ...EMPTY_FORM });
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [matchOpenId, setMatchOpenId] = useState<string | null>(null);
   const { toast } = useToast();
   const { categories, labelMap, iconMap } = useServiceCategories();
   const { getSkillsForService } = useSkills();
@@ -620,6 +621,14 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                     </div>
                   </AccordionTrigger>
                   <div className="flex gap-1 shrink-0 ml-2" onClick={(e) => e.stopPropagation()}>
+                    <Button
+                      size="sm"
+                      variant={matchOpenId === req.id ? "default" : "outline"}
+                      className="h-7 px-2 text-[10px] gap-1"
+                      onClick={() => setMatchOpenId(matchOpenId === req.id ? null : req.id)}
+                    >
+                      <Sparkles className="h-3 w-3" /> Auto Match
+                    </Button>
                     <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => startEdit(req)}>
                       <Edit className="h-3 w-3" />
                     </Button>
@@ -752,26 +761,25 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                     </div>
                   )}
 
-                  {/* Match Engine */}
-                  <div className="mt-3 pt-3 border-t">
-                    <p className="text-xs font-semibold flex items-center gap-1.5 mb-1">
-                      <Search className="h-3.5 w-3.5" /> Find Matching Maids
-                    </p>
-                    <MatchEngine
-                      requirement={{
-                        id: req.id,
-                        client_id: clientId,
-                        service_type: req.service_type,
-                        location: req.location,
-                        budget_min: req.budget_min,
-                        budget_max: req.budget_max,
-                        hours_needed: req.hours_needed,
-                        work_type: req.work_type,
-                        skills: req.skills,
-                      }}
-                      clientId={clientId}
-                    />
-                  </div>
+                  {/* Match Engine — toggled by Auto Match button */}
+                  {matchOpenId === req.id && (
+                    <div className="mt-3 pt-3 border-t">
+                      <MatchEngine
+                        requirement={{
+                          id: req.id,
+                          client_id: clientId,
+                          service_type: req.service_type,
+                          location: req.location,
+                          budget_min: req.budget_min,
+                          budget_max: req.budget_max,
+                          hours_needed: req.hours_needed,
+                          work_type: req.work_type,
+                          skills: req.skills,
+                        }}
+                        clientId={clientId}
+                      />
+                    </div>
+                  )}
                 </AccordionContent>
               </AccordionItem>
             );
