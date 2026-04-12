@@ -233,6 +233,17 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     });
 
     const cookD = (r as any).cook_details || null;
+    // Parse house_type back into house_type + bhk_type
+    const storedHouse = r.house_type || "";
+    let parsedHouseType = "";
+    let parsedBhkType = "";
+    if (storedHouse.includes(" - ")) {
+      const parts = storedHouse.split(" - ");
+      parsedHouseType = parts[0];
+      parsedBhkType = parts[1];
+    } else {
+      parsedHouseType = storedHouse;
+    }
     setForm({
       service_type: r.service_type,
       location: r.location,
@@ -243,9 +254,9 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       status: r.status,
       notes: r.notes || "",
       family_members: r.family_members?.toString() || "",
-      house_type: r.house_type || "",
+      house_type: parsedHouseType,
+      bhk_type: parsedBhkType,
       hiring_timeline: r.hiring_timeline || "",
-      stay_type: r.stay_type || "",
       has_pets: r.has_pets || false,
       pet_types: r.pet_types || [],
       pet_counts: counts,
