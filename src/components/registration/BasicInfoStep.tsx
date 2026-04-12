@@ -6,6 +6,7 @@ import CommunitySelect from "@/components/shared/CommunitySelect";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import { useGenders } from "@/hooks/useGlobalData";
 
 interface BasicInfoStepProps {
   data: Record<string, any>;
@@ -29,6 +30,7 @@ export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar 
   const [aadhaarStatus, setAadhaarStatus] = useState<ValidationStatus>("idle");
   const [aadhaarDupInfo, setAadhaarDupInfo] = useState<{ name: string; id: string } | null>(null);
   const [emailStatus, setEmailStatus] = useState<ValidationStatus>("idle");
+  const { genders } = useGenders();
 
   const phoneTimer = useRef<ReturnType<typeof setTimeout>>();
   const aadhaarTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -36,7 +38,6 @@ export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar 
   const isValidPhone = (phone: string) => /^\d{10}$/.test(phone.replace(/\s/g, ""));
   const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-  // Debounced phone duplicate check
   const checkPhoneDuplicate = useCallback(async (phone: string) => {
     const clean = phone.replace(/\s/g, "");
     if (!isValidPhone(clean)) {
@@ -60,7 +61,6 @@ export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar 
     }
   }, []);
 
-  // Debounced aadhaar duplicate check
   const checkAadhaarDuplicate = useCallback(async (aadhaar: string) => {
     if (aadhaar.length !== 12) {
       setAadhaarStatus(aadhaar.length > 0 ? "invalid" : "idle");
@@ -173,20 +173,20 @@ export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar 
           <SmartSelect fieldName="age" value={data.age ? String(data.age) : ""} onChange={(v) => onChange("age", v)} placeholder="Select age" />
         </div>
 
-        {/* Gender */}
+        {/* Gender - now from DB */}
         <div className="space-y-1.5">
           <Label>Gender</Label>
           <Select value={data.gender || ""} onValueChange={(v) => onChange("gender", v)}>
             <SelectTrigger><SelectValue placeholder="Select gender" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="female">Female</SelectItem>
-              <SelectItem value="male">Male</SelectItem>
-              <SelectItem value="other">Other</SelectItem>
+              {genders.map((g) => (
+                <SelectItem key={g.id} value={g.name.toLowerCase()}>{g.name}</SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
 
-        {/* Religion */}
+        {/* Religion - still uses SmartSelect which reads from field_suggestions + fieldDefaults */}
         <div className="space-y-1.5">
           <Label>Religion</Label>
           <SmartSelect fieldName="religion" value={data.religion || ""} onChange={(v) => onChange("religion", v)} placeholder="Select religion" />
