@@ -656,6 +656,8 @@ export default function Clients() {
                 </div>
               )}
                {filteredClients.map((client) => {
+                const rc = reqCounts[client.id] || { total: 0, active: 0, closed: 0 };
+                const stage = (client as any).pipeline_stage || "fresh";
                 const completion = getClientCompletion(client);
                 return (
                 <div key={client.id} className="flex items-center gap-2">
@@ -679,43 +681,35 @@ export default function Clients() {
                             {(client as any).client_id && (
                               <Badge variant="outline" className="text-[9px] font-mono h-5">{(client as any).client_id}</Badge>
                             )}
-                            {(client as any).lead_score > 0 && (
-                              <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${(client as any).lead_score >= 7 ? "bg-green-100 text-green-700" : (client as any).lead_score >= 4 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>
-                                {(client as any).lead_score}
+                          </div>
+                          <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-0.5">
+                            <span className="flex items-center gap-0.5"><MapPin className="h-3 w-3" /> {client.location || "—"}</span>
+                            <span>₹{client.budget_min/1000}-{client.budget_max/1000}K</span>
+                            {rc.total > 0 && (
+                              <span className="flex items-center gap-0.5">
+                                <Briefcase className="h-3 w-3" />
+                                {rc.total} req{rc.total !== 1 ? "s" : ""}
+                                {rc.active > 0 && rc.closed > 0 && (
+                                  <span className="text-muted-foreground/70">({rc.active} active, {rc.closed} closed)</span>
+                                )}
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                            <span className="flex items-center gap-0.5"><MapPin className="h-3 w-3" /> {client.location || "—"}</span>
-                            <span>₹ {client.budget_min/1000}-{client.budget_max/1000}K</span>
-                            <span>{client.phone}</span>
-                          </div>
                         </div>
-                        {/* Badges */}
+                        {/* Stage + Status badges */}
                         <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-                          <Badge variant="outline" className="text-[9px] h-5">{client.status}</Badge>
-                          {(client as any).pipeline_stage && (client as any).pipeline_stage !== "fresh" && (
-                            <Badge variant="secondary" className="text-[9px] h-5">📌 {(client as any).pipeline_stage}</Badge>
-                          )}
-                          {(client as any).enrolled_status === "enrolled" && <Badge className="text-[9px] h-5 bg-blue-100 text-blue-700">Enrolled</Badge>}
-                          <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
+                          <Badge variant="secondary" className="text-[9px] h-5">
+                            📌 {stage} {completion.percentage > 0 && <span className="ml-1 opacity-60">• {completion.percentage}%</span>}
+                          </Badge>
+                          {(client as any).enrolled_status === "enrolled" && <Badge className="text-[9px] h-5 bg-accent text-accent-foreground">Enrolled</Badge>}
                         </div>
-                        {/* Actions */}
+                        {/* Minimal actions */}
                         <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                          <Button size="sm" variant="outline" className="h-7 text-[10px] px-2" onClick={() => navigate(`/client/${client.id}`)}>
-                            <User className="mr-1 h-3 w-3" /> View
-                          </Button>
                           <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setEditClient(client)}>
                             <Edit className="h-3 w-3" />
                           </Button>
-                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => { setSelectedClient(client as any); setTab("match"); }}>
-                            <Target className="h-3 w-3" />
-                          </Button>
                           <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => setDeleteTarget({ id: client.id, name: client.client_name })}>
                             <Trash2 className="h-3 w-3" />
-                          </Button>
-                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-green-600" onClick={() => setWaClientDialog(client)}>
-                            <MessageCircle className="h-3 w-3" />
                           </Button>
                         </div>
                       </div>
