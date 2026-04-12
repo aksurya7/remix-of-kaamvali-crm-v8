@@ -6,7 +6,7 @@ import CommunitySelect from "@/components/shared/CommunitySelect";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
-import { useGenders } from "@/hooks/useGlobalData";
+import { useGenders, useReligions } from "@/hooks/useGlobalData";
 
 interface BasicInfoStepProps {
   data: Record<string, any>;
