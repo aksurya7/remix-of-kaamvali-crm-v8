@@ -30,32 +30,46 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
   const [requirements, setRequirements] = useState<any[]>([]);
   const [selectedReqId, setSelectedReqId] = useState(requirementId || "");
 
-  const DEFAULT_TERMS = `1. Trial period as specified above. If unsatisfactory, replacement will be provided.
-2. Service fee is non-refundable after trial completion.
-3. Replacements are subject to availability and within the allowed limit.
-4. Any changes to schedule must be communicated 24 hours in advance.
-5. Company is not liable for any personal disputes between client and staff.`;
+  const [selectedTemplate, setSelectedTemplate] = useState("custom");
 
-  const [form, setForm] = useState({
-    trial_days: 2,
-    trial_completed: false,
-    advance_taken: false,
-    advance_amount: 0,
-    advance_reason: "",
-    fee_type: "salary_based",
-    total_fee: 0,
-    fee_received: false,
-    duration_mode: "months" as "months" | "custom",
-    contract_duration_months: 12,
-    custom_duration: "",
-    start_date: today,
-    end_date: "",
-    replacements_allowed: 3,
-    custom_terms: DEFAULT_TERMS,
-    notes: "",
-    payment_mode: "",
-    transaction_id: "",
+  const getTemplate = (key: string) => CONTRACT_TEMPLATES.find(t => t.key === key) || CONTRACT_TEMPLATES[3];
+
+  const [form, setForm] = useState(() => {
+    const tpl = getTemplate("custom");
+    return {
+      trial_days: tpl.defaults.trial_days,
+      trial_completed: false,
+      advance_taken: false,
+      advance_amount: 0,
+      advance_reason: "",
+      fee_type: tpl.defaults.fee_type,
+      total_fee: 0,
+      fee_received: false,
+      duration_mode: "months" as "months" | "custom",
+      contract_duration_months: tpl.defaults.contract_duration_months,
+      custom_duration: "",
+      start_date: today,
+      end_date: "",
+      replacements_allowed: tpl.defaults.replacements_allowed,
+      custom_terms: tpl.terms,
+      notes: "",
+      payment_mode: "",
+      transaction_id: "",
+    };
   });
+
+  const applyTemplate = (key: string) => {
+    setSelectedTemplate(key);
+    const tpl = getTemplate(key);
+    setForm(prev => ({
+      ...prev,
+      trial_days: tpl.defaults.trial_days,
+      contract_duration_months: tpl.defaults.contract_duration_months,
+      replacements_allowed: tpl.defaults.replacements_allowed,
+      fee_type: tpl.defaults.fee_type,
+      custom_terms: tpl.terms,
+    }));
+  };
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -119,6 +133,7 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
       notes: form.notes || null,
       payment_mode: form.payment_mode || null,
       transaction_id: form.transaction_id || null,
+      template_type: selectedTemplate,
     } as any);
 
     setSaving(false);
