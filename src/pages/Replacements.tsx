@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { logActivity } from "@/lib/activityLogger";
 
 const REASONS = ["Maid left", "Not satisfied", "Behavior issue", "Emergency", "Other"];
+const ACTIVE_STATUSES = ["open", "searching", "profile_sent", "trial", "maid_assigned"];
 
 const STATUS_LABELS: Record<string, string> = {
   open: "Open", searching: "Searching", profile_sent: "Profile Sent",
@@ -142,6 +143,16 @@ function ClientContextPanel({ clientId, clients, contracts, maids, requirements,
   );
 }
 
+// ─── Service label helper ───
+function getServiceLabel(serviceType: string): string {
+  const map: Record<string, string> = {
+    house_maid: "House Maid", cook: "Cook", babysitter: "Babysitter",
+    elder_care: "Elder Care", patient_care: "Patient Care", japa_maid: "Japa Maid",
+    housekeeping: "Housekeeping", driver: "Driver", nanny: "Nanny",
+  };
+  return map[serviceType] || serviceType?.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()) || "General";
+}
+
 export default function Replacements() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -201,7 +212,6 @@ export default function Replacements() {
     setRequirements(rq.data || []);
     setReplacementHistory(rh.data || []);
     setRevenue(rv.data || []);
-    // Use replacement-specific stages if available; fallback to defaults
     const stageNames = (ps.data || []).map((s: any) => s.name);
     setPipelineStages(stageNames.length > 0 ? stageNames : Object.keys(STATUS_LABELS));
     setLoading(false);
@@ -224,6 +234,16 @@ export default function Replacements() {
     return selectedReq?.assigned_maid_id;
   }, [form.contract_id, form.requirement_id, contracts, selectedReq]);
 
+  // Check for active replacement on selected requirement
+  const activeReplacementForReq = useMemo(() => {
+    if (!form.requirement_id) return null;
+    return requests.find(r =>
+      r.client_id === form.client_id &&
+      r.requirement_id === form.requirement_id &&
+      ACTIVE_STATUSES.includes(r.status)
+    ) || null;
+  }, [form.client_id, form.requirement_id, requests]);
+
   useEffect(() => {
     if (form.requirement_id) {
       const linked = clientContracts.find(c => c.requirement_id === form.requirement_id);
@@ -233,6 +253,31 @@ export default function Replacements() {
 
   const handleCreate = async () => {
     if (!form.client_id || !form.reason) { toast.error("Select a client and reason"); return; }
+
+    // ── Duplicate check: 1 requirement = 1 active replacement ──
+    if (form.requirement_id) {
+      const existing = requests.find(r =>
+        r.client_id === form.client_id &&
+        r.requirement_id === form.requirement_id &&
+        ACTIVE_STATUSES.includes(r.status)
+      );
+      if (existing) {
+        toast.error("Replacement already active for this requirement");
+        return;
+      }
+    } else {
+      // If no requirement selected, check if any active request exists for this client without a requirement
+      const existing = requests.find(r =>
+        r.client_id === form.client_id &&
+        !r.requirement_id &&
+        ACTIVE_STATUSES.includes(r.status)
+      );
+      if (existing) {
+        toast.error("An active replacement request already exists for this client");
+        return;
+      }
+    }
+
     const timeline = [{ status: "open", at: new Date().toISOString(), note: "Request created" }];
     const { error } = await supabase.from("replacement_requests").insert({
       client_id: form.client_id,
@@ -263,32 +308,42 @@ export default function Replacements() {
     fetchAll();
   };
 
-  const handleAssignMaid = async () => {
-    if (!assignMaidId || !assignReqId) return;
-    const req = requests.find(r => r.id === assignReqId);
+  // ─── Assign maid + auto-close request ───
+  const doAssignMaid = async (reqId: string, maidId: string, source: string) => {
+    const req = requests.find(r => r.id === reqId);
     if (!req) return;
 
     const tl = Array.isArray(req.timeline) ? [...req.timeline] : [];
-    tl.push({ status: "maid_assigned", at: new Date().toISOString(), note: `New maid assigned: ${maidMap[assignMaidId]?.name}` });
+    tl.push({ status: "maid_assigned", at: new Date().toISOString(), note: `${source}: ${maidMap[maidId]?.name}` });
+    tl.push({ status: "closed", at: new Date().toISOString(), note: "Auto-closed after maid assignment" });
 
-    await supabase.from("replacement_requests").update({ new_maid_id: assignMaidId, status: "maid_assigned", timeline: tl }).eq("id", assignReqId);
+    // Update request → maid_assigned then auto-close
+    await supabase.from("replacement_requests").update({
+      new_maid_id: maidId, status: "closed", timeline: tl,
+    }).eq("id", reqId);
+
     if (req.requirement_id) {
-      await supabase.from("client_requirements").update({ assigned_maid_id: assignMaidId }).eq("id", req.requirement_id);
+      await supabase.from("client_requirements").update({ assigned_maid_id: maidId }).eq("id", req.requirement_id);
     }
     await supabase.from("client_replacements").insert({
-      client_id: req.client_id, old_maid_id: req.current_maid_id, new_maid_id: assignMaidId,
+      client_id: req.client_id, old_maid_id: req.current_maid_id, new_maid_id: maidId,
       reason: req.reason, notes: req.notes,
     });
     if (req.contract_id) {
       const ct = contracts.find(c => c.id === req.contract_id);
       if (ct) await supabase.from("contracts").update({ replacements_used: (ct.replacements_used || 0) + 1 }).eq("id", req.contract_id);
     }
-    toast.success("New maid assigned successfully");
-    logActivity("replacement_maid_assigned", `New maid ${maidMap[assignMaidId]?.name} assigned for ${clientMap[req.client_id]?.client_name}`, "client", req.client_id);
+    toast.success("Maid assigned & request closed");
+    logActivity("replacement_maid_assigned", `New maid ${maidMap[maidId]?.name} assigned for ${clientMap[req.client_id]?.client_name}`, "client", req.client_id);
+    fetchAll();
+  };
+
+  const handleAssignMaid = async () => {
+    if (!assignMaidId || !assignReqId) return;
+    await doAssignMaid(assignReqId, assignMaidId, "Manually assigned");
     setShowAssign(false);
     setAssignMaidId("");
     setAssignSearch("");
-    fetchAll();
   };
 
   // ─── Auto Match ───
@@ -300,7 +355,6 @@ export default function Replacements() {
     setShowMatch(true);
     setMatchResults([]);
 
-    // Get requirement details
     const cr = requirements.find(r => r.id === req.requirement_id);
     const cl = clientMap[req.client_id];
     const svc = cr?.service_type || cl?.services_needed?.[0] || "";
@@ -308,22 +362,16 @@ export default function Replacements() {
     const hrs = cr?.hours_needed || cl?.hours_needed || "8";
     const budgetMax = cr?.budget_max || cl?.budget_max || 99999;
 
-    // Hard filter + soft score
     const activeMaids = maids.filter(m => m.status === "active" && m.id !== req.current_maid_id);
     const scored = activeMaids
       .filter(m => m.services?.some((s: string) => s.toLowerCase().includes(svc.toLowerCase())))
       .map(m => {
         let score = 0;
-        // Location match (25%)
         if (m.work_area?.toLowerCase().includes(loc) || loc.includes(m.work_area?.toLowerCase())) score += 25;
-        // Salary match (25%)
         if (m.salary_expectation && m.salary_expectation <= budgetMax) score += 25;
         else if (m.salary_expectation) score += Math.max(0, 25 - ((m.salary_expectation - budgetMax) / budgetMax) * 25);
-        // Hours match (15%)
         if (m.work_hours === hrs) score += 15;
-        // Experience (10%)
         score += Math.min(10, (m.experience_years || 0) * 2);
-        // Skills overlap (25%)
         const reqSkills = cr?.skills ? Object.values(cr.skills).flat() : [];
         const maidSkills = m.skills ? Object.values(m.skills).flat() : [];
         if (reqSkills.length > 0 && maidSkills.length > 0) {
@@ -342,25 +390,8 @@ export default function Replacements() {
   };
 
   const assignFromMatch = async (maidId: string) => {
-    setAssignReqId(matchReqId);
-    setAssignMaidId(maidId);
     setShowMatch(false);
-    // Directly assign
-    const req = requests.find(r => r.id === matchReqId);
-    if (!req) return;
-    const tl = Array.isArray(req.timeline) ? [...req.timeline] : [];
-    tl.push({ status: "maid_assigned", at: new Date().toISOString(), note: `Auto-matched & assigned: ${maidMap[maidId]?.name || "Maid"}` });
-    await supabase.from("replacement_requests").update({ new_maid_id: maidId, status: "maid_assigned", timeline: tl }).eq("id", matchReqId);
-    if (req.requirement_id) await supabase.from("client_requirements").update({ assigned_maid_id: maidId }).eq("id", req.requirement_id);
-    await supabase.from("client_replacements").insert({
-      client_id: req.client_id, old_maid_id: req.current_maid_id, new_maid_id: maidId, reason: req.reason, notes: req.notes,
-    });
-    if (req.contract_id) {
-      const ct = contracts.find(c => c.id === req.contract_id);
-      if (ct) await supabase.from("contracts").update({ replacements_used: (ct.replacements_used || 0) + 1 }).eq("id", req.contract_id);
-    }
-    toast.success("Maid matched & assigned!");
-    fetchAll();
+    await doAssignMaid(matchReqId, maidId, "Auto-matched & assigned");
   };
 
   // ─── Filtered requests ───
@@ -399,6 +430,49 @@ export default function Replacements() {
     cContracts.forEach(c => pastMaids.add(c.maid_id));
     cReplacements.forEach(r => { if (r.old_maid_id) pastMaids.add(r.old_maid_id); if (r.new_maid_id) pastMaids.add(r.new_maid_id); });
     return { client: cl, contracts: cContracts, replacements: cReplacements, totalEarnings, pastMaidIds: Array.from(pastMaids) };
+  };
+
+  // ─── Build maid timeline from replacements + contracts ───
+  const buildMaidTimeline = (clientId: string) => {
+    const cReplacements = replacementHistory.filter(r => r.client_id === clientId);
+    const cContracts = contracts.filter(c => c.client_id === clientId);
+
+    // Collect all maid stints
+    const stints: { maidId: string; startDate: string | null; endDate: string | null; reason: string | null }[] = [];
+
+    // From contracts
+    cContracts.forEach(ct => {
+      stints.push({ maidId: ct.maid_id, startDate: ct.start_date, endDate: ct.end_date, reason: null });
+    });
+
+    // From replacements — old maid ended, new maid started
+    cReplacements.forEach(r => {
+      if (r.old_maid_id) {
+        // Find existing stint and set end date
+        const existing = stints.find(s => s.maidId === r.old_maid_id && !s.endDate);
+        if (existing) existing.endDate = r.replacement_date;
+        else stints.push({ maidId: r.old_maid_id, startDate: null, endDate: r.replacement_date, reason: r.reason });
+      }
+      if (r.new_maid_id) {
+        stints.push({ maidId: r.new_maid_id, startDate: r.replacement_date, endDate: null, reason: null });
+      }
+    });
+
+    // Deduplicate by maidId, keep most info
+    const maidStintMap = new Map<string, typeof stints[0]>();
+    stints.forEach(s => {
+      const existing = maidStintMap.get(s.maidId);
+      if (!existing) {
+        maidStintMap.set(s.maidId, s);
+      } else {
+        // merge
+        if (s.startDate && !existing.startDate) existing.startDate = s.startDate;
+        if (s.endDate && !existing.endDate) existing.endDate = s.endDate;
+        if (s.reason) existing.reason = s.reason;
+      }
+    });
+
+    return Array.from(maidStintMap.values());
   };
 
   // Maid search for assign dialog
@@ -472,11 +546,17 @@ export default function Replacements() {
           const newMaid = maidMap[req.new_maid_id];
           const days = differenceInDays(new Date(), new Date(req.created_at));
           const contract = contracts.find(c => c.id === req.contract_id);
+          const reqObj = requirements.find(r => r.id === req.requirement_id);
+          const serviceLabel = reqObj ? getServiceLabel(reqObj.service_type) : null;
+
           return (
             <div key={req.id} className="rounded-lg border border-border bg-card p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
+                    {serviceLabel && (
+                      <Badge variant="secondary" className="text-[10px] font-semibold">{serviceLabel} Replacement</Badge>
+                    )}
                     <span className="font-semibold text-foreground cursor-pointer hover:underline" onClick={() => navigate(`/client/${req.client_id}`)}>
                       {cl?.client_name || "Unknown"}
                     </span>
@@ -515,12 +595,14 @@ export default function Replacements() {
                     <Clock className="h-4 w-4" />
                   </Button>
                   {/* Status dropdown for pipeline */}
-                  <Select value={req.status} onValueChange={v => handleStatusChange(req.id, v)}>
-                    <SelectTrigger className="w-[110px] h-8 text-xs"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {allStatuses.map(s => <SelectItem key={s} value={s}>{STATUS_LABELS[s] || s}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  {req.status !== "closed" && (
+                    <Select value={req.status} onValueChange={v => handleStatusChange(req.id, v)}>
+                      <SelectTrigger className="w-[110px] h-8 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {allStatuses.map(s => <SelectItem key={s} value={s}>{STATUS_LABELS[s] || s}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
               </div>
             </div>
@@ -545,13 +627,31 @@ export default function Replacements() {
             )}
             {clientReqs.length > 0 && (
               <div>
-                <label className="text-sm font-medium">Requirement</label>
+                <label className="text-sm font-medium">Requirement *</label>
                 <Select value={form.requirement_id} onValueChange={v => setForm(f => ({ ...f, requirement_id: v }))}>
                   <SelectTrigger><SelectValue placeholder="Select requirement" /></SelectTrigger>
                   <SelectContent>
-                    {clientReqs.map(r => <SelectItem key={r.id} value={r.id}>{r.service_type} — {r.pipeline_stage || "Fresh"}</SelectItem>)}
+                    {clientReqs.map(r => {
+                      const hasActive = requests.some(rr =>
+                        rr.client_id === form.client_id &&
+                        rr.requirement_id === r.id &&
+                        ACTIVE_STATUSES.includes(rr.status)
+                      );
+                      return (
+                        <SelectItem key={r.id} value={r.id} disabled={hasActive}>
+                          {getServiceLabel(r.service_type)} — {r.pipeline_stage || "Fresh"}
+                          {hasActive ? " (Active replacement)" : ""}
+                        </SelectItem>
+                      );
+                    })}
                   </SelectContent>
                 </Select>
+              </div>
+            )}
+            {/* Warning if active replacement exists */}
+            {activeReplacementForReq && (
+              <div className="rounded-md border border-destructive/50 bg-destructive/10 p-2 text-sm text-destructive">
+                ⚠️ Replacement already active for this requirement ({STATUS_LABELS[activeReplacementForReq.status]})
               </div>
             )}
             {clientContracts.length > 0 && (
@@ -598,7 +698,7 @@ export default function Replacements() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
-            <Button onClick={handleCreate}>Create Request</Button>
+            <Button onClick={handleCreate} disabled={!!activeReplacementForReq}>Create Request</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -628,7 +728,7 @@ export default function Replacements() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAssign(false)}>Cancel</Button>
-            <Button onClick={handleAssignMaid} disabled={!assignMaidId}>Assign & Update</Button>
+            <Button onClick={handleAssignMaid} disabled={!assignMaidId}>Assign & Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -666,12 +766,13 @@ export default function Replacements() {
         </DialogContent>
       </Dialog>
 
-      {/* ─── Client History Dialog ─── */}
+      {/* ─── Client History Dialog (Enhanced) ─── */}
       <Dialog open={showHistory} onOpenChange={setShowHistory}>
         <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Client History</DialogTitle></DialogHeader>
           {historyReq && (() => {
             const h = getClientHistory(historyReq.client_id);
+            const maidTimeline = buildMaidTimeline(historyReq.client_id);
             return (
               <div className="space-y-4">
                 {/* Summary */}
@@ -681,20 +782,38 @@ export default function Replacements() {
                   <div className="mt-2 text-sm font-medium text-primary">Total Earnings: ₹{h.totalEarnings.toLocaleString()}</div>
                 </div>
 
-                {/* Past Maids */}
+                {/* Maid Timeline (Enhanced) */}
                 <div>
-                  <h4 className="text-sm font-semibold mb-1">All Maids ({h.pastMaidIds.length})</h4>
-                  <div className="space-y-1">
-                    {h.pastMaidIds.map(mid => {
-                      const m = maidMap[mid];
-                      return m ? (
-                        <div key={mid} className="flex items-center justify-between text-sm rounded-md border border-border px-3 py-1.5">
-                          <span className="font-medium cursor-pointer hover:underline" onClick={() => navigate(`/maid/${mid}`)}>{m.name}</span>
-                          <span className="text-xs text-muted-foreground">{m.work_area}</span>
+                  <h4 className="text-sm font-semibold mb-2">Maid History</h4>
+                  <div className="space-y-2">
+                    {maidTimeline.map((stint, i) => {
+                      const m = maidMap[stint.maidId];
+                      if (!m) return null;
+                      const start = stint.startDate ? new Date(stint.startDate) : null;
+                      const end = stint.endDate ? new Date(stint.endDate) : null;
+                      const daysWorked = start && end ? differenceInDays(end, start) : start ? differenceInDays(new Date(), start) : null;
+                      return (
+                        <div key={stint.maidId + i} className="rounded-md border border-border p-3">
+                          <div className="flex items-center justify-between">
+                            <span className="font-medium text-sm cursor-pointer hover:underline" onClick={() => navigate(`/maid/${stint.maidId}`)}>
+                              {m.name}
+                            </span>
+                            {!stint.endDate && <Badge variant="default" className="text-[10px]">Current</Badge>}
+                          </div>
+                          <div className="text-xs text-muted-foreground mt-1">
+                            {start ? format(start, "dd MMM yyyy") : "—"} → {end ? format(end, "dd MMM yyyy") : "Present"}
+                            {daysWorked !== null && <span className="font-medium text-foreground"> ({daysWorked} days)</span>}
+                          </div>
+                          {stint.reason && (
+                            <div className="text-xs mt-0.5">
+                              <span className="text-muted-foreground">Reason:</span>{" "}
+                              <span className="text-destructive font-medium">{stint.reason}</span>
+                            </div>
+                          )}
                         </div>
-                      ) : null;
+                      );
                     })}
-                    {h.pastMaidIds.length === 0 && <div className="text-xs text-muted-foreground">No maids linked</div>}
+                    {maidTimeline.length === 0 && <div className="text-xs text-muted-foreground">No maids linked</div>}
                   </div>
                 </div>
 
