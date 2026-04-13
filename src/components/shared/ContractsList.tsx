@@ -35,6 +35,14 @@ export default function ContractsList({ clientId }: Props) {
       .order("created_at", { ascending: false });
 
     if (data && data.length > 0) {
+      // Auto-complete expired contracts
+      const now = new Date();
+      for (const c of data) {
+        if (c.status === "active" && c.end_date && new Date(c.end_date) < now) {
+          await supabase.from("contracts").update({ status: "completed" } as any).eq("id", c.id);
+          c.status = "completed";
+        }
+      }
       const maidIds = [...new Set(data.map(c => c.maid_id))];
       const reqIds = [...new Set(data.map(c => c.requirement_id).filter(Boolean))];
       
@@ -150,6 +158,16 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
                 <SelectItem value="cancelled">Cancelled</SelectItem>
               </SelectContent>
             </Select>
+          )}
+          {c.status === "cancelled" && (
+            <Button variant="outline" size="sm" className="h-6 text-[10px] px-2" onClick={async () => {
+              await supabase.from("contracts").update({ status: "active", cancel_reason: null, cancelled_at: null } as any).eq("id", c.id);
+              logActivity("client_edited", "Contract reopened", "client", c.client_id, { contract_id: c.id });
+              toast({ title: "Contract reopened ✅" });
+              onRefresh();
+            }}>
+              🔄 Reopen
+            </Button>
           )}
         </div>
 

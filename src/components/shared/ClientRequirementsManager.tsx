@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import SmartSelect from "@/components/SmartSelect";
 import ServiceSelector from "@/components/shared/ServiceSelector";
+import PipelineStageBadge from "@/components/shared/PipelineStageBadge";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, CheckCircle2, Circle, Search, Sparkles } from "lucide-react";
@@ -101,6 +102,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, any>>({ ...EMPTY_FORM });
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [pipelineStages, setPipelineStages] = useState<any[]>([]);
   const navigate = useNavigate();
   const { toast } = useToast();
   const { categories, labelMap, iconMap } = useServiceCategories();
@@ -120,7 +122,16 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     if (!data || data.length === 0) setShowForm(true);
   };
 
-  useEffect(() => { fetchReqs(); }, [clientId]);
+  useEffect(() => {
+    const init = async () => {
+      const [, { data: ps }] = await Promise.all([
+        fetchReqs(),
+        supabase.from("pipeline_stages").select("*").order("sort_order"),
+      ]);
+      if (ps) setPipelineStages(ps);
+    };
+    init();
+  }, [clientId]);
 
   const u = (k: string, v: any) => setForm((p) => ({ ...p, [k]: v }));
 
@@ -613,14 +624,25 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
               <AccordionItem key={req.id} value={req.id} className="border rounded-lg overflow-hidden">
                 <div className="flex items-center px-3 py-2">
                   <AccordionTrigger className="flex-1 py-0 hover:no-underline">
-                    <div className="flex items-center gap-2 text-left">
+                    <div className="flex items-center gap-2 text-left flex-wrap">
                       <span className="text-sm font-medium">{iconMap[req.service_type]} {labelMap[req.service_type] || req.service_type}</span>
                       <Badge className={`text-[10px] ${statusColor(req.status)}`}>{req.status}</Badge>
                       {req.location && <span className="text-[10px] text-muted-foreground flex items-center gap-0.5"><MapPin className="h-3 w-3" />{req.location}</span>}
                       <span className="text-[10px] text-muted-foreground">₹{req.budget_min / 1000}-{req.budget_max / 1000}K</span>
                     </div>
                   </AccordionTrigger>
-                  <div className="flex gap-1 shrink-0 ml-2" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex gap-1 shrink-0 ml-2 items-center" onClick={(e) => e.stopPropagation()}>
+                    <PipelineStageBadge
+                      currentStage={(req as any).pipeline_stage || "Fresh"}
+                      stages={pipelineStages}
+                      onChangeStage={async (stage, reason) => {
+                        const payload: any = { pipeline_stage: stage };
+                        if (reason) payload.pipeline_reason = reason;
+                        await supabase.from("client_requirements").update(payload).eq("id", req.id);
+                        fetchReqs();
+                        toast({ title: `Stage → ${stage}` });
+                      }}
+                    />
                     <Button
                       size="sm"
                       variant="outline"

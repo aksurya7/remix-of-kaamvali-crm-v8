@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import PipelineStageBadge from "@/components/shared/PipelineStageBadge";
 import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X, Copy } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,7 +33,7 @@ export default function ClientProfile() {
   const [logOpen, setLogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [pipelineStages, setPipelineStages] = useState<any[]>([]);
+  const [pipelineStages, setPipelineStages] = useState<any[]>([]); // kept for EditClientDialog
   const [editingServices, setEditingServices] = useState(false);
   const [tempServices, setTempServices] = useState<string[]>([]);
   const [reqExpanded, setReqExpanded] = useState(true);
@@ -126,18 +125,7 @@ export default function ClientProfile() {
                     </Badge>
                   )}
                   <Badge variant={client.status === "open" ? "default" : "secondary"}>{client.status}</Badge>
-                  <PipelineStageBadge
-                    currentStage={client.pipeline_stage || "fresh"}
-                    stages={pipelineStages}
-                    onChangeStage={async (v, reason) => {
-                      const payload: any = { pipeline_stage: v };
-                      if (v.toLowerCase() === "lost") payload.lost_reason = reason || null;
-                      if (v.toLowerCase() === "on hold") payload.hold_reason = reason || null;
-                      await supabase.from("clients").update(payload).eq("id", id!);
-                      setClient({ ...client, ...payload });
-                      toast({ title: `Stage → ${v}` });
-                    }}
-                  />
+                  {client.pipeline_stage && <Badge variant="outline" className="text-[10px]">{client.pipeline_stage}</Badge>}
                   {client.enrolled_status === "enrolled" && <Badge className="bg-primary/10 text-primary text-[10px]">📄 Enrolled</Badge>}
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
