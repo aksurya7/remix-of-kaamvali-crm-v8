@@ -88,6 +88,24 @@ const COMMAND_RULES: CommandRule[] = [
     description: "Open admin settings",
     action: (nav) => nav("/admin/settings"),
   },
+  {
+    keywords: ["task", "follow up", "followup", "reminder", "pending task"],
+    label: "Tasks",
+    description: "View follow-ups, payments & renewals",
+    action: (nav) => nav("/tasks"),
+  },
+  {
+    keywords: ["payment pending", "payment due", "unpaid contract"],
+    label: "Payment Tasks",
+    description: "Show pending payment tasks",
+    action: (nav) => nav("/tasks?tab=payment"),
+  },
+  {
+    keywords: ["renewal due", "expiring contract", "renewal task"],
+    label: "Renewal Tasks",
+    description: "Show renewal reminders",
+    action: (nav) => nav("/tasks?tab=renewal"),
+  },
 ];
 
 export default function FloatingChatButton() {
