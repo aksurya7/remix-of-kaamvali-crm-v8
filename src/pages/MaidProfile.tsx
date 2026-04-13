@@ -297,6 +297,36 @@ export default function MaidProfile() {
           </CardContent>
         </Card>
 
+        {/* Replacement History */}
+        {replacementData.length > 0 && (
+          <Card className="mb-3">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <RefreshCw className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">Replacement History</h3>
+              </div>
+              <div className="space-y-2">
+                {replacementData.map((r, i) => (
+                  <div key={r.id + i} className="rounded-md border border-border p-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-foreground">
+                        {clientNames[r.client_id] || "Unknown Client"}
+                      </span>
+                      <Badge variant={r._role === "assigned_as_replacement" ? "default" : "secondary"} className="text-[10px]">
+                        {r._role === "assigned_as_replacement" ? "Assigned" : "Removed"}
+                      </Badge>
+                    </div>
+                    <div className="text-muted-foreground mt-1">
+                      {r.replacement_date ? format(new Date(r.replacement_date), "dd MMM yyyy") : "—"}
+                      {r.reason && <> · Reason: {r.reason}</>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Assignments — Working With */}
         <Card className="mb-3">
           <CardContent className="p-4">
