@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload, Activity, MoreHorizontal, MessageCircle, Trash2, LogOut, UserCircle, FileText, Compass } from "lucide-react";
+import GenieCommandBar from "@/components/layout/GenieCommandBar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -171,14 +172,17 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
       {/* Main content */}
       <main className="min-h-screen">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card/80 px-4 backdrop-blur-sm md:px-6">
-          <div className="flex items-center">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card/80 px-4 backdrop-blur-sm md:px-6 gap-4">
+          <div className="flex items-center shrink-0">
             {logoUrl ? (
               <img src={logoUrl} alt={companyName} className="h-7 w-7 rounded object-contain mr-2" />
             ) : null}
             <h1 className="text-lg font-semibold text-foreground">{companyName}</h1>
           </div>
-          <div className="hidden md:flex items-center gap-2">
+          <div className="hidden md:flex flex-1 justify-center max-w-md">
+            <GenieCommandBar />
+          </div>
+          <div className="hidden md:flex items-center gap-2 shrink-0">
             <span className="text-sm text-muted-foreground">{profileName}</span>
           </div>
         </header>
