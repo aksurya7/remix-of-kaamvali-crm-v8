@@ -34,13 +34,29 @@ export default function MaidProfile() {
   const [logOpen, setLogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [replacementData, setReplacementData] = useState<any[]>([]);
+  const [clientNames, setClientNames] = useState<Record<string, string>>({});
   const { toast } = useToast();
   const { companyPhone } = useTheme();
 
   useEffect(() => {
     const fetchMaid = async () => {
-      const { data } = await supabase.from("maids").select("*").eq("id", id!).maybeSingle();
+      const [{ data }, { data: asNew }, { data: asOld }] = await Promise.all([
+        supabase.from("maids").select("*").eq("id", id!).maybeSingle(),
+        supabase.from("client_replacements").select("*").eq("new_maid_id", id!).order("created_at", { ascending: false }),
+        supabase.from("client_replacements").select("*").eq("old_maid_id", id!).order("created_at", { ascending: false }),
+      ]);
       if (data) setMaid(data as unknown as MaidProfileType);
+      const allRepl = [...(asNew || []).map((r: any) => ({ ...r, _role: "assigned_as_replacement" })), ...(asOld || []).map((r: any) => ({ ...r, _role: "removed" }))];
+      allRepl.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      setReplacementData(allRepl);
+      // Fetch client names
+      const clientIds = new Set<string>();
+      allRepl.forEach((r: any) => { if (r.client_id) clientIds.add(r.client_id); });
+      if (clientIds.size > 0) {
+        const { data: cls } = await supabase.from("clients").select("id, client_name").in("id", Array.from(clientIds));
+        if (cls) setClientNames(Object.fromEntries(cls.map((c: any) => [c.id, c.client_name])));
+      }
       setLoading(false);
     };
     fetchMaid();
