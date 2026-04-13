@@ -94,6 +94,12 @@ export default function SharePipelineView({ entityType, entityId }: Props) {
   const [noteText, setNoteText] = useState("");
   const [noteExisting, setNoteExisting] = useState("");
 
+  // Contract dialog
+  const [contractOpen, setContractOpen] = useState(false);
+  const [contractClientId, setContractClientId] = useState("");
+  const [contractMaidId, setContractMaidId] = useState("");
+  const [contractShareId, setContractShareId] = useState("");
+
   const fetchShares = async () => {
     const { data } = await supabase
       .from("profile_shares")
