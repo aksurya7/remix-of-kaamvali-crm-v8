@@ -20,7 +20,7 @@ interface Props {
 export default function OverviewTab(p: Props) {
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <StatCard label="Total Clients" value={p.totalClients} icon={Users} explorerLink="/explorer?tab=clients" />
         <StatCard label="Active Clients" value={p.activeClients} icon={UserCheck} explorerLink="/explorer?tab=clients&pipeline=fresh" />
         <StatCard label="Total Maids" value={p.totalMaids} icon={Users} explorerLink="/explorer?tab=maids" />
