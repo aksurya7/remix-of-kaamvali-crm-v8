@@ -122,7 +122,16 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     if (!data || data.length === 0) setShowForm(true);
   };
 
-  useEffect(() => { fetchReqs(); }, [clientId]);
+  useEffect(() => {
+    const init = async () => {
+      const [, { data: ps }] = await Promise.all([
+        fetchReqs(),
+        supabase.from("pipeline_stages").select("*").order("sort_order"),
+      ]);
+      if (ps) setPipelineStages(ps);
+    };
+    init();
+  }, [clientId]);
 
   const u = (k: string, v: any) => setForm((p) => ({ ...p, [k]: v }));
 
