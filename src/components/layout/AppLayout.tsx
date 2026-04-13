@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload, Activity, MoreHorizontal, MessageCircle, Trash2, LogOut, UserCircle, FileText, Compass } from "lucide-react";
-import GenieCommandBar from "@/components/layout/GenieCommandBar";
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -179,9 +179,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             ) : null}
             <h1 className="text-lg font-semibold text-foreground">{companyName}</h1>
           </div>
-          <div className="hidden md:flex flex-1 justify-center max-w-md">
-            <GenieCommandBar />
-          </div>
+          <div className="hidden md:flex flex-1" />
           <div className="hidden md:flex items-center gap-2 shrink-0">
             <span className="text-sm text-muted-foreground">{profileName}</span>
           </div>
