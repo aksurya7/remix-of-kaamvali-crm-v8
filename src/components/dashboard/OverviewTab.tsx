@@ -1,5 +1,5 @@
 import StatCard from "./StatCard";
-import { Users, UserCheck, IndianRupee, ThumbsDown, ThumbsUp, XCircle, Wallet, AlertCircle, ClipboardList } from "lucide-react";
+import { Users, UserCheck, IndianRupee, ThumbsDown, ThumbsUp, XCircle, Wallet, AlertCircle, ClipboardList, RefreshCw } from "lucide-react";
 
 interface Props {
   totalClients: number;
@@ -14,6 +14,7 @@ interface Props {
   totalCollected: number;
   pendingPayments: number;
   pendingTasks?: number;
+  openReplacements?: number;
 }
 
 export default function OverviewTab(p: Props) {
@@ -25,6 +26,7 @@ export default function OverviewTab(p: Props) {
         <StatCard label="Total Maids" value={p.totalMaids} icon={Users} explorerLink="/explorer?tab=maids" />
         <StatCard label="Active Maids" value={p.activeMaids} icon={UserCheck} explorerLink="/explorer?tab=maids" />
         <StatCard label="Pending Tasks" value={p.pendingTasks ?? 0} icon={ClipboardList} explorerLink="/tasks" />
+        <StatCard label="Open Replacements" value={p.openReplacements ?? 0} icon={RefreshCw} explorerLink="/replacements" />
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
