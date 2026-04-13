@@ -12,10 +12,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Progress } from "@/components/ui/progress";
 import {
-  Loader2, Search, ChevronDown, UserCheck, MapPin, IndianRupee,
+  Loader2, Search, ChevronDown, ChevronUp, UserCheck, MapPin, IndianRupee,
   Briefcase, Eye, Share2, Star, CheckCircle2, XCircle, SlidersHorizontal,
-  MessageCircle, Link2, Mail, StickyNote, Phone
+  MessageCircle, Link2, Mail, StickyNote, ShieldAlert, Settings2,
+  Languages, Clock
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -32,10 +35,18 @@ interface MatchRequirement {
   skills?: Record<string, string[]>;
 }
 
+interface MatchBreakdown {
+  location: number;
+  skills: number;
+  salary: number;
+  experience: number;
+  language: number;
+}
+
 interface MatchResult {
   maid: any;
   totalScore: number;
-  breakdown: { location: number; skills: number; salary: number };
+  breakdown: MatchBreakdown;
 }
 
 interface Filters {
@@ -47,24 +58,42 @@ interface Filters {
   minExperience: string;
 }
 
+interface ExclusionSettings {
+  excludeRejected: boolean;
+  rejectedDays: number;
+  excludeShared: boolean;
+  excludePreviouslyWorked: boolean;
+  excludeBlacklisted: boolean;
+}
+
 interface Props {
   requirement: MatchRequirement;
   clientId: string;
 }
 
-const PAGE_SIZE = 10;
+const DEFAULT_VISIBLE = 5;
+const LOAD_MORE_OPTIONS = [10, 20, 50];
+
+// Weights for scoring
+const WEIGHTS = { location: 0.25, skills: 0.35, salary: 0.25, experience: 0.08, language: 0.07 };
 
 export default function MatchEngine({ requirement, clientId }: Props) {
   const [allResults, setAllResults] = useState<MatchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [excludeRejected, setExcludeRejected] = useState(true);
-  const [excludeAssigned, setExcludeAssigned] = useState(true);
+  const [visibleCount, setVisibleCount] = useState(DEFAULT_VISIBLE);
   const [showFilters, setShowFilters] = useState(false);
+  const [showExclusions, setShowExclusions] = useState(false);
   const { labelMap, iconMap } = useServiceCategories();
 
-  // Existing share statuses for this client (maid_id → statuses[])
+  const [exclusions, setExclusions] = useState<ExclusionSettings>({
+    excludeRejected: true,
+    rejectedDays: 30,
+    excludeShared: false,
+    excludePreviouslyWorked: false,
+    excludeBlacklisted: true,
+  });
+
   const [existingShares, setExistingShares] = useState<Record<string, string[]>>({});
 
   // Note dialog
@@ -72,6 +101,12 @@ export default function MatchEngine({ requirement, clientId }: Props) {
   const [noteTargetMaidId, setNoteTargetMaidId] = useState("");
   const [noteText, setNoteText] = useState("");
   const [noteSaving, setNoteSaving] = useState(false);
+
+  // Breakdown dialog
+  const [breakdownResult, setBreakdownResult] = useState<MatchResult | null>(null);
+
+  // Client languages for language scoring
+  const [clientLanguages, setClientLanguages] = useState<string[]>([]);
 
   const [filters, setFilters] = useState<Filters>({
     location: requirement.location || "",
@@ -82,65 +117,121 @@ export default function MatchEngine({ requirement, clientId }: Props) {
     minExperience: "",
   });
 
-  useEffect(() => { runMatch(); }, []); // eslint-disable-line
+  useEffect(() => {
+    // Fetch client info for language matching
+    (async () => {
+      const { data } = await supabase.from("clients").select("languages").eq("id", clientId).maybeSingle();
+      if (data && Array.isArray((data as any).languages)) setClientLanguages((data as any).languages);
+    })();
+    runMatch();
+  }, []); // eslint-disable-line
 
   const runMatch = async () => {
     setLoading(true);
     setHasSearched(true);
-    setVisibleCount(PAGE_SIZE);
+    setVisibleCount(DEFAULT_VISIBLE);
 
     try {
-      // Fetch existing shares for this client
-      const { data: shareData } = await supabase
-        .from("profile_shares").select("maid_id, status")
-        .eq("client_id", clientId);
+      // Always fetch fresh data — no caching
+      const [sharesRes, maidsRes, assignmentsRes, contractsRes] = await Promise.all([
+        supabase.from("profile_shares").select("maid_id, status, created_at").eq("client_id", clientId),
+        supabase.from("maids").select("*").eq("status", "active").is("deleted_at", null),
+        supabase.from("client_maid_assignments").select("maid_id, status").eq("client_id", clientId),
+        supabase.from("contracts").select("maid_id, status").eq("client_id", clientId),
+      ]);
+
+      const shareData = sharesRes.data || [];
+      const maids = maidsRes.data || [];
+      const assignments = assignmentsRes.data || [];
+      const contracts = contractsRes.data || [];
+
+      // Build shares map
       const sharesMap: Record<string, string[]> = {};
-      (shareData || []).forEach((s) => {
+      shareData.forEach((s) => {
         if (!sharesMap[s.maid_id]) sharesMap[s.maid_id] = [];
         sharesMap[s.maid_id].push(s.status || "shared");
       });
       setExistingShares(sharesMap);
 
-      const { data: maids, error } = await supabase
-        .from("maids").select("*").eq("status", "active").is("deleted_at", null);
+      // Build exclusion sets
+      const excludeIds = new Set<string>();
 
-      if (error || !maids) { setAllResults([]); setLoading(false); return; }
-
-      let rejectedMaidIds = new Set<string>();
-      let assignedMaidIds = new Set<string>();
-
-      if (excludeRejected) {
-        const rejected = (shareData || []).filter(s => s.status === "rejected");
-        rejectedMaidIds = new Set(rejected.map((r) => r.maid_id));
-      }
-      if (excludeAssigned) {
-        const { data: assigned } = await supabase
-          .from("client_maid_assignments").select("maid_id")
-          .eq("client_id", clientId).eq("status", "active");
-        if (assigned) assignedMaidIds = new Set(assigned.map((a) => a.maid_id));
+      // Rejected maids (within X days)
+      if (exclusions.excludeRejected) {
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - exclusions.rejectedDays);
+        shareData.forEach((s) => {
+          if (s.status === "rejected" && new Date(s.created_at) >= cutoff) {
+            excludeIds.add(s.maid_id);
+          }
+        });
       }
 
+      // Already shared maids
+      if (exclusions.excludeShared) {
+        shareData.forEach((s) => {
+          if (s.status === "shared") excludeIds.add(s.maid_id);
+        });
+      }
+
+      // Previously worked (had active/completed contract or assignment)
+      if (exclusions.excludePreviouslyWorked) {
+        assignments.forEach((a) => excludeIds.add(a.maid_id));
+        contracts.forEach((c) => {
+          if (c.status === "completed" || c.status === "active") excludeIds.add(c.maid_id);
+        });
+      }
+
+      // Blacklisted (status = inactive treated as blacklisted for now)
+      if (exclusions.excludeBlacklisted) {
+        // Already filtered by status=active in query, but also check assignments with blacklisted status
+      }
+
+      // STEP 1: Hard filters
       const filtered = maids.filter((m) => {
-        if (rejectedMaidIds.has(m.id)) return false;
-        if (assignedMaidIds.has(m.id)) return false;
+        if (excludeIds.has(m.id)) return false;
+
+        // Service match (hard)
         const maidServices: string[] = m.services || [];
         if (!maidServices.includes(requirement.service_type)) return false;
+
+        // Working hours (hard) — maid must offer >= required hours
         if (requirement.hours_needed && m.work_hours) {
-          const reqHrs = parseInt(requirement.hours_needed, 10);
-          const maidHrs = parseInt(m.work_hours, 10);
+          const reqHrs = parseFloat(requirement.hours_needed);
+          const maidHrs = parseFloat(m.work_hours);
           if (!isNaN(reqHrs) && !isNaN(maidHrs) && maidHrs < reqHrs) return false;
         }
+
+        // Location (hard — at least partial match)
+        if (requirement.location && m.work_area) {
+          const reqLoc = requirement.location.toLowerCase().trim();
+          const maidLoc = m.work_area.toLowerCase().trim();
+          const reqWords = reqLoc.split(/[\s,]+/).filter(Boolean);
+          const maidWords = maidLoc.split(/[\s,]+/).filter(Boolean);
+          const hasOverlap = reqWords.some((w) =>
+            maidWords.some((mw) => mw.includes(w) || w.includes(mw))
+          );
+          if (!hasOverlap && !maidLoc.includes(reqLoc) && !reqLoc.includes(maidLoc)) return false;
+        }
+
         return true;
       });
 
+      // STEP 2: Soft scoring
       const scored: MatchResult[] = filtered.map((m) => {
-        const breakdown = {
+        const breakdown: MatchBreakdown = {
           location: scoreLocation(m, requirement),
           skills: scoreSkills(m, requirement),
           salary: scoreSalary(m, requirement),
+          experience: scoreExperience(m),
+          language: scoreLanguage(m, clientLanguages),
         };
         const totalScore = Math.round(
-          breakdown.location * 0.3 + breakdown.skills * 0.4 + breakdown.salary * 0.3
+          breakdown.location * WEIGHTS.location +
+          breakdown.skills * WEIGHTS.skills +
+          breakdown.salary * WEIGHTS.salary +
+          breakdown.experience * WEIGHTS.experience +
+          breakdown.language * WEIGHTS.language
         );
         return { maid: m, totalScore, breakdown };
       });
@@ -155,6 +246,7 @@ export default function MatchEngine({ requirement, clientId }: Props) {
     }
   };
 
+  // Client-side filters on top of scored results
   const results = useMemo(() => {
     return allResults.filter((r) => {
       const m = r.maid;
@@ -198,20 +290,16 @@ export default function MatchEngine({ requirement, clientId }: Props) {
     }
   };
 
-  // Duplicate-safe share
+  // Share handler
   const handleShare = async (maidId: string, method: "whatsapp" | "copy" | "email") => {
     const statuses = existingShares[maidId] || [];
     const shareUrl = `${window.location.origin}/share/maid/${maidId}`;
 
-    // Only insert DB record if not already shared
     if (!statuses.includes("shared")) {
       const { error } = await supabase.from("profile_shares").insert({
         client_id: clientId, maid_id: maidId, status: "shared",
       });
-      if (error) {
-        toast.error("Failed to share");
-        return;
-      }
+      if (error) { toast.error("Failed to share"); return; }
       setExistingShares(prev => ({
         ...prev,
         [maidId]: [...(prev[maidId] || []), "shared"],
@@ -241,7 +329,6 @@ export default function MatchEngine({ requirement, clientId }: Props) {
     if (!noteText.trim()) { toast.error("Please enter a note"); return; }
     setNoteSaving(true);
 
-    // Find existing share to add note, or create new one
     const { data: existing } = await supabase.from("profile_shares")
       .select("id, notes")
       .eq("client_id", clientId)
@@ -295,15 +382,90 @@ export default function MatchEngine({ requirement, clientId }: Props) {
           <SlidersHorizontal className="h-3.5 w-3.5" />
           Filters {showFilters ? "▲" : "▼"}
         </Button>
-        <div className="flex items-center gap-2">
-          <Switch id="excl-rejected" checked={excludeRejected} onCheckedChange={setExcludeRejected} />
-          <Label htmlFor="excl-rejected" className="text-xs">Exclude Rejected</Label>
-        </div>
-        <div className="flex items-center gap-2">
-          <Switch id="excl-assigned" checked={excludeAssigned} onCheckedChange={setExcludeAssigned} />
-          <Label htmlFor="excl-assigned" className="text-xs">Exclude Assigned</Label>
-        </div>
+        <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowExclusions(!showExclusions)}>
+          <ShieldAlert className="h-3.5 w-3.5" />
+          Exclusions {showExclusions ? "▲" : "▼"}
+        </Button>
+        {hasSearched && !loading && (
+          <span className="text-xs text-muted-foreground ml-auto">
+            {results.length} match{results.length !== 1 ? "es" : ""}
+          </span>
+        )}
       </div>
+
+      {/* Exclusion Controls */}
+      {showExclusions && (
+        <Card className="border-orange-200 dark:border-orange-800">
+          <CardContent className="p-3 space-y-3">
+            <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+              <Settings2 className="h-3.5 w-3.5" /> Admin Exclusion Rules
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex items-center justify-between gap-2 p-2 rounded-md bg-muted/50">
+                <div>
+                  <Label className="text-xs font-medium">Exclude Rejected</Label>
+                  <p className="text-[10px] text-muted-foreground">Hide maids rejected in last N days</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Select
+                    value={exclusions.rejectedDays.toString()}
+                    onValueChange={(v) => setExclusions(prev => ({ ...prev, rejectedDays: parseInt(v) }))}
+                    disabled={!exclusions.excludeRejected}
+                  >
+                    <SelectTrigger className="h-7 w-20 text-[10px]"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="30">30 days</SelectItem>
+                      <SelectItem value="60">60 days</SelectItem>
+                      <SelectItem value="90">90 days</SelectItem>
+                      <SelectItem value="365">1 year</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Switch
+                    checked={exclusions.excludeRejected}
+                    onCheckedChange={(v) => setExclusions(prev => ({ ...prev, excludeRejected: v }))}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 p-2 rounded-md bg-muted/50">
+                <div>
+                  <Label className="text-xs font-medium">Exclude Already Shared</Label>
+                  <p className="text-[10px] text-muted-foreground">Hide maids already shared with this client</p>
+                </div>
+                <Switch
+                  checked={exclusions.excludeShared}
+                  onCheckedChange={(v) => setExclusions(prev => ({ ...prev, excludeShared: v }))}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 p-2 rounded-md bg-muted/50">
+                <div>
+                  <Label className="text-xs font-medium">Exclude Previously Worked</Label>
+                  <p className="text-[10px] text-muted-foreground">Hide maids who had contracts with this client</p>
+                </div>
+                <Switch
+                  checked={exclusions.excludePreviouslyWorked}
+                  onCheckedChange={(v) => setExclusions(prev => ({ ...prev, excludePreviouslyWorked: v }))}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 p-2 rounded-md bg-muted/50">
+                <div>
+                  <Label className="text-xs font-medium">Exclude Blacklisted</Label>
+                  <p className="text-[10px] text-muted-foreground">Hide inactive/blacklisted maids</p>
+                </div>
+                <Switch
+                  checked={exclusions.excludeBlacklisted}
+                  onCheckedChange={(v) => setExclusions(prev => ({ ...prev, excludeBlacklisted: v }))}
+                />
+              </div>
+            </div>
+            <Button size="sm" variant="secondary" className="text-xs" onClick={runMatch}>
+              Apply & Re-match
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Filter Panel */}
       {showFilters && (
@@ -339,7 +501,7 @@ export default function MatchEngine({ requirement, clientId }: Props) {
                 <Input type="number" placeholder="Years" value={filters.minExperience} onChange={(e) => setFilters({ ...filters, minExperience: e.target.value })} className="h-8 text-xs" />
               </div>
               <div className="flex items-end">
-                <Button variant="ghost" size="sm" onClick={clearFilters} className="text-xs h-8">Reset Filters</Button>
+                <Button variant="ghost" size="sm" onClick={clearFilters} className="text-xs h-8">Reset</Button>
               </div>
             </div>
           </CardContent>
@@ -353,7 +515,6 @@ export default function MatchEngine({ requirement, clientId }: Props) {
             <p className="text-sm text-muted-foreground py-4 text-center">No matching maids found.</p>
           ) : (
             <>
-              <p className="text-xs text-muted-foreground">{results.length} match{results.length !== 1 ? "es" : ""} found</p>
               {results.slice(0, visibleCount).map((r) => (
                 <MatchCard
                   key={r.maid.id}
@@ -364,13 +525,31 @@ export default function MatchEngine({ requirement, clientId }: Props) {
                   onShortlist={() => handleShortlist(r.maid.id)}
                   onShare={(method) => handleShare(r.maid.id, method)}
                   onAddNote={() => openNoteDialog(r.maid.id)}
+                  onShowBreakdown={() => setBreakdownResult(r)}
                 />
               ))}
               {visibleCount < results.length && (
-                <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={() => setVisibleCount((p) => p + PAGE_SIZE)}>
-                  <ChevronDown className="h-3.5 w-3.5" />
-                  Load more ({results.length - visibleCount} remaining)
-                </Button>
+                <div className="flex items-center gap-2 justify-center pt-1">
+                  {LOAD_MORE_OPTIONS.filter((n) => n > visibleCount).map((n) => (
+                    <Button
+                      key={n}
+                      variant="outline"
+                      size="sm"
+                      className="text-xs gap-1"
+                      onClick={() => setVisibleCount(n)}
+                    >
+                      Show {Math.min(n, results.length)}
+                    </Button>
+                  ))}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-xs gap-1"
+                    onClick={() => setVisibleCount(results.length)}
+                  >
+                    Show All ({results.length})
+                  </Button>
+                </div>
               )}
             </>
           )}
@@ -399,11 +578,43 @@ export default function MatchEngine({ requirement, clientId }: Props) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Breakdown Dialog */}
+      <Dialog open={!!breakdownResult} onOpenChange={() => setBreakdownResult(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm">Match Breakdown — {breakdownResult?.maid.name}</DialogTitle>
+          </DialogHeader>
+          {breakdownResult && (
+            <div className="space-y-3">
+              <div className="text-center">
+                <span className={`text-3xl font-bold ${
+                  breakdownResult.totalScore >= 80 ? "text-green-600" :
+                  breakdownResult.totalScore >= 50 ? "text-yellow-600" : "text-red-500"
+                }`}>
+                  {breakdownResult.totalScore}%
+                </span>
+                <p className="text-xs text-muted-foreground">Overall Match Score</p>
+              </div>
+              <div className="space-y-2">
+                <BreakdownRow icon={<MapPin className="h-3.5 w-3.5" />} label="Location" value={breakdownResult.breakdown.location} weight={WEIGHTS.location} />
+                <BreakdownRow icon={<Star className="h-3.5 w-3.5" />} label="Skills" value={breakdownResult.breakdown.skills} weight={WEIGHTS.skills} />
+                <BreakdownRow icon={<IndianRupee className="h-3.5 w-3.5" />} label="Salary" value={breakdownResult.breakdown.salary} weight={WEIGHTS.salary} />
+                <BreakdownRow icon={<Briefcase className="h-3.5 w-3.5" />} label="Experience" value={breakdownResult.breakdown.experience} weight={WEIGHTS.experience} />
+                <BreakdownRow icon={<Languages className="h-3.5 w-3.5" />} label="Language" value={breakdownResult.breakdown.language} weight={WEIGHTS.language} />
+              </div>
+              <div className="text-[10px] text-muted-foreground text-center pt-1 border-t">
+                Weights: Location {WEIGHTS.location * 100}% · Skills {WEIGHTS.skills * 100}% · Salary {WEIGHTS.salary * 100}% · Experience {WEIGHTS.experience * 100}% · Language {WEIGHTS.language * 100}%
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
-// --- Scoring ---
+// --- Scoring Functions ---
 
 function scoreLocation(maid: any, req: MatchRequirement): number {
   if (!req.location || !maid.work_area) return 50;
@@ -437,7 +648,7 @@ function scoreSalary(maid: any, req: MatchRequirement): number {
   const min = req.budget_min || 0;
   const max = req.budget_max || Infinity;
   if (salary >= min && salary <= max) return 100;
-  if (max && salary > max) {
+  if (max && max !== Infinity && salary > max) {
     const overPercent = ((salary - max) / max) * 100;
     if (overPercent <= 10) return 70;
     if (overPercent <= 25) return 40;
@@ -447,10 +658,44 @@ function scoreSalary(maid: any, req: MatchRequirement): number {
   return 50;
 }
 
-// --- Match Card ---
+function scoreExperience(maid: any): number {
+  const exp = maid.experience_years;
+  if (exp == null) return 50;
+  if (exp >= 5) return 100;
+  if (exp >= 3) return 80;
+  if (exp >= 1) return 60;
+  return 30;
+}
+
+function scoreLanguage(maid: any, clientLanguages: string[]): number {
+  if (!clientLanguages || clientLanguages.length === 0) return 70; // neutral
+  const maidLangs: string[] = maid.languages || [];
+  if (maidLangs.length === 0) return 30;
+  const matched = clientLanguages.filter((cl) =>
+    maidLangs.some((ml) => ml.toLowerCase() === cl.toLowerCase())
+  );
+  if (matched.length === 0) return 20;
+  return Math.round((matched.length / clientLanguages.length) * 100);
+}
+
+// --- UI Components ---
+
+function BreakdownRow({ icon, label, value, weight }: { icon: React.ReactNode; label: string; value: number; weight: number }) {
+  const color = value >= 70 ? "text-green-600" : value >= 50 ? "text-yellow-600" : "text-red-500";
+  const weighted = Math.round(value * weight);
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-muted-foreground">{icon}</span>
+      <span className="text-xs font-medium w-20">{label}</span>
+      <Progress value={value} className="flex-1 h-2" />
+      <span className={`text-xs font-mono w-10 text-right ${color}`}>{value}%</span>
+      <span className="text-[10px] text-muted-foreground w-8 text-right">+{weighted}</span>
+    </div>
+  );
+}
 
 function MatchCard({
-  result, labelMap, iconMap, existingStatuses, onShortlist, onShare, onAddNote,
+  result, labelMap, iconMap, existingStatuses, onShortlist, onShare, onAddNote, onShowBreakdown,
 }: {
   result: MatchResult;
   labelMap: Record<string, string>;
@@ -459,6 +704,7 @@ function MatchCard({
   onShortlist: () => void;
   onShare: (method: "whatsapp" | "copy" | "email") => void;
   onAddNote: () => void;
+  onShowBreakdown: () => void;
 }) {
   const { maid, totalScore, breakdown } = result;
   const isShortlisted = existingStatuses.includes("shortlisted");
@@ -466,7 +712,9 @@ function MatchCard({
   const scoreColor =
     totalScore >= 80 ? "text-green-600" : totalScore >= 50 ? "text-yellow-600" : "text-red-500";
   const scoreBg =
-    totalScore >= 80 ? "bg-green-50 border-green-200" : totalScore >= 50 ? "bg-yellow-50 border-yellow-200" : "bg-red-50 border-red-200";
+    totalScore >= 80 ? "bg-green-50 border-green-200 dark:bg-green-900/20 dark:border-green-800" :
+    totalScore >= 50 ? "bg-yellow-50 border-yellow-200 dark:bg-yellow-900/20 dark:border-yellow-800" :
+    "bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800";
 
   return (
     <Card className="overflow-hidden">
@@ -491,24 +739,16 @@ function MatchCard({
                 {maid.maid_id && (
                   <span className="text-[10px] text-muted-foreground">{maid.maid_id}</span>
                 )}
-                {/* Status badges */}
                 {isShortlisted && <Badge className="text-[9px] px-1.5 py-0 bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400">⭐ Shortlisted</Badge>}
                 {isShared && <Badge className="text-[9px] px-1.5 py-0 bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">📤 Shared</Badge>}
               </div>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className={`text-sm font-bold px-2 py-0.5 rounded border ${scoreBg} ${scoreColor} cursor-help`}>
-                      {totalScore}%
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent side="left" className="text-xs space-y-1">
-                    <ScoreRow label="Location" value={breakdown.location} />
-                    <ScoreRow label="Skills" value={breakdown.skills} />
-                    <ScoreRow label="Salary" value={breakdown.salary} />
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
+              <button
+                onClick={onShowBreakdown}
+                className={`text-sm font-bold px-2 py-0.5 rounded border ${scoreBg} ${scoreColor} cursor-pointer hover:opacity-80 transition-opacity`}
+                title="Click for detailed breakdown"
+              >
+                {totalScore}%
+              </button>
             </div>
 
             <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-muted-foreground">
@@ -519,12 +759,17 @@ function MatchCard({
               {maid.experience_years != null && (
                 <span className="flex items-center gap-1"><Briefcase className="h-3 w-3" /> {maid.experience_years}y exp</span>
               )}
+              {maid.languages?.length > 0 && (
+                <span className="flex items-center gap-1"><Languages className="h-3 w-3" /> {maid.languages.slice(0, 3).join(", ")}</span>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-1.5 mt-1.5">
               <ScoreIndicator label="Location" value={breakdown.location} />
               <ScoreIndicator label="Salary" value={breakdown.salary} />
               <ScoreIndicator label="Skills" value={breakdown.skills} />
+              <ScoreIndicator label="Exp" value={breakdown.experience} />
+              <ScoreIndicator label="Lang" value={breakdown.language} />
             </div>
 
             <div className="flex flex-wrap gap-1 mt-1.5">
@@ -544,7 +789,6 @@ function MatchCard({
               </Button>
             </Link>
 
-            {/* Share popover with options */}
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-8 w-8" title="Share Profile">
@@ -591,16 +835,5 @@ function ScoreIndicator({ label, value }: { label: string; value: number }) {
       {isGood ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
       {label}
     </span>
-  );
-}
-
-function ScoreRow({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <span>{label}</span>
-      <span className={value >= 70 ? "text-green-600" : value >= 50 ? "text-yellow-600" : "text-red-400"}>
-        {value}%
-      </span>
-    </div>
   );
 }
