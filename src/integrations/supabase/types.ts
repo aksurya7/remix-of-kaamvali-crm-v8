@@ -1237,6 +1237,54 @@ export type Database = {
         }
         Relationships: []
       }
+      replacement_requests: {
+        Row: {
+          client_id: string
+          contract_id: string | null
+          created_at: string
+          current_maid_id: string | null
+          id: string
+          new_maid_id: string | null
+          notes: string | null
+          priority: string
+          reason: string
+          requirement_id: string | null
+          status: string
+          timeline: Json
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          contract_id?: string | null
+          created_at?: string
+          current_maid_id?: string | null
+          id?: string
+          new_maid_id?: string | null
+          notes?: string | null
+          priority?: string
+          reason?: string
+          requirement_id?: string | null
+          status?: string
+          timeline?: Json
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          contract_id?: string | null
+          created_at?: string
+          current_maid_id?: string | null
+          id?: string
+          new_maid_id?: string | null
+          notes?: string | null
+          priority?: string
+          reason?: string
+          requirement_id?: string | null
+          status?: string
+          timeline?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       revenue_entries: {
         Row: {
           amount: number
