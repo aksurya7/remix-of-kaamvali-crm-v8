@@ -518,6 +518,87 @@ export type Database = {
         }
         Relationships: []
       }
+      contracts: {
+        Row: {
+          advance_amount: number | null
+          advance_reason: string | null
+          advance_taken: boolean | null
+          client_id: string
+          contract_duration_months: number | null
+          created_at: string
+          custom_duration: string | null
+          custom_terms: string | null
+          end_date: string | null
+          fee_received: boolean | null
+          fee_type: string | null
+          id: string
+          maid_id: string
+          notes: string | null
+          replacements_allowed: number | null
+          replacements_used: number | null
+          requirement_id: string | null
+          share_id: string | null
+          start_date: string | null
+          status: string | null
+          total_fee: number | null
+          trial_completed: boolean | null
+          trial_days: number | null
+          updated_at: string
+        }
+        Insert: {
+          advance_amount?: number | null
+          advance_reason?: string | null
+          advance_taken?: boolean | null
+          client_id: string
+          contract_duration_months?: number | null
+          created_at?: string
+          custom_duration?: string | null
+          custom_terms?: string | null
+          end_date?: string | null
+          fee_received?: boolean | null
+          fee_type?: string | null
+          id?: string
+          maid_id: string
+          notes?: string | null
+          replacements_allowed?: number | null
+          replacements_used?: number | null
+          requirement_id?: string | null
+          share_id?: string | null
+          start_date?: string | null
+          status?: string | null
+          total_fee?: number | null
+          trial_completed?: boolean | null
+          trial_days?: number | null
+          updated_at?: string
+        }
+        Update: {
+          advance_amount?: number | null
+          advance_reason?: string | null
+          advance_taken?: boolean | null
+          client_id?: string
+          contract_duration_months?: number | null
+          created_at?: string
+          custom_duration?: string | null
+          custom_terms?: string | null
+          end_date?: string | null
+          fee_received?: boolean | null
+          fee_type?: string | null
+          id?: string
+          maid_id?: string
+          notes?: string | null
+          replacements_allowed?: number | null
+          replacements_used?: number | null
+          requirement_id?: string | null
+          share_id?: string | null
+          start_date?: string | null
+          status?: string | null
+          total_fee?: number | null
+          trial_completed?: boolean | null
+          trial_days?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       cuisines: {
         Row: {
           created_at: string

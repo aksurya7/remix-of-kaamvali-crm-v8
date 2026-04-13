@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Loader2, User, Calendar, ChevronDown, ChevronUp, Phone, MessageCircle, Eye, StickyNote, Link2 } from "lucide-react";
 import { Link } from "react-router-dom";
+import CreateContractDialog from "@/components/shared/CreateContractDialog";
 
 interface ShareRecord {
   id: string;
@@ -92,6 +93,12 @@ export default function SharePipelineView({ entityType, entityId }: Props) {
   const [noteShareId, setNoteShareId] = useState("");
   const [noteText, setNoteText] = useState("");
   const [noteExisting, setNoteExisting] = useState("");
+
+  // Contract dialog
+  const [contractOpen, setContractOpen] = useState(false);
+  const [contractClientId, setContractClientId] = useState("");
+  const [contractMaidId, setContractMaidId] = useState("");
+  const [contractShareId, setContractShareId] = useState("");
 
   const fetchShares = async () => {
     const { data } = await supabase
@@ -213,8 +220,12 @@ export default function SharePipelineView({ entityType, entityId }: Props) {
       }
       toast({ title: "Hired as replacement ✅" });
     } else if (pendingStatus === "hired" && hiredAs === "new_contract") {
-      toast({ title: "Hired! Redirecting to enrollment..." });
-      setTimeout(() => navigate(`/client/${pendingShare.client_id}`), 500);
+      // Open contract creation dialog
+      setContractClientId(pendingShare.client_id);
+      setContractMaidId(pendingShare.maid_id);
+      setContractShareId(pendingShare.id);
+      setContractOpen(true);
+      toast({ title: "Hired! Create contract below." });
     } else {
       toast({ title: `Status → ${pendingStatus}` });
     }
@@ -434,6 +445,18 @@ export default function SharePipelineView({ entityType, entityId }: Props) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Contract Creation Dialog */}
+      {contractOpen && (
+        <CreateContractDialog
+          open={contractOpen}
+          onClose={() => setContractOpen(false)}
+          clientId={contractClientId}
+          maidId={contractMaidId}
+          shareId={contractShareId}
+          onCreated={fetchShares}
+        />
+      )}
     </div>
   );
 }
