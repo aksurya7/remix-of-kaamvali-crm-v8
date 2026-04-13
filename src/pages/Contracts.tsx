@@ -172,6 +172,12 @@ export default function Contracts() {
                           <span className="text-xs text-muted-foreground">↔</span>
                           <span className="text-sm font-medium">{c.maid?.name || "—"}</span>
                           <Badge className={`text-[9px] ${STATUS_COLORS[c.status] || ""}`}>{c.status}</Badge>
+                          {daysLeft !== null && daysLeft > 0 && daysLeft <= 30 && (
+                            <Badge className="text-[9px] bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400">⚠️ Expiring Soon</Badge>
+                          )}
+                          {(c.status === "completed" || (daysLeft !== null && daysLeft <= 0)) && (
+                            <Badge className="text-[9px] bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400">🔄 Renewal Pending</Badge>
+                          )}
                           {svcLabel && <Badge variant="outline" className="text-[9px]">{svcLabel}</Badge>}
                         </div>
                         <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground flex-wrap">
