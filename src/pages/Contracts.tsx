@@ -98,6 +98,7 @@ export default function Contracts() {
       if (expiryFilter === "30days" && (days === null || days < 0 || days > 30)) return false;
       if (expiryFilter === "this_month" && (endDate < thisMonthStart || endDate > thisMonthEnd)) return false;
       if (expiryFilter === "next_month" && (endDate < nextMonthStart || endDate > nextMonthEnd)) return false;
+      if (expiryFilter === "renewal_pending" && c.status !== "completed" && (days === null || days > 0)) return false;
     }
     // Date range
     if (dateFrom && c.start_date && new Date(c.start_date) < new Date(dateFrom)) return false;
@@ -138,6 +139,7 @@ export default function Contracts() {
               <SelectItem value="this_month">This Month</SelectItem>
               <SelectItem value="next_month">Next Month</SelectItem>
               <SelectItem value="expired">Expired</SelectItem>
+              <SelectItem value="renewal_pending">Renewal Pending</SelectItem>
             </SelectContent>
           </Select>
         </div>
