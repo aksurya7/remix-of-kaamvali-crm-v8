@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload, Activity, MoreHorizontal, MessageCircle, Trash2, LogOut, UserCircle, FileText, Compass } from "lucide-react";
+import GenieCommandBar from "@/components/layout/GenieCommandBar";
 import {
   DropdownMenu,
   DropdownMenuContent,
