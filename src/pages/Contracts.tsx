@@ -29,6 +29,15 @@ export default function Contracts() {
       const { data } = await supabase.from("contracts").select("*").order("created_at", { ascending: false });
       if (!data) { setLoading(false); return; }
 
+      // Auto-complete expired active contracts
+      const now = new Date();
+      for (const c of data) {
+        if (c.status === "active" && c.end_date && new Date(c.end_date) < now) {
+          await supabase.from("contracts").update({ status: "completed" } as any).eq("id", c.id);
+          c.status = "completed";
+        }
+      }
+
       const clientIds = [...new Set(data.map(c => c.client_id))];
       const maidIds = [...new Set(data.map(c => c.maid_id))];
       const reqIds = [...new Set(data.map(c => c.requirement_id).filter(Boolean))];
