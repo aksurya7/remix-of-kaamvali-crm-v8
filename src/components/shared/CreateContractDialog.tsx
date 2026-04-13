@@ -174,6 +174,19 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
             )}
           </div>
 
+          {/* Template Selection */}
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">Contract Template</Label>
+            <div className="flex gap-2 flex-wrap">
+              {CONTRACT_TEMPLATES.map(t => (
+                <Button key={t.key} type="button" size="sm" variant={selectedTemplate === t.key ? "default" : "outline"}
+                  className="text-xs h-7" onClick={() => applyTemplate(t.key)}>
+                  {t.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+
           {/* Trial */}
           <div className="rounded-md border p-3 space-y-2">
             <p className="text-xs font-semibold text-primary">🧪 Trial</p>
