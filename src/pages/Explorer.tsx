@@ -56,8 +56,14 @@ export default function Explorer() {
     return undefined;
   });
 
-  // Advanced conditions
-  const [advancedConditions, setAdvancedConditions] = useState<FilterCondition[]>([]);
+  // Advanced conditions — seed from URL params (e.g. Genie commands)
+  const [advancedConditions, setAdvancedConditions] = useState<FilterCondition[]>(() => {
+    const budgetMin = params.get("advBudgetMin");
+    if (budgetMin) {
+      return [{ type: "budget", value: { min: budgetMin, max: "" } }];
+    }
+    return [];
+  });
 
   const advancedDefinitions: FilterDefinition[] = useMemo(() => [
     {
