@@ -445,6 +445,18 @@ export default function SharePipelineView({ entityType, entityId }: Props) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Contract Creation Dialog */}
+      {contractOpen && (
+        <CreateContractDialog
+          open={contractOpen}
+          onClose={() => setContractOpen(false)}
+          clientId={contractClientId}
+          maidId={contractMaidId}
+          shareId={contractShareId}
+          onCreated={fetchShares}
+        />
+      )}
     </div>
   );
 }
