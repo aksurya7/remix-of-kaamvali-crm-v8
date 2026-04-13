@@ -33,7 +33,7 @@ export default function ClientProfile() {
   const [logOpen, setLogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [pipelineStages, setPipelineStages] = useState<any[]>([]);
+  const [pipelineStages, setPipelineStages] = useState<any[]>([]); // kept for EditClientDialog
   const [editingServices, setEditingServices] = useState(false);
   const [tempServices, setTempServices] = useState<string[]>([]);
   const [reqExpanded, setReqExpanded] = useState(true);
