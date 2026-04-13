@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
+import { CONTRACT_TEMPLATES } from "@/data/contractTemplates";
 
 interface Props {
   open: boolean;

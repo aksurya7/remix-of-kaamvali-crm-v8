@@ -6,12 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Loader2, FileText, Download, MessageSquare, Upload, Eye } from "lucide-react";
+import { Loader2, FileText, Download, MessageSquare, Upload, Eye, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
 import { logActivity } from "@/lib/activityLogger";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { generateContractPdf, shareContractWhatsApp } from "@/lib/contractPdf";
+import ContractTimeline from "./ContractTimeline";
+import RenewContractDialog from "./RenewContractDialog";
 
 const STATUS_COLORS: Record<string, string> = {
   active: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
@@ -106,14 +108,19 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
   const [cancelReason, setCancelReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [renewOpen, setRenewOpen] = useState(false);
+  const [showTimeline, setShowTimeline] = useState(false);
 
   const getDaysLeft = (endDate: string | null) => {
     if (!endDate) return null;
-    return Math.max(0, Math.ceil((new Date(endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
+    return Math.ceil((new Date(endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
   };
 
   const daysLeft = getDaysLeft(c.end_date);
   const svcLabel = c.requirement ? (labelMap[c.requirement.service_type] || c.requirement.service_type) : null;
+  const isExpiringSoon = daysLeft !== null && daysLeft > 0 && daysLeft <= 30;
+  const isExpired = daysLeft !== null && daysLeft <= 0;
+  const isRenewalPending = (c.status === "completed" || isExpired) && !c.renewal_of;
 
   const updateStatus = async (status: string) => {
     if (status === "cancelled") { setCancelOpen(true); return; }
@@ -154,17 +161,6 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
     transactionId: c.transaction_id,
   });
 
-  const downloadPdf = () => {
-    const pdf = generateContractPdf(getPdfData());
-    pdf.save(`contract_${c.client?.client_name || "contract"}.pdf`);
-  };
-
-  const shareWhatsApp = () => {
-    const phone = c.client?.phone || "";
-    if (!phone) { toast({ title: "No client phone number", variant: "destructive" }); return; }
-    shareContractWhatsApp(getPdfData(), phone);
-  };
-
   return (
     <>
       <div className="rounded-md border p-3 space-y-2">
@@ -176,6 +172,9 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
             {c.maid?.maid_id && <Badge variant="outline" className="text-[9px] font-mono">{c.maid.maid_id}</Badge>}
             <Badge className={`text-[9px] ${STATUS_COLORS[c.status] || ""}`}>{c.status}</Badge>
             {svcLabel && <Badge variant="outline" className="text-[9px]">{svcLabel}</Badge>}
+            {isExpiringSoon && <Badge className="text-[9px] bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400">⚠️ Expiring Soon</Badge>}
+            {isRenewalPending && <Badge className="text-[9px] bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400">🔄 Renewal Pending</Badge>}
+            {c.renewal_of && <Badge variant="outline" className="text-[9px]">Renewed</Badge>}
           </div>
           <div className="flex items-center gap-1">
             {c.status === "active" && (
@@ -212,7 +211,9 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
           {daysLeft !== null && (
             <div>
               <p className="text-[10px] text-muted-foreground">Days Left</p>
-              <p className={`font-bold ${daysLeft <= 7 ? "text-destructive" : daysLeft <= 30 ? "text-yellow-600" : "text-green-600"}`}>{daysLeft}</p>
+              <p className={`font-bold ${daysLeft <= 0 ? "text-destructive" : daysLeft <= 7 ? "text-destructive" : daysLeft <= 30 ? "text-yellow-600" : "text-green-600"}`}>
+                {daysLeft <= 0 ? "Expired" : daysLeft}
+              </p>
             </div>
           )}
           <div>
@@ -251,7 +252,6 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
           )}
         </div>
 
-        {/* Payment Proof */}
         {c.payment_screenshot_url && (
           <div className="flex items-center gap-2">
             <a href={c.payment_screenshot_url} target="_blank" rel="noreferrer" className="text-[10px] text-primary hover:underline flex items-center gap-1">
@@ -270,21 +270,40 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
         {c.custom_terms && (
           <div className="bg-muted/50 rounded p-2">
             <p className="text-[10px] font-semibold text-muted-foreground">📋 Terms</p>
-            <p className="text-[10px] text-foreground">{c.custom_terms}</p>
+            <p className="text-[10px] text-foreground whitespace-pre-line">{c.custom_terms}</p>
           </div>
         )}
 
+        {/* Timeline Toggle */}
+        <button onClick={() => setShowTimeline(!showTimeline)} className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors">
+          {showTimeline ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+          {showTimeline ? "Hide" : "Show"} Timeline
+        </button>
+        {showTimeline && <ContractTimeline contractId={c.id} contract={c} />}
+
         {/* Action Buttons */}
         <div className="flex items-center gap-1 flex-wrap pt-1 border-t">
-          <Button variant="ghost" size="sm" className="h-6 text-[10px] px-2" onClick={downloadPdf}>
+          <Button variant="ghost" size="sm" className="h-6 text-[10px] px-2" onClick={() => {
+            const pdf = generateContractPdf(getPdfData());
+            pdf.save(`contract_${c.client?.client_name || "contract"}.pdf`);
+          }}>
             <Download className="h-3 w-3 mr-1" /> PDF
           </Button>
-          <Button variant="ghost" size="sm" className="h-6 text-[10px] px-2" onClick={shareWhatsApp}>
+          <Button variant="ghost" size="sm" className="h-6 text-[10px] px-2" onClick={() => {
+            const phone = c.client?.phone || "";
+            if (!phone) { toast({ title: "No client phone", variant: "destructive" }); return; }
+            shareContractWhatsApp(getPdfData(), phone);
+          }}>
             <MessageSquare className="h-3 w-3 mr-1" /> WhatsApp
           </Button>
           {c.status === "active" && (
             <Button variant="ghost" size="sm" className="h-6 text-[10px] px-2" onClick={() => setPaymentOpen(true)}>
               <Upload className="h-3 w-3 mr-1" /> Payment Proof
+            </Button>
+          )}
+          {(c.status === "completed" || isExpiringSoon) && (
+            <Button variant="outline" size="sm" className="h-6 text-[10px] px-2 text-purple-600 border-purple-300" onClick={() => setRenewOpen(true)}>
+              <RefreshCw className="h-3 w-3 mr-1" /> Renew
             </Button>
           )}
         </div>
@@ -309,6 +328,9 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
 
       {/* Payment Proof Dialog */}
       <PaymentProofDialog contractId={c.id} open={paymentOpen} onClose={() => setPaymentOpen(false)} onSaved={onRefresh} existing={c} />
+
+      {/* Renew Dialog */}
+      <RenewContractDialog open={renewOpen} onClose={() => setRenewOpen(false)} contract={c} onCreated={onRefresh} />
     </>
   );
 }
