@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload, Activity, MoreHorizontal, MessageCircle, Trash2, LogOut, UserCircle, FileText, Compass } from "lucide-react";
+import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload, Activity, MoreHorizontal, MessageCircle, Trash2, LogOut, UserCircle, FileText, Compass, ClipboardList } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -21,6 +21,7 @@ const navItems = [
   { path: "/clients", label: "Clients", icon: Users },
   { path: "/contracts", label: "Contracts", icon: FileText },
   { path: "/explorer", label: "Explorer", icon: Compass },
+  { path: "/tasks", label: "Tasks", icon: ClipboardList },
   { path: "/chat", label: "Genie", icon: MessageSquare },
   { path: "/upload", label: "Upload", icon: Upload },
   { path: "/admin/logs", label: "Logs", icon: Activity },

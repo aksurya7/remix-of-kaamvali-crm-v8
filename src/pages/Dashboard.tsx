@@ -6,7 +6,7 @@ import { Download, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { exportAllToExcel } from "@/lib/exportUtils";
 import { logActivity } from "@/lib/activityLogger";
-import { subDays, isWithinInterval, startOfDay, endOfDay } from "date-fns";
+import { subDays, isWithinInterval, startOfDay, endOfDay, differenceInDays } from "date-fns";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import DashboardFilters, { DashboardFilterState } from "@/components/dashboard/DashboardFilters";
 import OverviewTab from "@/components/dashboard/OverviewTab";
@@ -31,17 +31,20 @@ export default function Dashboard() {
 
   const [pipelineStages, setPipelineStages] = useState<string[]>([]);
   const [totalCollected, setTotalCollected] = useState(0);
+  const [pendingTaskCount, setPendingTaskCount] = useState(0);
 
   useEffect(() => {
     const fetch = async () => {
-      const [m, c, r, ct, s, ps, cp] = await Promise.all([
+      const [m, c, r, ct, s, ps, cp, sh, al] = await Promise.all([
         supabase.from("maids").select("*").is("deleted_at", null),
         supabase.from("clients").select("*").is("deleted_at", null),
         supabase.from("client_requirements").select("*"),
         supabase.from("contracts").select("*"),
         supabase.from("profile_shares").select("*"),
         supabase.from("pipeline_stages").select("name").order("sort_order"),
-        supabase.from("contract_payments").select("amount"),
+        supabase.from("contract_payments").select("contract_id, amount"),
+        supabase.from("profile_shares").select("id, client_id, status, created_at").eq("status", "shared"),
+        supabase.from("activity_logs").select("related_entity_id, related_entity_type, created_at").order("created_at", { ascending: false }).limit(1000),
       ]);
       setMaids(m.data || []);
       setClients(c.data || []);
@@ -49,7 +52,43 @@ export default function Dashboard() {
       setContracts(ct.data || []);
       setShares(s.data || []);
       setPipelineStages((ps.data || []).map((p: any) => p.name));
-      setTotalCollected((cp.data || []).reduce((s: number, p: any) => s + (p.amount || 0), 0));
+      const paymentData = cp.data || [];
+      setTotalCollected(paymentData.reduce((s: number, p: any) => s + (p.amount || 0), 0));
+
+      // Compute pending task count
+      const now = new Date();
+      let taskCount = 0;
+      const lastActivity: Record<string, string> = {};
+      (al.data || []).forEach((log: any) => {
+        if (log.related_entity_type === "client" && log.related_entity_id && !lastActivity[log.related_entity_id]) {
+          lastActivity[log.related_entity_id] = log.created_at;
+        }
+      });
+      // Follow-ups
+      (c.data || []).forEach((cl: any) => {
+        const last = lastActivity[cl.id] || cl.updated_at || cl.created_at;
+        if (differenceInDays(now, new Date(last)) >= 2 && !["lost", "closed"].includes((cl.pipeline_stage || "").toLowerCase())) taskCount++;
+      });
+      // Shared pending
+      (sh.data || []).forEach((share: any) => {
+        if (differenceInDays(now, new Date(share.created_at)) >= 1) taskCount++;
+      });
+      // Renewals
+      (ct.data || []).forEach((contract: any) => {
+        if (contract.status === "active" && contract.end_date) {
+          const days = differenceInDays(new Date(contract.end_date), now);
+          if (days <= 7 && days >= -3) taskCount++;
+        }
+      });
+      // Payments
+      const paidMap: Record<string, number> = {};
+      paymentData.forEach((p: any) => { paidMap[p.contract_id] = (paidMap[p.contract_id] || 0) + (p.amount || 0); });
+      (ct.data || []).forEach((contract: any) => {
+        if (["active", "completed"].includes(contract.status || "") && (contract.total_fee || 0) > 0) {
+          if ((contract.total_fee || 0) - (paidMap[contract.id] || 0) > 0) taskCount++;
+        }
+      });
+      setPendingTaskCount(taskCount);
       setLoading(false);
     };
     fetch();
@@ -185,6 +224,7 @@ export default function Dashboard() {
             totalLost={totalLost}
             totalCollected={totalCollected}
             pendingPayments={totalRevenue - totalCollected}
+            pendingTasks={pendingTaskCount}
           />
         </TabsContent>
 
