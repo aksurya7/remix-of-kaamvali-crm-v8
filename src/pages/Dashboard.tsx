@@ -91,6 +91,7 @@ export default function Dashboard() {
         }
       });
       setPendingTaskCount(taskCount);
+      setOpenReplacements((rr.data || []).length);
       setLoading(false);
     };
     fetch();
