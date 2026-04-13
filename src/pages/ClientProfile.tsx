@@ -271,6 +271,71 @@ export default function ClientProfile() {
           </Card>
         )}
 
+        {/* Replacements Section */}
+        <Card className="mb-3">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <RefreshCw className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">Replacements</h3>
+              </div>
+              <Link to="/replacements">
+                <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px]">View All</Button>
+              </Link>
+            </div>
+            {/* Active replacement */}
+            {replacementRequests.filter(r => r.status !== "closed").length > 0 ? (
+              <div className="space-y-2 mb-3">
+                <p className="text-[10px] font-semibold text-muted-foreground">Active Requests</p>
+                {replacementRequests.filter(r => r.status !== "closed").map(r => (
+                  <div key={r.id} className="rounded-md border border-border p-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-foreground">{r.reason}</span>
+                      <Badge variant={r.priority === "urgent" ? "destructive" : "secondary"} className="text-[10px]">
+                        {r.status?.replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())}
+                      </Badge>
+                    </div>
+                    <div className="text-muted-foreground mt-1">
+                      {r.current_maid_id && maidNames[r.current_maid_id] && <>Current: {maidNames[r.current_maid_id]}</>}
+                      {r.new_maid_id && maidNames[r.new_maid_id] && <> → New: {maidNames[r.new_maid_id]}</>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground mb-3">No active replacement requests</p>
+            )}
+            {/* Stats */}
+            <div className="grid grid-cols-2 gap-3 text-center">
+              <div className="rounded-md border border-border p-2">
+                <div className="text-lg font-bold text-foreground">{replacementHistory.length}</div>
+                <div className="text-[10px] text-muted-foreground">Total Replacements</div>
+              </div>
+              <div className="rounded-md border border-border p-2">
+                <div className="text-lg font-bold text-foreground">{replacementRequests.filter(r => r.status !== "closed").length}</div>
+                <div className="text-[10px] text-muted-foreground">Active Requests</div>
+              </div>
+            </div>
+            {/* History */}
+            {replacementHistory.length > 0 && (
+              <div className="mt-3">
+                <p className="text-[10px] font-semibold text-muted-foreground mb-1">History</p>
+                <div className="space-y-1">
+                  {replacementHistory.slice(0, 5).map(r => (
+                    <div key={r.id} className="text-xs rounded-md border border-border px-2 py-1.5">
+                      <div className="flex justify-between">
+                        <span>{maidNames[r.old_maid_id] || "—"} → {maidNames[r.new_maid_id] || "—"}</span>
+                        <span className="text-muted-foreground">{r.replacement_date ? format(new Date(r.replacement_date), "dd MMM yy") : "—"}</span>
+                      </div>
+                      {r.reason && <div className="text-muted-foreground">Reason: {r.reason}</div>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Contracts */}
         <Card className="mb-3">
           <CardContent className="p-4">
