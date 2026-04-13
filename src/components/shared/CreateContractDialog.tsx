@@ -29,6 +29,12 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
   const [requirements, setRequirements] = useState<any[]>([]);
   const [selectedReqId, setSelectedReqId] = useState(requirementId || "");
 
+  const DEFAULT_TERMS = `1. Trial period as specified above. If unsatisfactory, replacement will be provided.
+2. Service fee is non-refundable after trial completion.
+3. Replacements are subject to availability and within the allowed limit.
+4. Any changes to schedule must be communicated 24 hours in advance.
+5. Company is not liable for any personal disputes between client and staff.`;
+
   const [form, setForm] = useState({
     trial_days: 2,
     trial_completed: false,
@@ -44,8 +50,10 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
     start_date: today,
     end_date: "",
     replacements_allowed: 3,
-    custom_terms: "",
+    custom_terms: DEFAULT_TERMS,
     notes: "",
+    payment_mode: "",
+    transaction_id: "",
   });
   const [saving, setSaving] = useState(false);
 
