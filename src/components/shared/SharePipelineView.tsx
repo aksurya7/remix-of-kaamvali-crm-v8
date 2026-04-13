@@ -220,8 +220,12 @@ export default function SharePipelineView({ entityType, entityId }: Props) {
       }
       toast({ title: "Hired as replacement ✅" });
     } else if (pendingStatus === "hired" && hiredAs === "new_contract") {
-      toast({ title: "Hired! Redirecting to enrollment..." });
-      setTimeout(() => navigate(`/client/${pendingShare.client_id}`), 500);
+      // Open contract creation dialog
+      setContractClientId(pendingShare.client_id);
+      setContractMaidId(pendingShare.maid_id);
+      setContractShareId(pendingShare.id);
+      setContractOpen(true);
+      toast({ title: "Hired! Create contract below." });
     } else {
       toast({ title: `Status → ${pendingStatus}` });
     }
