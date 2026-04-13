@@ -297,7 +297,7 @@ export default function MaidProfile() {
           </CardContent>
         </Card>
 
-        {/* Replacement History */}
+        {/* Replacement History — past only */}
         {replacementData.length > 0 && (
           <Card className="mb-3">
             <CardContent className="p-4">
@@ -306,35 +306,45 @@ export default function MaidProfile() {
                 <h3 className="text-sm font-semibold text-foreground">Replacement History</h3>
               </div>
               <div className="space-y-2">
-                {replacementData.map((r, i) => (
-                  <div key={r.id + i} className="rounded-md border border-border p-2 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium text-foreground">
+                {replacementData.map((r, i) => {
+                  const startDate = r.replacement_date || r.created_at;
+                  const endDate = r.end_date || r.created_at;
+                  const daysWorked = startDate && endDate
+                    ? differenceInDays(new Date(endDate), new Date(startDate))
+                    : null;
+
+                  return (
+                    <div key={r.id + i} className="rounded-md border border-border p-2.5 text-xs">
+                      <div className="font-medium text-foreground">
                         {clientNames[r.client_id] || "Unknown Client"}
-                      </span>
-                      <Badge variant={r._role === "assigned_as_replacement" ? "default" : "secondary"} className="text-[10px]">
-                        {r._role === "assigned_as_replacement" ? "Assigned" : "Removed"}
-                      </Badge>
+                      </div>
+                      <div className="text-muted-foreground mt-1 space-y-0.5">
+                        <div className="flex flex-wrap gap-x-3">
+                          <span>📅 {startDate ? format(new Date(startDate), "dd MMM yyyy") : "—"} → {endDate ? format(new Date(endDate), "dd MMM yyyy") : "—"}</span>
+                          {daysWorked !== null && daysWorked > 0 && (
+                            <span className="text-foreground font-medium">({daysWorked} days)</span>
+                          )}
+                        </div>
+                        {r.reason && (
+                          <div>Reason: <span className="text-foreground">{r.reason}</span></div>
+                        )}
+                      </div>
                     </div>
-                    <div className="text-muted-foreground mt-1">
-                      {r.replacement_date ? format(new Date(r.replacement_date), "dd MMM yyyy") : "—"}
-                      {r.reason && <> · Reason: {r.reason}</>}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
         )}
 
-        {/* Assignments — Working With */}
+        {/* Current Assignment */}
         <Card className="mb-3">
           <CardContent className="p-4">
             <AssignmentManager entityType="maid" entityId={maid.id} />
           </CardContent>
         </Card>
 
-        {/* Share Pipeline — Shared With Clients */}
+        {/* Profile Activity */}
         <Card className="mb-3">
           <CardContent className="p-4">
             <SharePipelineView entityType="maid" entityId={maid.id} />

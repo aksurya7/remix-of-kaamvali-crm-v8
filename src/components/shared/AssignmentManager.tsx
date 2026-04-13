@@ -127,7 +127,7 @@ export default function AssignmentManager({ entityType, entityId }: Props) {
 
   if (loading) return <div className="flex justify-center py-4"><Loader2 className="h-4 w-4 animate-spin text-primary" /></div>;
 
-  const title = entityType === "client" ? "👥 Assigned Maids" : "👤 Working With";
+  const title = entityType === "client" ? "👥 Assigned Maids" : "📌 Current Assignment";
 
   return (
     <div className="space-y-3">
