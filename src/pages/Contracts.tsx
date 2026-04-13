@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Search, FileText, Eye } from "lucide-react";
+import { useServiceCategories } from "@/hooks/useServiceCategories";
 
 const STATUS_COLORS: Record<string, string> = {
   active: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
@@ -20,33 +21,47 @@ export default function Contracts() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [expiryFilter, setExpiryFilter] = useState("all");
+  const { labelMap } = useServiceCategories();
 
   useEffect(() => {
     const fetch = async () => {
       const { data } = await supabase.from("contracts").select("*").order("created_at", { ascending: false });
       if (!data) { setLoading(false); return; }
 
-      // Fetch client and maid names
       const clientIds = [...new Set(data.map(c => c.client_id))];
       const maidIds = [...new Set(data.map(c => c.maid_id))];
+      const reqIds = [...new Set(data.map(c => c.requirement_id).filter(Boolean))];
 
       const [{ data: clients }, { data: maids }] = await Promise.all([
         supabase.from("clients").select("id, client_name, phone, location").in("id", clientIds),
         supabase.from("maids").select("id, name, phone, work_area").in("id", maidIds),
       ]);
+      let reqData: any[] = [];
+      if (reqIds.length > 0) {
+        const { data } = await supabase.from("client_requirements").select("id, service_type, work_type, hours_needed").in("id", reqIds);
+        reqData = data || [];
+      }
 
-      const clientMap = Object.fromEntries((clients || []).map(c => [c.id, c]));
-      const maidMap = Object.fromEntries((maids || []).map(m => [m.id, m]));
+      const clientMap = Object.fromEntries((clients || []).map((c: any) => [c.id, c]));
+      const maidMap = Object.fromEntries((maids || []).map((m: any) => [m.id, m]));
+      const reqMap = Object.fromEntries(reqData.map((r: any) => [r.id, r]));
 
       setContracts(data.map(c => ({
         ...c,
         client: clientMap[c.client_id],
         maid: maidMap[c.maid_id],
+        requirement: reqMap[c.requirement_id] || null,
       })));
       setLoading(false);
     };
     fetch();
   }, []);
+
+  const getDaysLeft = (endDate: string | null) => {
+    if (!endDate) return null;
+    return Math.ceil((new Date(endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  };
 
   const filtered = contracts.filter(c => {
     if (statusFilter !== "all" && c.status !== statusFilter) return false;
@@ -56,13 +71,16 @@ export default function Contracts() {
       const maidName = c.maid?.name?.toLowerCase() || "";
       return clientName.includes(q) || maidName.includes(q);
     }
+    // Expiry filter
+    if (expiryFilter !== "all") {
+      const days = getDaysLeft(c.end_date);
+      if (days === null) return false;
+      if (expiryFilter === "expired" && days > 0) return false;
+      if (expiryFilter === "7days" && (days < 0 || days > 7)) return false;
+      if (expiryFilter === "30days" && (days < 0 || days > 30)) return false;
+    }
     return true;
   });
-
-  const getDaysLeft = (endDate: string | null) => {
-    if (!endDate) return null;
-    return Math.max(0, Math.ceil((new Date(endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
-  };
 
   return (
     <AppLayout>
@@ -87,6 +105,15 @@ export default function Contracts() {
               <SelectItem value="cancelled">Cancelled</SelectItem>
             </SelectContent>
           </Select>
+          <Select value={expiryFilter} onValueChange={setExpiryFilter}>
+            <SelectTrigger className="w-[150px] h-9 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Expiry</SelectItem>
+              <SelectItem value="7days">Expiring in 7 days</SelectItem>
+              <SelectItem value="30days">Expiring in 30 days</SelectItem>
+              <SelectItem value="expired">Expired</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {loading ? (
@@ -97,6 +124,7 @@ export default function Contracts() {
           <div className="space-y-2">
             {filtered.map(c => {
               const daysLeft = getDaysLeft(c.end_date);
+              const svcLabel = c.requirement ? (labelMap[c.requirement.service_type] || c.requirement.service_type) : null;
               return (
                 <Card key={c.id}>
                   <CardContent className="p-3">
@@ -107,19 +135,23 @@ export default function Contracts() {
                           <span className="text-xs text-muted-foreground">↔</span>
                           <span className="text-sm font-medium">{c.maid?.name || "—"}</span>
                           <Badge className={`text-[9px] ${STATUS_COLORS[c.status] || ""}`}>{c.status}</Badge>
+                          {svcLabel && <Badge variant="outline" className="text-[9px]">{svcLabel}</Badge>}
                         </div>
                         <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground flex-wrap">
                           <span>{c.contract_duration_months}mo</span>
                           {c.start_date && <span>Start: {new Date(c.start_date).toLocaleDateString()}</span>}
                           {c.end_date && <span>End: {new Date(c.end_date).toLocaleDateString()}</span>}
                           {daysLeft !== null && (
-                            <span className={`font-semibold ${daysLeft <= 7 ? "text-destructive" : daysLeft <= 30 ? "text-yellow-600" : "text-green-600"}`}>
-                              {daysLeft} days left
+                            <span className={`font-semibold ${daysLeft <= 0 ? "text-destructive" : daysLeft <= 7 ? "text-destructive" : daysLeft <= 30 ? "text-yellow-600" : "text-green-600"}`}>
+                              {daysLeft <= 0 ? "Expired" : `${daysLeft} days left`}
                             </span>
                           )}
                           {c.fee_type && <span>Fee: {c.fee_type.replace(/_/g, " ")}</span>}
                           {c.total_fee > 0 && <span>₹{c.total_fee.toLocaleString()}</span>}
                         </div>
+                        {c.status === "cancelled" && c.cancel_reason && (
+                          <p className="text-[10px] text-destructive mt-1">Reason: {c.cancel_reason}</p>
+                        )}
                       </div>
                       <div className="flex gap-1">
                         <Link to={`/client/${c.client_id}`}>

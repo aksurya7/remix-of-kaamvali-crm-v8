@@ -145,6 +145,7 @@ export default function ClientProfile() {
                   <InfoRow icon={<MapPin className="h-3.5 w-3.5" />} label="Location" value={client.location || "—"} />
                   <InfoRow icon={<IndianRupee className="h-3.5 w-3.5" />} label="Budget" value={`₹${(client.budget_min / 1000).toFixed(0)}-${(client.budget_max / 1000).toFixed(0)}K`} />
                   {client.email && <InfoRow icon={<Mail className="h-3.5 w-3.5" />} label="Email" value={client.email} />}
+                  <InfoRow icon={<User className="h-3.5 w-3.5" />} label="Assigned To" value={client.assigned_to || "Unassigned"} />
                 </div>
               </div>
             </div>
