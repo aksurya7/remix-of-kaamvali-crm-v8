@@ -60,7 +60,7 @@ export default function Explorer() {
   const [advancedConditions, setAdvancedConditions] = useState<FilterCondition[]>(() => {
     const budgetMin = params.get("advBudgetMin");
     if (budgetMin) {
-      return [{ type: "budget", value: { min: budgetMin, max: "" } }];
+      return [{ id: crypto.randomUUID(), type: "budget", label: "Budget Range", value: { min: budgetMin, max: "" } }];
     }
     return [];
   });
