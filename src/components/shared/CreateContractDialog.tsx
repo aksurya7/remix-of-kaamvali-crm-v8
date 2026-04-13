@@ -1,0 +1,217 @@
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  clientId: string;
+  maidId: string;
+  requirementId?: string | null;
+  shareId?: string | null;
+  onCreated?: () => void;
+}
+
+export default function CreateContractDialog({ open, onClose, clientId, maidId, requirementId, shareId, onCreated }: Props) {
+  const { toast } = useToast();
+  const today = new Date().toISOString().split("T")[0];
+
+  const [form, setForm] = useState({
+    contract_duration_months: 12,
+    custom_duration: "",
+    start_date: today,
+    end_date: "",
+    trial_days: 2,
+    trial_completed: false,
+    fee_type: "salary_based",
+    total_fee: 0,
+    fee_received: false,
+    advance_taken: false,
+    advance_amount: 0,
+    advance_reason: "",
+    replacements_allowed: 3,
+    custom_terms: "",
+    notes: "",
+  });
+  const [saving, setSaving] = useState(false);
+
+  const onChange = (k: string, v: any) => {
+    const next = { ...form, [k]: v };
+    // Auto-calc end date
+    if (k === "start_date" || k === "contract_duration_months") {
+      const start = k === "start_date" ? v : next.start_date;
+      const months = k === "contract_duration_months" ? v : next.contract_duration_months;
+      if (start && months > 0) {
+        const d = new Date(start);
+        d.setMonth(d.getMonth() + months);
+        next.end_date = d.toISOString().split("T")[0];
+      }
+    }
+    setForm(next);
+  };
+
+  // Init end_date on mount
+  useState(() => {
+    const d = new Date(today);
+    d.setMonth(d.getMonth() + 12);
+    setForm(prev => ({ ...prev, end_date: d.toISOString().split("T")[0] }));
+  });
+
+  const save = async () => {
+    setSaving(true);
+    const { error } = await supabase.from("contracts").insert({
+      client_id: clientId,
+      maid_id: maidId,
+      requirement_id: requirementId || null,
+      share_id: shareId || null,
+      contract_duration_months: form.contract_duration_months,
+      custom_duration: form.custom_duration || null,
+      start_date: form.start_date,
+      end_date: form.end_date || null,
+      trial_days: form.trial_days,
+      trial_completed: form.trial_completed,
+      fee_type: form.fee_type,
+      total_fee: form.total_fee,
+      fee_received: form.fee_received,
+      advance_taken: form.advance_taken,
+      advance_amount: form.advance_taken ? form.advance_amount : 0,
+      advance_reason: form.advance_taken ? form.advance_reason : null,
+      replacements_allowed: form.replacements_allowed,
+      custom_terms: form.custom_terms || null,
+      notes: form.notes || null,
+      status: "active",
+    } as any);
+
+    setSaving(false);
+    if (error) {
+      toast({ title: "Error creating contract", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Contract created ✅" });
+    onCreated?.();
+    onClose();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="text-sm">📄 Create Contract</DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {/* Duration */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs">Duration (months)</Label>
+              <Input type="number" min={1} className="h-8 text-xs" value={form.contract_duration_months} onChange={e => onChange("contract_duration_months", parseInt(e.target.value) || 1)} />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Custom Duration</Label>
+              <Input className="h-8 text-xs" placeholder="e.g. 45 days" value={form.custom_duration} onChange={e => onChange("custom_duration", e.target.value)} />
+            </div>
+          </div>
+
+          {/* Dates */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs">Start Date</Label>
+              <Input type="date" className="h-8 text-xs" value={form.start_date} onChange={e => onChange("start_date", e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">End Date</Label>
+              <Input type="date" className="h-8 text-xs" value={form.end_date} onChange={e => onChange("end_date", e.target.value)} />
+            </div>
+          </div>
+
+          {/* Trial */}
+          <div className="rounded-md border p-3 space-y-2">
+            <p className="text-xs font-semibold text-primary">🧪 Trial</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label className="text-xs">Trial Days</Label>
+                <Input type="number" min={0} className="h-8 text-xs" value={form.trial_days} onChange={e => onChange("trial_days", parseInt(e.target.value) || 0)} />
+              </div>
+              <div className="flex items-center gap-2 pt-4">
+                <Switch checked={form.trial_completed} onCheckedChange={v => onChange("trial_completed", v)} />
+                <Label className="text-xs">Trial Completed</Label>
+              </div>
+            </div>
+          </div>
+
+          {/* Payment */}
+          <div className="rounded-md border p-3 space-y-2">
+            <p className="text-xs font-semibold text-primary">💰 Payment</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label className="text-xs">Fee Type</Label>
+                <Select value={form.fee_type} onValueChange={v => onChange("fee_type", v)}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="salary_based">Salary Based (1 month)</SelectItem>
+                    <SelectItem value="fixed">Fixed</SelectItem>
+                    <SelectItem value="custom">Custom</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Total Fee (₹)</Label>
+                <Input type="number" min={0} className="h-8 text-xs" value={form.total_fee} onChange={e => onChange("total_fee", parseInt(e.target.value) || 0)} />
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Switch checked={form.fee_received} onCheckedChange={v => onChange("fee_received", v)} />
+              <Label className="text-xs">Fee Received</Label>
+            </div>
+          </div>
+
+          {/* Advance */}
+          <div className="rounded-md border p-3 space-y-2">
+            <div className="flex items-center gap-2">
+              <Switch checked={form.advance_taken} onCheckedChange={v => onChange("advance_taken", v)} />
+              <Label className="text-xs font-semibold">Advance Taken</Label>
+            </div>
+            {form.advance_taken && (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs">Amount (₹)</Label>
+                  <Input type="number" min={0} className="h-8 text-xs" value={form.advance_amount} onChange={e => onChange("advance_amount", parseInt(e.target.value) || 0)} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Reason</Label>
+                  <Input className="h-8 text-xs" value={form.advance_reason} onChange={e => onChange("advance_reason", e.target.value)} />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Replacements */}
+          <div className="space-y-1">
+            <Label className="text-xs">Replacements Allowed</Label>
+            <Input type="number" min={0} className="h-8 text-xs w-24" value={form.replacements_allowed} onChange={e => onChange("replacements_allowed", parseInt(e.target.value) || 0)} />
+          </div>
+
+          {/* Custom Terms */}
+          <div className="space-y-1">
+            <Label className="text-xs">Custom Terms / Deal Notes</Label>
+            <Textarea className="text-xs" rows={3} placeholder="Any special deal terms..." value={form.custom_terms} onChange={e => onChange("custom_terms", e.target.value)} />
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+          <Button size="sm" onClick={save} disabled={saving}>
+            {saving ? "Creating..." : "Create Contract"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
