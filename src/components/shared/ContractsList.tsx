@@ -37,15 +37,15 @@ export default function ContractsList({ clientId }: Props) {
     if (data && data.length > 0) {
       const maidIds = [...new Set(data.map(c => c.maid_id))];
       const reqIds = [...new Set(data.map(c => c.requirement_id).filter(Boolean))];
-      const fetches: Promise<any>[] = [
-        supabase.from("maids").select("id, name, maid_id").in("id", maidIds),
-      ];
+      
+      const { data: maids } = await supabase.from("maids").select("id, name, maid_id").in("id", maidIds);
+      const maidMap = Object.fromEntries((maids || []).map((m: any) => [m.id, m]));
+      
+      let reqMap: Record<string, any> = {};
       if (reqIds.length > 0) {
-        fetches.push(supabase.from("client_requirements").select("id, service_type, work_type").in("id", reqIds));
+        const { data: reqs } = await supabase.from("client_requirements").select("id, service_type, work_type").in("id", reqIds);
+        reqMap = Object.fromEntries((reqs || []).map((r: any) => [r.id, r]));
       }
-      const results = await Promise.all(fetches);
-      const maidMap = Object.fromEntries((results[0].data || []).map((m: any) => [m.id, m]));
-      const reqMap = reqIds.length > 0 ? Object.fromEntries((results[1]?.data || []).map((r: any) => [r.id, r])) : {};
 
       setContracts(data.map(c => ({ ...c, maid: maidMap[c.maid_id], requirement: reqMap[c.requirement_id] || null })));
     } else {
