@@ -32,10 +32,11 @@ export default function Dashboard() {
   const [pipelineStages, setPipelineStages] = useState<string[]>([]);
   const [totalCollected, setTotalCollected] = useState(0);
   const [pendingTaskCount, setPendingTaskCount] = useState(0);
+  const [openReplacements, setOpenReplacements] = useState(0);
 
   useEffect(() => {
     const fetch = async () => {
-      const [m, c, r, ct, s, ps, cp, sh, al] = await Promise.all([
+      const [m, c, r, ct, s, ps, cp, sh, al, rr] = await Promise.all([
         supabase.from("maids").select("*").is("deleted_at", null),
         supabase.from("clients").select("*").is("deleted_at", null),
         supabase.from("client_requirements").select("*"),
@@ -45,6 +46,7 @@ export default function Dashboard() {
         supabase.from("contract_payments").select("contract_id, amount"),
         supabase.from("profile_shares").select("id, client_id, status, created_at").eq("status", "shared"),
         supabase.from("activity_logs").select("related_entity_id, related_entity_type, created_at").order("created_at", { ascending: false }).limit(1000),
+        supabase.from("replacement_requests").select("id, status").in("status", ["open", "searching"]),
       ]);
       setMaids(m.data || []);
       setClients(c.data || []);
@@ -89,6 +91,7 @@ export default function Dashboard() {
         }
       });
       setPendingTaskCount(taskCount);
+      setOpenReplacements((rr.data || []).length);
       setLoading(false);
     };
     fetch();
@@ -225,6 +228,7 @@ export default function Dashboard() {
             totalCollected={totalCollected}
             pendingPayments={totalRevenue - totalCollected}
             pendingTasks={pendingTaskCount}
+            openReplacements={openReplacements}
           />
         </TabsContent>
 
