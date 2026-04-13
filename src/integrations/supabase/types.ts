@@ -542,6 +542,8 @@ export type Database = {
           id: string
           maid_id: string
           notes: string | null
+          payment_mode: string | null
+          payment_screenshot_url: string | null
           replacements_allowed: number | null
           replacements_used: number | null
           requirement_id: string | null
@@ -549,6 +551,7 @@ export type Database = {
           start_date: string | null
           status: string | null
           total_fee: number | null
+          transaction_id: string | null
           trial_completed: boolean | null
           trial_days: number | null
           updated_at: string
@@ -570,6 +573,8 @@ export type Database = {
           id?: string
           maid_id: string
           notes?: string | null
+          payment_mode?: string | null
+          payment_screenshot_url?: string | null
           replacements_allowed?: number | null
           replacements_used?: number | null
           requirement_id?: string | null
@@ -577,6 +582,7 @@ export type Database = {
           start_date?: string | null
           status?: string | null
           total_fee?: number | null
+          transaction_id?: string | null
           trial_completed?: boolean | null
           trial_days?: number | null
           updated_at?: string
@@ -598,6 +604,8 @@ export type Database = {
           id?: string
           maid_id?: string
           notes?: string | null
+          payment_mode?: string | null
+          payment_screenshot_url?: string | null
           replacements_allowed?: number | null
           replacements_used?: number | null
           requirement_id?: string | null
@@ -605,6 +613,7 @@ export type Database = {
           start_date?: string | null
           status?: string | null
           total_fee?: number | null
+          transaction_id?: string | null
           trial_completed?: boolean | null
           trial_days?: number | null
           updated_at?: string
