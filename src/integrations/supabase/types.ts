@@ -544,12 +544,14 @@ export type Database = {
           notes: string | null
           payment_mode: string | null
           payment_screenshot_url: string | null
+          renewal_of: string | null
           replacements_allowed: number | null
           replacements_used: number | null
           requirement_id: string | null
           share_id: string | null
           start_date: string | null
           status: string | null
+          template_type: string | null
           total_fee: number | null
           transaction_id: string | null
           trial_completed: boolean | null
@@ -575,12 +577,14 @@ export type Database = {
           notes?: string | null
           payment_mode?: string | null
           payment_screenshot_url?: string | null
+          renewal_of?: string | null
           replacements_allowed?: number | null
           replacements_used?: number | null
           requirement_id?: string | null
           share_id?: string | null
           start_date?: string | null
           status?: string | null
+          template_type?: string | null
           total_fee?: number | null
           transaction_id?: string | null
           trial_completed?: boolean | null
@@ -606,12 +610,14 @@ export type Database = {
           notes?: string | null
           payment_mode?: string | null
           payment_screenshot_url?: string | null
+          renewal_of?: string | null
           replacements_allowed?: number | null
           replacements_used?: number | null
           requirement_id?: string | null
           share_id?: string | null
           start_date?: string | null
           status?: string | null
+          template_type?: string | null
           total_fee?: number | null
           transaction_id?: string | null
           trial_completed?: boolean | null
