@@ -23,6 +23,7 @@ import ClientRequirementsManager from "@/components/shared/ClientRequirementsMan
 import ReplacementTracker from "@/components/shared/ReplacementTracker";
 import EditClientDialog from "@/components/EditClientDialog";
 import ServiceSelector from "@/components/shared/ServiceSelector";
+import ContractsList from "@/components/shared/ContractsList";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 
 export default function ClientProfile() {
@@ -260,6 +261,13 @@ export default function ClientProfile() {
             </CardContent>
           </Card>
         )}
+
+        {/* Contracts */}
+        <Card className="mb-3">
+          <CardContent className="p-4">
+            <ContractsList clientId={client.id} />
+          </CardContent>
+        </Card>
 
         {/* Share Pipeline */}
         <Card className="mb-3">
