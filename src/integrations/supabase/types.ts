@@ -524,6 +524,47 @@ export type Database = {
         }
         Relationships: []
       }
+      contract_payments: {
+        Row: {
+          amount: number
+          contract_id: string
+          created_at: string
+          id: string
+          note: string | null
+          payment_mode: string
+          screenshot_url: string | null
+          transaction_id: string | null
+        }
+        Insert: {
+          amount?: number
+          contract_id: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          payment_mode?: string
+          screenshot_url?: string | null
+          transaction_id?: string | null
+        }
+        Update: {
+          amount?: number
+          contract_id?: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          payment_mode?: string
+          screenshot_url?: string | null
+          transaction_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_payments_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contracts: {
         Row: {
           advance_amount: number | null
