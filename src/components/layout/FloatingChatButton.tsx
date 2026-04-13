@@ -99,9 +99,6 @@ export default function FloatingChatButton() {
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Hide on public/login pages
-  if (pathname.startsWith("/share/") || pathname === "/login" || pathname === "/pending") return null;
-
   const q = query.toLowerCase().trim();
   const suggestions = q.length >= 2
     ? COMMAND_RULES.filter((r) => r.keywords.some((kw) => kw.includes(q) || q.includes(kw)))
@@ -118,33 +115,28 @@ export default function FloatingChatButton() {
     setQuery("");
   }, []);
 
-  const handleSelect = (rule: CommandRule) => {
+  const handleSelect = useCallback((rule: CommandRule) => {
     rule.action(navigate);
-    handleClose();
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && suggestions.length > 0) {
-      e.preventDefault();
-      handleSelect(suggestions[0]);
-    }
-    if (e.key === "Escape") {
-      handleClose();
-    }
-  };
+    setOpen(false);
+    setQuery("");
+  }, [navigate]);
 
   // Ctrl+K global shortcut
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
-        if (open) handleClose();
-        else handleOpen();
+        setOpen(prev => !prev);
       }
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, [open, handleOpen, handleClose]);
+  }, []);
+
+  // Focus input when opened
+  useEffect(() => {
+    if (open) setTimeout(() => inputRef.current?.focus(), 50);
+  }, [open]);
 
   // Close on outside click
   useEffect(() => {
@@ -157,6 +149,19 @@ export default function FloatingChatButton() {
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, [open, handleClose]);
+
+  // Hide on public/login pages
+  if (pathname.startsWith("/share/") || pathname === "/login" || pathname === "/pending") return null;
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && suggestions.length > 0) {
+      e.preventDefault();
+      handleSelect(suggestions[0]);
+    }
+    if (e.key === "Escape") {
+      handleClose();
+    }
+  };
 
   return (
     <>
