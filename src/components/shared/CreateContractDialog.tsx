@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { logActivity } from "@/lib/activityLogger";
+import { useServiceCategories } from "@/hooks/useServiceCategories";
 
 interface Props {
   open: boolean;
@@ -21,7 +23,11 @@ interface Props {
 
 export default function CreateContractDialog({ open, onClose, clientId, maidId, requirementId, shareId, onCreated }: Props) {
   const { toast } = useToast();
+  const { labelMap } = useServiceCategories();
   const today = new Date().toISOString().split("T")[0];
+
+  const [requirements, setRequirements] = useState<any[]>([]);
+  const [selectedReqId, setSelectedReqId] = useState(requirementId || "");
 
   const [form, setForm] = useState({
     contract_duration_months: 12,
@@ -42,9 +48,24 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
   });
   const [saving, setSaving] = useState(false);
 
+  // Fetch requirements for this client
+  useEffect(() => {
+    if (!open) return;
+    const fetchReqs = async () => {
+      const { data } = await supabase
+        .from("client_requirements")
+        .select("id, service_type, work_type, status")
+        .eq("client_id", clientId)
+        .order("created_at", { ascending: false });
+      setRequirements(data || []);
+      if (requirementId) setSelectedReqId(requirementId);
+      else if (data && data.length === 1) setSelectedReqId(data[0].id);
+    };
+    fetchReqs();
+  }, [open, clientId, requirementId]);
+
   const onChange = (k: string, v: any) => {
     const next = { ...form, [k]: v };
-    // Auto-calc end date
     if (k === "start_date" || k === "contract_duration_months") {
       const start = k === "start_date" ? v : next.start_date;
       const months = k === "contract_duration_months" ? v : next.contract_duration_months;
@@ -57,19 +78,23 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
     setForm(next);
   };
 
-  // Init end_date on mount
-  useState(() => {
+  // Init end_date
+  useEffect(() => {
     const d = new Date(today);
     d.setMonth(d.getMonth() + 12);
     setForm(prev => ({ ...prev, end_date: d.toISOString().split("T")[0] }));
-  });
+  }, []);
 
   const save = async () => {
+    if (!selectedReqId) {
+      toast({ title: "Please select a requirement", variant: "destructive" });
+      return;
+    }
     setSaving(true);
     const { error } = await supabase.from("contracts").insert({
       client_id: clientId,
       maid_id: maidId,
-      requirement_id: requirementId || null,
+      requirement_id: selectedReqId,
       share_id: shareId || null,
       contract_duration_months: form.contract_duration_months,
       custom_duration: form.custom_duration || null,
@@ -94,6 +119,7 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
       toast({ title: "Error creating contract", description: error.message, variant: "destructive" });
       return;
     }
+    logActivity("client_edited", "Contract created", "client", clientId, { maid_id: maidId, requirement_id: selectedReqId });
     toast({ title: "Contract created ✅" });
     onCreated?.();
     onClose();
@@ -107,6 +133,25 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
         </DialogHeader>
 
         <div className="space-y-4">
+          {/* Requirement Selection */}
+          <div className="space-y-1">
+            <Label className="text-xs font-semibold">Requirement *</Label>
+            {requirements.length === 0 ? (
+              <p className="text-xs text-destructive">No requirements found for this client.</p>
+            ) : (
+              <Select value={selectedReqId} onValueChange={setSelectedReqId}>
+                <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select requirement..." /></SelectTrigger>
+                <SelectContent>
+                  {requirements.map(r => (
+                    <SelectItem key={r.id} value={r.id}>
+                      {labelMap[r.service_type] || r.service_type} • {r.work_type?.replace(/_/g, " ")} • {r.status}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+
           {/* Duration */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
@@ -207,7 +252,7 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
 
         <DialogFooter>
           <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
-          <Button size="sm" onClick={save} disabled={saving}>
+          <Button size="sm" onClick={save} disabled={saving || !selectedReqId}>
             {saving ? "Creating..." : "Create Contract"}
           </Button>
         </DialogFooter>
