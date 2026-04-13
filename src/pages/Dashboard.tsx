@@ -224,6 +224,7 @@ export default function Dashboard() {
             totalLost={totalLost}
             totalCollected={totalCollected}
             pendingPayments={totalRevenue - totalCollected}
+            pendingTasks={pendingTaskCount}
           />
         </TabsContent>
 
