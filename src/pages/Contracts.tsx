@@ -7,8 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Search, FileText, Eye } from "lucide-react";
+import { Loader2, Search, FileText, Eye, Download } from "lucide-react";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
+import { generateContractPdf } from "@/lib/contractPdf";
 
 const STATUS_COLORS: Record<string, string> = {
   active: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
@@ -22,6 +23,8 @@ export default function Contracts() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [expiryFilter, setExpiryFilter] = useState("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const { labelMap } = useServiceCategories();
 
   useEffect(() => {
@@ -29,7 +32,6 @@ export default function Contracts() {
       const { data } = await supabase.from("contracts").select("*").order("created_at", { ascending: false });
       if (!data) { setLoading(false); return; }
 
-      // Auto-complete expired active contracts
       const now = new Date();
       for (const c of data) {
         if (c.status === "active" && c.end_date && new Date(c.end_date) < now) {
@@ -72,22 +74,34 @@ export default function Contracts() {
     return Math.ceil((new Date(endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
   };
 
+  const now = new Date();
+  const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const thisMonthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const nextMonthEnd = new Date(now.getFullYear(), now.getMonth() + 2, 0);
+
   const filtered = contracts.filter(c => {
     if (statusFilter !== "all" && c.status !== statusFilter) return false;
     if (search) {
       const q = search.toLowerCase();
       const clientName = c.client?.client_name?.toLowerCase() || "";
       const maidName = c.maid?.name?.toLowerCase() || "";
-      return clientName.includes(q) || maidName.includes(q);
+      if (!clientName.includes(q) && !maidName.includes(q)) return false;
     }
     // Expiry filter
     if (expiryFilter !== "all") {
+      const endDate = c.end_date ? new Date(c.end_date) : null;
+      if (!endDate) return false;
       const days = getDaysLeft(c.end_date);
-      if (days === null) return false;
-      if (expiryFilter === "expired" && days > 0) return false;
-      if (expiryFilter === "7days" && (days < 0 || days > 7)) return false;
-      if (expiryFilter === "30days" && (days < 0 || days > 30)) return false;
+      if (expiryFilter === "expired" && (days === null || days > 0)) return false;
+      if (expiryFilter === "7days" && (days === null || days < 0 || days > 7)) return false;
+      if (expiryFilter === "30days" && (days === null || days < 0 || days > 30)) return false;
+      if (expiryFilter === "this_month" && (endDate < thisMonthStart || endDate > thisMonthEnd)) return false;
+      if (expiryFilter === "next_month" && (endDate < nextMonthStart || endDate > nextMonthEnd)) return false;
     }
+    // Date range
+    if (dateFrom && c.start_date && new Date(c.start_date) < new Date(dateFrom)) return false;
+    if (dateTo && c.start_date && new Date(c.start_date) > new Date(dateTo)) return false;
     return true;
   });
 
@@ -98,15 +112,16 @@ export default function Contracts() {
           <h1 className="text-xl font-bold flex items-center gap-2">
             <FileText className="h-5 w-5 text-primary" /> Contracts
           </h1>
+          <p className="text-xs text-muted-foreground">{filtered.length} contracts</p>
         </div>
 
-        <div className="flex gap-2 mb-4 flex-wrap">
-          <div className="relative flex-1 min-w-[200px]">
+        <div className="flex gap-2 mb-3 flex-wrap">
+          <div className="relative flex-1 min-w-[180px]">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input className="pl-9 h-9 text-sm" placeholder="Search client or maid..." value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[130px] h-9 text-xs"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-[120px] h-9 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Status</SelectItem>
               <SelectItem value="active">Active</SelectItem>
@@ -120,9 +135,22 @@ export default function Contracts() {
               <SelectItem value="all">All Expiry</SelectItem>
               <SelectItem value="7days">Expiring in 7 days</SelectItem>
               <SelectItem value="30days">Expiring in 30 days</SelectItem>
+              <SelectItem value="this_month">This Month</SelectItem>
+              <SelectItem value="next_month">Next Month</SelectItem>
               <SelectItem value="expired">Expired</SelectItem>
             </SelectContent>
           </Select>
+        </div>
+
+        {/* Date range row */}
+        <div className="flex gap-2 mb-4 flex-wrap items-center">
+          <span className="text-xs text-muted-foreground">Date Range:</span>
+          <Input type="date" className="h-8 text-xs w-[140px]" value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
+          <span className="text-xs text-muted-foreground">to</span>
+          <Input type="date" className="h-8 text-xs w-[140px]" value={dateTo} onChange={e => setDateTo(e.target.value)} />
+          {(dateFrom || dateTo) && (
+            <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => { setDateFrom(""); setDateTo(""); }}>Clear</Button>
+          )}
         </div>
 
         {loading ? (
@@ -147,7 +175,7 @@ export default function Contracts() {
                           {svcLabel && <Badge variant="outline" className="text-[9px]">{svcLabel}</Badge>}
                         </div>
                         <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground flex-wrap">
-                          <span>{c.contract_duration_months}mo</span>
+                          <span>{c.custom_duration || `${c.contract_duration_months}mo`}</span>
                           {c.start_date && <span>Start: {new Date(c.start_date).toLocaleDateString()}</span>}
                           {c.end_date && <span>End: {new Date(c.end_date).toLocaleDateString()}</span>}
                           {daysLeft !== null && (
@@ -157,12 +185,31 @@ export default function Contracts() {
                           )}
                           {c.fee_type && <span>Fee: {c.fee_type.replace(/_/g, " ")}</span>}
                           {c.total_fee > 0 && <span>₹{c.total_fee.toLocaleString()}</span>}
+                          {c.payment_mode && <span>via {c.payment_mode}</span>}
                         </div>
                         {c.status === "cancelled" && c.cancel_reason && (
                           <p className="text-[10px] text-destructive mt-1">Reason: {c.cancel_reason}</p>
                         )}
                       </div>
                       <div className="flex gap-1">
+                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Download PDF"
+                          onClick={() => {
+                            const pdf = generateContractPdf({
+                              clientName: c.client?.client_name || "—", maidName: c.maid?.name || "—",
+                              service: svcLabel || "—", workType: c.requirement?.work_type?.replace(/_/g, " ") || "—",
+                              duration: c.custom_duration || `${c.contract_duration_months} months`,
+                              startDate: c.start_date ? new Date(c.start_date).toLocaleDateString("en-IN") : "—",
+                              endDate: c.end_date ? new Date(c.end_date).toLocaleDateString("en-IN") : "—",
+                              feeType: c.fee_type || "—", totalFee: c.total_fee || 0,
+                              feeReceived: c.fee_received || false, advanceTaken: c.advance_taken || false,
+                              advanceAmount: c.advance_amount || 0, replacementsAllowed: c.replacements_allowed || 3,
+                              trialDays: c.trial_days || 2, customTerms: c.custom_terms,
+                              paymentMode: c.payment_mode, transactionId: c.transaction_id,
+                            });
+                            pdf.save(`contract_${c.client?.client_name || "contract"}.pdf`);
+                          }}>
+                          <Download className="h-3.5 w-3.5" />
+                        </Button>
                         <Link to={`/client/${c.client_id}`}>
                           <Button variant="ghost" size="icon" className="h-7 w-7" title="View Client"><Eye className="h-3.5 w-3.5" /></Button>
                         </Link>

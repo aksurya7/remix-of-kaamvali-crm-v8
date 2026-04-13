@@ -29,6 +29,12 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
   const [requirements, setRequirements] = useState<any[]>([]);
   const [selectedReqId, setSelectedReqId] = useState(requirementId || "");
 
+  const DEFAULT_TERMS = `1. Trial period as specified above. If unsatisfactory, replacement will be provided.
+2. Service fee is non-refundable after trial completion.
+3. Replacements are subject to availability and within the allowed limit.
+4. Any changes to schedule must be communicated 24 hours in advance.
+5. Company is not liable for any personal disputes between client and staff.`;
+
   const [form, setForm] = useState({
     trial_days: 2,
     trial_completed: false,
@@ -44,8 +50,10 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
     start_date: today,
     end_date: "",
     replacements_allowed: 3,
-    custom_terms: "",
+    custom_terms: DEFAULT_TERMS,
     notes: "",
+    payment_mode: "",
+    transaction_id: "",
   });
   const [saving, setSaving] = useState(false);
 
@@ -108,7 +116,8 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
       replacements_allowed: form.replacements_allowed,
       custom_terms: form.custom_terms || null,
       notes: form.notes || null,
-      status: "active",
+      payment_mode: form.payment_mode || null,
+      transaction_id: form.transaction_id || null,
     } as any);
 
     setSaving(false);
@@ -208,6 +217,25 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
                   <div className="space-y-1">
                     <Label className="text-xs">Total Fee (₹)</Label>
                     <Input type="number" min={0} className="h-8 text-xs" value={form.total_fee} onChange={e => onChange("total_fee", parseInt(e.target.value) || 0)} />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Payment Mode</Label>
+                    <Select value={form.payment_mode} onValueChange={v => onChange("payment_mode", v)}>
+                      <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select..." /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="upi">UPI</SelectItem>
+                        <SelectItem value="cash">Cash</SelectItem>
+                        <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                        <SelectItem value="cheque">Cheque</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Transaction ID</Label>
+                    <Input className="h-8 text-xs" placeholder="Reference..." value={form.transaction_id} onChange={e => onChange("transaction_id", e.target.value)} />
                   </div>
                 </div>
                 <div className="flex items-center gap-2">

@@ -3,13 +3,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Loader2, FileText } from "lucide-react";
+import { Loader2, FileText, Download, MessageSquare, Upload, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
 import { logActivity } from "@/lib/activityLogger";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
+import { generateContractPdf, shareContractWhatsApp } from "@/lib/contractPdf";
 
 const STATUS_COLORS: Record<string, string> = {
   active: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
@@ -35,7 +37,6 @@ export default function ContractsList({ clientId }: Props) {
       .order("created_at", { ascending: false });
 
     if (data && data.length > 0) {
-      // Auto-complete expired contracts
       const now = new Date();
       for (const c of data) {
         if (c.status === "active" && c.end_date && new Date(c.end_date) < now) {
@@ -45,17 +46,20 @@ export default function ContractsList({ clientId }: Props) {
       }
       const maidIds = [...new Set(data.map(c => c.maid_id))];
       const reqIds = [...new Set(data.map(c => c.requirement_id).filter(Boolean))];
-      
-      const { data: maids } = await supabase.from("maids").select("id, name, maid_id").in("id", maidIds);
+
+      const [{ data: maids }, { data: clientData }] = await Promise.all([
+        supabase.from("maids").select("id, name, maid_id, phone").in("id", maidIds),
+        supabase.from("clients").select("id, client_name, phone").eq("id", clientId).single(),
+      ]);
       const maidMap = Object.fromEntries((maids || []).map((m: any) => [m.id, m]));
-      
+
       let reqMap: Record<string, any> = {};
       if (reqIds.length > 0) {
         const { data: reqs } = await supabase.from("client_requirements").select("id, service_type, work_type").in("id", reqIds);
         reqMap = Object.fromEntries((reqs || []).map((r: any) => [r.id, r]));
       }
 
-      setContracts(data.map(c => ({ ...c, maid: maidMap[c.maid_id], requirement: reqMap[c.requirement_id] || null })));
+      setContracts(data.map(c => ({ ...c, maid: maidMap[c.maid_id], requirement: reqMap[c.requirement_id] || null, client: clientData })));
     } else {
       setContracts([]);
     }
@@ -101,6 +105,7 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [saving, setSaving] = useState(false);
+  const [paymentOpen, setPaymentOpen] = useState(false);
 
   const getDaysLeft = (endDate: string | null) => {
     if (!endDate) return null;
@@ -111,10 +116,7 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
   const svcLabel = c.requirement ? (labelMap[c.requirement.service_type] || c.requirement.service_type) : null;
 
   const updateStatus = async (status: string) => {
-    if (status === "cancelled") {
-      setCancelOpen(true);
-      return;
-    }
+    if (status === "cancelled") { setCancelOpen(true); return; }
     await supabase.from("contracts").update({ status } as any).eq("id", c.id);
     logActivity("client_edited", `Contract status changed to ${status}`, "client", c.client_id, { contract_id: c.id, new_status: status });
     toast({ title: `Contract ${status}` });
@@ -125,16 +127,42 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
     if (!cancelReason.trim()) { toast({ title: "Reason is required", variant: "destructive" }); return; }
     setSaving(true);
     await supabase.from("contracts").update({
-      status: "cancelled",
-      cancel_reason: cancelReason.trim(),
-      cancelled_at: new Date().toISOString(),
+      status: "cancelled", cancel_reason: cancelReason.trim(), cancelled_at: new Date().toISOString(),
     } as any).eq("id", c.id);
     logActivity("client_edited", `Contract cancelled: ${cancelReason.trim()}`, "client", c.client_id, { contract_id: c.id });
-    setSaving(false);
-    setCancelOpen(false);
-    setCancelReason("");
-    toast({ title: "Contract cancelled" });
-    onRefresh();
+    setSaving(false); setCancelOpen(false); setCancelReason("");
+    toast({ title: "Contract cancelled" }); onRefresh();
+  };
+
+  const getPdfData = () => ({
+    clientName: c.client?.client_name || "—",
+    maidName: c.maid?.name || "—",
+    service: svcLabel || "—",
+    workType: c.requirement?.work_type?.replace(/_/g, " ") || "—",
+    duration: c.custom_duration || `${c.contract_duration_months} months`,
+    startDate: c.start_date ? new Date(c.start_date).toLocaleDateString("en-IN") : "—",
+    endDate: c.end_date ? new Date(c.end_date).toLocaleDateString("en-IN") : "—",
+    feeType: c.fee_type || "—",
+    totalFee: c.total_fee || 0,
+    feeReceived: c.fee_received || false,
+    advanceTaken: c.advance_taken || false,
+    advanceAmount: c.advance_amount || 0,
+    replacementsAllowed: c.replacements_allowed || 3,
+    trialDays: c.trial_days || 2,
+    customTerms: c.custom_terms,
+    paymentMode: c.payment_mode,
+    transactionId: c.transaction_id,
+  });
+
+  const downloadPdf = () => {
+    const pdf = generateContractPdf(getPdfData());
+    pdf.save(`contract_${c.client?.client_name || "contract"}.pdf`);
+  };
+
+  const shareWhatsApp = () => {
+    const phone = c.client?.phone || "";
+    if (!phone) { toast({ title: "No client phone number", variant: "destructive" }); return; }
+    shareContractWhatsApp(getPdfData(), phone);
   };
 
   return (
@@ -149,26 +177,25 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
             <Badge className={`text-[9px] ${STATUS_COLORS[c.status] || ""}`}>{c.status}</Badge>
             {svcLabel && <Badge variant="outline" className="text-[9px]">{svcLabel}</Badge>}
           </div>
-          {c.status === "active" && (
-            <Select value={c.status} onValueChange={v => updateStatus(v)}>
-              <SelectTrigger className="h-6 w-[100px] text-[10px]"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
-                <SelectItem value="cancelled">Cancelled</SelectItem>
-              </SelectContent>
-            </Select>
-          )}
-          {c.status === "cancelled" && (
-            <Button variant="outline" size="sm" className="h-6 text-[10px] px-2" onClick={async () => {
-              await supabase.from("contracts").update({ status: "active", cancel_reason: null, cancelled_at: null } as any).eq("id", c.id);
-              logActivity("client_edited", "Contract reopened", "client", c.client_id, { contract_id: c.id });
-              toast({ title: "Contract reopened ✅" });
-              onRefresh();
-            }}>
-              🔄 Reopen
-            </Button>
-          )}
+          <div className="flex items-center gap-1">
+            {c.status === "active" && (
+              <Select value={c.status} onValueChange={v => updateStatus(v)}>
+                <SelectTrigger className="h-6 w-[100px] text-[10px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+            {c.status === "cancelled" && (
+              <Button variant="outline" size="sm" className="h-6 text-[10px] px-2" onClick={async () => {
+                await supabase.from("contracts").update({ status: "active", cancel_reason: null, cancelled_at: null } as any).eq("id", c.id);
+                logActivity("client_edited", "Contract reopened", "client", c.client_id, { contract_id: c.id });
+                toast({ title: "Contract reopened ✅" }); onRefresh();
+              }}>🔄 Reopen</Button>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
@@ -185,9 +212,7 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
           {daysLeft !== null && (
             <div>
               <p className="text-[10px] text-muted-foreground">Days Left</p>
-              <p className={`font-bold ${daysLeft <= 7 ? "text-destructive" : daysLeft <= 30 ? "text-yellow-600" : "text-green-600"}`}>
-                {daysLeft}
-              </p>
+              <p className={`font-bold ${daysLeft <= 7 ? "text-destructive" : daysLeft <= 30 ? "text-yellow-600" : "text-green-600"}`}>{daysLeft}</p>
             </div>
           )}
           <div>
@@ -212,7 +237,28 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
               <p className="font-medium">₹{c.advance_amount?.toLocaleString()}</p>
             </div>
           )}
+          {c.payment_mode && (
+            <div>
+              <p className="text-[10px] text-muted-foreground">Payment Mode</p>
+              <p className="font-medium">{c.payment_mode}</p>
+            </div>
+          )}
+          {c.transaction_id && (
+            <div>
+              <p className="text-[10px] text-muted-foreground">Transaction ID</p>
+              <p className="font-medium font-mono text-[10px]">{c.transaction_id}</p>
+            </div>
+          )}
         </div>
+
+        {/* Payment Proof */}
+        {c.payment_screenshot_url && (
+          <div className="flex items-center gap-2">
+            <a href={c.payment_screenshot_url} target="_blank" rel="noreferrer" className="text-[10px] text-primary hover:underline flex items-center gap-1">
+              <Eye className="h-3 w-3" /> View Payment Proof
+            </a>
+          </div>
+        )}
 
         {c.status === "cancelled" && c.cancel_reason && (
           <div className="bg-destructive/10 rounded p-2">
@@ -227,9 +273,24 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
             <p className="text-[10px] text-foreground">{c.custom_terms}</p>
           </div>
         )}
+
+        {/* Action Buttons */}
+        <div className="flex items-center gap-1 flex-wrap pt-1 border-t">
+          <Button variant="ghost" size="sm" className="h-6 text-[10px] px-2" onClick={downloadPdf}>
+            <Download className="h-3 w-3 mr-1" /> PDF
+          </Button>
+          <Button variant="ghost" size="sm" className="h-6 text-[10px] px-2" onClick={shareWhatsApp}>
+            <MessageSquare className="h-3 w-3 mr-1" /> WhatsApp
+          </Button>
+          {c.status === "active" && (
+            <Button variant="ghost" size="sm" className="h-6 text-[10px] px-2" onClick={() => setPaymentOpen(true)}>
+              <Upload className="h-3 w-3 mr-1" /> Payment Proof
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* Cancel Reason Dialog */}
+      {/* Cancel Dialog */}
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader><DialogTitle className="text-sm">Cancel Contract</DialogTitle></DialogHeader>
@@ -245,6 +306,91 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Payment Proof Dialog */}
+      <PaymentProofDialog contractId={c.id} open={paymentOpen} onClose={() => setPaymentOpen(false)} onSaved={onRefresh} existing={c} />
     </>
+  );
+}
+
+function PaymentProofDialog({ contractId, open, onClose, onSaved, existing }: {
+  contractId: string; open: boolean; onClose: () => void; onSaved: () => void; existing: any;
+}) {
+  const { toast } = useToast();
+  const [paymentMode, setPaymentMode] = useState(existing.payment_mode || "");
+  const [transactionId, setTransactionId] = useState(existing.transaction_id || "");
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const uploadScreenshot = async (file: File) => {
+    setUploading(true);
+    const path = `contracts/payment_${Date.now()}_${file.name}`;
+    const { error } = await supabase.storage.from("maid-documents").upload(path, file);
+    if (error) {
+      toast({ title: "Upload failed", description: error.message, variant: "destructive" });
+      setUploading(false);
+      return;
+    }
+    const { data } = supabase.storage.from("maid-documents").getPublicUrl(path);
+    await supabase.from("contracts").update({ payment_screenshot_url: data.publicUrl } as any).eq("id", contractId);
+    toast({ title: "Screenshot uploaded ✅" });
+    setUploading(false);
+    onSaved();
+  };
+
+  const savePaymentInfo = async () => {
+    setSaving(true);
+    await supabase.from("contracts").update({
+      payment_mode: paymentMode || null,
+      transaction_id: transactionId || null,
+    } as any).eq("id", contractId);
+    setSaving(false);
+    toast({ title: "Payment info saved ✅" });
+    onSaved();
+    onClose();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader><DialogTitle className="text-sm">💳 Payment Proof</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <Label className="text-xs">Payment Mode</Label>
+            <Select value={paymentMode} onValueChange={setPaymentMode}>
+              <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select..." /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="upi">UPI</SelectItem>
+                <SelectItem value="cash">Cash</SelectItem>
+                <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                <SelectItem value="cheque">Cheque</SelectItem>
+                <SelectItem value="other">Other</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs">Transaction ID</Label>
+            <Input className="h-8 text-xs" placeholder="Reference number..." value={transactionId} onChange={e => setTransactionId(e.target.value)} />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs">Upload Screenshot</Label>
+            <Input type="file" accept=".jpg,.jpeg,.png,.pdf" className="text-xs" disabled={uploading}
+              onChange={e => { const f = e.target.files?.[0]; if (f) uploadScreenshot(f); }} />
+            {uploading && <p className="text-[10px] text-muted-foreground">Uploading...</p>}
+          </div>
+          {existing.payment_screenshot_url && (
+            <a href={existing.payment_screenshot_url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">
+              View existing screenshot
+            </a>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" size="sm" onClick={onClose}>Close</Button>
+          <Button size="sm" onClick={savePaymentInfo} disabled={saving}>
+            {saving ? "Saving..." : "Save"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
