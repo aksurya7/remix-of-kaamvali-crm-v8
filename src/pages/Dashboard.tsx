@@ -81,6 +81,13 @@ export default function Dashboard() {
 
   const fContracts = useMemo(() => contracts, [contracts]);
 
+  // Reverse lookup: label → key for clickable charts
+  const serviceLabelToKey = useMemo(() => {
+    const map: Record<string, string> = {};
+    Object.entries(labelMap).forEach(([k, v]) => { map[v] = k; });
+    return map;
+  }, [labelMap]);
+
   // Overview
   const totalRevenue = fContracts.reduce((s, c) => s + (c.total_fee || 0), 0);
   const rangeRevenue = fContracts.filter((c) => inRange(c.created_at)).reduce((s, c) => s + (c.total_fee || 0), 0);
@@ -191,11 +198,12 @@ export default function Dashboard() {
             availableMaids={availableMaids}
             serviceData={maidServiceData}
             locationData={locationData}
+            serviceLabelToKey={serviceLabelToKey}
           />
         </TabsContent>
 
         <TabsContent value="insights">
-          <InsightsTab serviceDemand={serviceDemand} locationDemand={locationDemand} />
+          <InsightsTab serviceDemand={serviceDemand} locationDemand={locationDemand} serviceLabelToKey={serviceLabelToKey} />
         </TabsContent>
       </Tabs>
     </AppLayout>
