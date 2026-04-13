@@ -6,8 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X, Copy } from "lucide-react";
+import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X, Copy, RefreshCw } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
+import { format, differenceInDays } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
@@ -42,12 +43,27 @@ export default function ClientProfile() {
 
   useEffect(() => {
     const fetch = async () => {
-      const [{ data: c }, { data: ps }] = await Promise.all([
+      const [{ data: c }, { data: ps }, { data: rr }, { data: rh }, { data: ct }] = await Promise.all([
         supabase.from("clients").select("*").eq("id", id!).maybeSingle(),
         supabase.from("pipeline_stages").select("*").order("sort_order"),
+        supabase.from("replacement_requests").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
+        supabase.from("client_replacements").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
+        supabase.from("contracts").select("id, maid_id, status, replacements_used, replacements_allowed, start_date, end_date").eq("client_id", id!),
       ]);
       if (c) setClient(c);
       if (ps) setPipelineStages(ps);
+      setReplacementRequests(rr || []);
+      setReplacementHistory(rh || []);
+      setClientContracts(ct || []);
+      // Fetch maid names for replacements
+      const maidIds = new Set<string>();
+      (rr || []).forEach((r: any) => { if (r.current_maid_id) maidIds.add(r.current_maid_id); if (r.new_maid_id) maidIds.add(r.new_maid_id); });
+      (rh || []).forEach((r: any) => { if (r.old_maid_id) maidIds.add(r.old_maid_id); if (r.new_maid_id) maidIds.add(r.new_maid_id); });
+      (ct || []).forEach((c: any) => { if (c.maid_id) maidIds.add(c.maid_id); });
+      if (maidIds.size > 0) {
+        const { data: maids } = await supabase.from("maids").select("id, name").in("id", Array.from(maidIds));
+        if (maids) setMaidNames(Object.fromEntries(maids.map((m: any) => [m.id, m.name])));
+      }
       setLoading(false);
     };
     fetch();
