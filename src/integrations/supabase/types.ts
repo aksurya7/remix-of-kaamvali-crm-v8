@@ -523,6 +523,8 @@ export type Database = {
           advance_amount: number | null
           advance_reason: string | null
           advance_taken: boolean | null
+          cancel_reason: string | null
+          cancelled_at: string | null
           client_id: string
           contract_duration_months: number | null
           created_at: string
@@ -549,6 +551,8 @@ export type Database = {
           advance_amount?: number | null
           advance_reason?: string | null
           advance_taken?: boolean | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
           client_id: string
           contract_duration_months?: number | null
           created_at?: string
@@ -575,6 +579,8 @@ export type Database = {
           advance_amount?: number | null
           advance_reason?: string | null
           advance_taken?: boolean | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
           client_id?: string
           contract_duration_months?: number | null
           created_at?: string
