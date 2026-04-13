@@ -125,18 +125,7 @@ export default function ClientProfile() {
                     </Badge>
                   )}
                   <Badge variant={client.status === "open" ? "default" : "secondary"}>{client.status}</Badge>
-                  <PipelineStageBadge
-                    currentStage={client.pipeline_stage || "fresh"}
-                    stages={pipelineStages}
-                    onChangeStage={async (v, reason) => {
-                      const payload: any = { pipeline_stage: v };
-                      if (v.toLowerCase() === "lost") payload.lost_reason = reason || null;
-                      if (v.toLowerCase() === "on hold") payload.hold_reason = reason || null;
-                      await supabase.from("clients").update(payload).eq("id", id!);
-                      setClient({ ...client, ...payload });
-                      toast({ title: `Stage → ${v}` });
-                    }}
-                  />
+                  {client.pipeline_stage && <Badge variant="outline" className="text-[10px]">{client.pipeline_stage}</Badge>}
                   {client.enrolled_status === "enrolled" && <Badge className="bg-primary/10 text-primary text-[10px]">📄 Enrolled</Badge>}
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
