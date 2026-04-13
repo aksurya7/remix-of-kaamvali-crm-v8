@@ -228,6 +228,7 @@ export default function Dashboard() {
             totalCollected={totalCollected}
             pendingPayments={totalRevenue - totalCollected}
             pendingTasks={pendingTaskCount}
+            openReplacements={openReplacements}
           />
         </TabsContent>
 
