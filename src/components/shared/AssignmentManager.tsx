@@ -191,11 +191,11 @@ export default function AssignmentManager({ entityType, entityId }: Props) {
         </Card>
       )}
 
-      {assignments.length === 0 && !showAdd && (
-        <p className="text-xs text-muted-foreground text-center py-3">No assignments yet.</p>
+      {assignments.filter(a => entityType === "maid" ? a.status === "active" : true).length === 0 && !showAdd && (
+        <p className="text-xs text-muted-foreground text-center py-3">No {entityType === "maid" ? "active assignment" : "assignments yet"}.</p>
       )}
 
-      {assignments.map((a) => {
+      {(entityType === "maid" ? assignments.filter(a => a.status === "active") : assignments).map((a) => {
         const displayName = entityType === "client" ? a.maid?.name : a.client?.client_name;
         const displayId = entityType === "client" ? a.maid?.maid_id : null;
         const displayLocation = entityType === "client" ? a.maid?.work_area : a.client?.location;
