@@ -2,6 +2,7 @@ import StatCard from "./StatCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { UserPlus, Users, ThumbsUp, XCircle } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from "recharts";
+import { useNavigate } from "react-router-dom";
 
 const COLORS = [
   "hsl(24, 95%, 53%)", "hsl(210, 70%, 55%)", "hsl(280, 60%, 55%)",
@@ -17,13 +18,15 @@ interface Props {
 }
 
 export default function ClientTab(p: Props) {
+  const navigate = useNavigate();
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard label="New Clients" value={p.newClients} icon={UserPlus} />
-        <StatCard label="In Pipeline" value={p.inPipeline} icon={Users} />
-        <StatCard label="Hired" value={p.hired} icon={ThumbsUp} />
-        <StatCard label="Lost" value={p.lost} icon={XCircle} />
+        <StatCard label="New Clients" value={p.newClients} icon={UserPlus} explorerLink="/explorer?tab=clients" />
+        <StatCard label="In Pipeline" value={p.inPipeline} icon={Users} explorerLink="/explorer?tab=requirements" />
+        <StatCard label="Hired" value={p.hired} icon={ThumbsUp} explorerLink="/explorer?tab=requirements&pipeline=Hired" />
+        <StatCard label="Lost" value={p.lost} icon={XCircle} explorerLink="/explorer?tab=requirements&pipeline=Lost" />
       </div>
 
       <Card>
@@ -47,7 +50,12 @@ export default function ClientTab(p: Props) {
                     );
                   }}
                 />
-                <Bar dataKey="value" radius={[4, 4, 0, 0]}>
+                <Bar
+                  dataKey="value"
+                  radius={[4, 4, 0, 0]}
+                  cursor="pointer"
+                  onClick={(data) => navigate(`/explorer?tab=requirements&pipeline=${data.name}`)}
+                >
                   {p.pipelineDistribution.map((_, i) => (
                     <Cell key={i} fill={COLORS[i % COLORS.length]} />
                   ))}

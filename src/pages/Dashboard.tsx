@@ -29,20 +29,24 @@ export default function Dashboard() {
     services: [],
   });
 
+  const [pipelineStages, setPipelineStages] = useState<string[]>([]);
+
   useEffect(() => {
     const fetch = async () => {
-      const [m, c, r, ct, s] = await Promise.all([
+      const [m, c, r, ct, s, ps] = await Promise.all([
         supabase.from("maids").select("*").is("deleted_at", null),
         supabase.from("clients").select("*").is("deleted_at", null),
         supabase.from("client_requirements").select("*"),
         supabase.from("contracts").select("*"),
         supabase.from("profile_shares").select("*"),
+        supabase.from("pipeline_stages").select("name").order("sort_order"),
       ]);
       setMaids(m.data || []);
       setClients(c.data || []);
       setRequirements(r.data || []);
       setContracts(ct.data || []);
       setShares(s.data || []);
+      setPipelineStages((ps.data || []).map((p: any) => p.name));
       setLoading(false);
     };
     fetch();
@@ -81,6 +85,13 @@ export default function Dashboard() {
 
   const fContracts = useMemo(() => contracts, [contracts]);
 
+  // Reverse lookup: label → key for clickable charts
+  const serviceLabelToKey = useMemo(() => {
+    const map: Record<string, string> = {};
+    Object.entries(labelMap).forEach(([k, v]) => { map[v] = k; });
+    return map;
+  }, [labelMap]);
+
   // Overview
   const totalRevenue = fContracts.reduce((s, c) => s + (c.total_fee || 0), 0);
   const rangeRevenue = fContracts.filter((c) => inRange(c.created_at)).reduce((s, c) => s + (c.total_fee || 0), 0);
@@ -94,8 +105,7 @@ export default function Dashboard() {
   const clientHired = fReqs.filter((r) => (r.pipeline_stage || "").toLowerCase() === "hired").length;
   const clientLost = totalLost;
 
-  const pipelineStages = ["Fresh", "Profile Sent", "Interview", "Trial", "Hired"];
-  const pipelineDistribution = pipelineStages.map((stage) => ({
+  const pipelineDistribution = (pipelineStages.length > 0 ? pipelineStages : ["Fresh"]).map((stage) => ({
     name: stage,
     value: fReqs.filter((r) => (r.pipeline_stage || "Fresh") === stage).length,
   }));
@@ -191,11 +201,12 @@ export default function Dashboard() {
             availableMaids={availableMaids}
             serviceData={maidServiceData}
             locationData={locationData}
+            serviceLabelToKey={serviceLabelToKey}
           />
         </TabsContent>
 
         <TabsContent value="insights">
-          <InsightsTab serviceDemand={serviceDemand} locationDemand={locationDemand} />
+          <InsightsTab serviceDemand={serviceDemand} locationDemand={locationDemand} serviceLabelToKey={serviceLabelToKey} />
         </TabsContent>
       </Tabs>
     </AppLayout>

@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from "recharts";
+import { useNavigate } from "react-router-dom";
 
 const COLORS = [
   "hsl(24, 95%, 53%)", "hsl(145, 63%, 42%)", "hsl(210, 70%, 55%)",
@@ -9,9 +10,12 @@ const COLORS = [
 interface Props {
   serviceDemand: { name: string; value: number }[];
   locationDemand: { name: string; value: number }[];
+  serviceLabelToKey: Record<string, string>;
 }
 
 export default function InsightsTab(p: Props) {
+  const navigate = useNavigate();
+
   const tip = ({ active, payload }: any) => {
     if (!active || !payload?.length) return null;
     return (
@@ -35,7 +39,15 @@ export default function InsightsTab(p: Props) {
                 <XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={10} interval={0} angle={-20} textAnchor="end" height={50} />
                 <YAxis hide />
                 <Tooltip content={tip} />
-                <Bar dataKey="value" radius={[4, 4, 0, 0]}>
+                <Bar
+                  dataKey="value"
+                  radius={[4, 4, 0, 0]}
+                  cursor="pointer"
+                  onClick={(data) => {
+                    const key = p.serviceLabelToKey[data.name] || "";
+                    if (key) navigate(`/explorer?tab=requirements&service=${key}`);
+                  }}
+                >
                   {p.serviceDemand.map((_, i) => (
                     <Cell key={i} fill={COLORS[i % COLORS.length]} />
                   ))}
@@ -57,7 +69,12 @@ export default function InsightsTab(p: Props) {
                 <XAxis type="number" hide />
                 <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} fontSize={11} width={90} />
                 <Tooltip content={tip} />
-                <Bar dataKey="value" fill="hsl(var(--secondary))" radius={[0, 4, 4, 0]}>
+                <Bar
+                  dataKey="value"
+                  radius={[0, 4, 4, 0]}
+                  cursor="pointer"
+                  onClick={(data) => navigate(`/explorer?tab=requirements&location=${data.name}`)}
+                >
                   {p.locationDemand.map((_, i) => (
                     <Cell key={i} fill={COLORS[i % COLORS.length]} />
                   ))}
