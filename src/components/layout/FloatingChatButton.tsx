@@ -106,6 +106,12 @@ const COMMAND_RULES: CommandRule[] = [
     description: "Show renewal reminders",
     action: (nav) => nav("/tasks?tab=renewal"),
   },
+  {
+    keywords: ["replacement", "replace maid", "maid replace", "swap maid"],
+    label: "Replacements",
+    description: "View replacement requests",
+    action: (nav) => nav("/replacements"),
+  },
 ];
 
 export default function FloatingChatButton() {
