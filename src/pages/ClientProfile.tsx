@@ -38,6 +38,10 @@ export default function ClientProfile() {
   const [editingServices, setEditingServices] = useState(false);
   const [tempServices, setTempServices] = useState<string[]>([]);
   const [reqExpanded, setReqExpanded] = useState(true);
+  const [replacementRequests, setReplacementRequests] = useState<any[]>([]);
+  const [replacementHistory, setReplacementHistory] = useState<any[]>([]);
+  const [clientContracts, setClientContracts] = useState<any[]>([]);
+  const [maidNames, setMaidNames] = useState<Record<string, string>>({});
   const { toast } = useToast();
   const { labelMap, iconMap } = useServiceCategories();
 
