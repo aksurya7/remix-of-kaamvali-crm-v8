@@ -31,6 +31,7 @@ import NotFound from "./pages/NotFound";
 import MatchEnginePage from "./pages/MatchEnginePage";
 import Contracts from "./pages/Contracts";
 import Explorer from "./pages/Explorer";
+import Tasks from "./pages/Tasks";
 
 const queryClient = new QueryClient();
 
@@ -67,6 +68,7 @@ const App = () => (
                 <Route path="/match-engine" element={<ProtectedRoute><MatchEnginePage /></ProtectedRoute>} />
                 <Route path="/contracts" element={<ProtectedRoute><Contracts /></ProtectedRoute>} />
                 <Route path="/explorer" element={<ProtectedRoute><Explorer /></ProtectedRoute>} />
+                <Route path="/tasks" element={<ProtectedRoute><Tasks /></ProtectedRoute>} />
                 <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
