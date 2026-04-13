@@ -7,11 +7,15 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Loader2, Search, ChevronDown, UserCheck, MapPin, IndianRupee,
-  Briefcase, Eye, Share2, Star, Filter, CheckCircle2, XCircle, SlidersHorizontal
+  Briefcase, Eye, Share2, Star, CheckCircle2, XCircle, SlidersHorizontal,
+  MessageCircle, Link2, Mail, StickyNote, Phone
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -31,11 +35,7 @@ interface MatchRequirement {
 interface MatchResult {
   maid: any;
   totalScore: number;
-  breakdown: {
-    location: number;
-    skills: number;
-    salary: number;
-  };
+  breakdown: { location: number; skills: number; salary: number };
 }
 
 interface Filters {
@@ -62,10 +62,17 @@ export default function MatchEngine({ requirement, clientId }: Props) {
   const [excludeRejected, setExcludeRejected] = useState(true);
   const [excludeAssigned, setExcludeAssigned] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
-  const [shortlisted, setShortlisted] = useState<Set<string>>(new Set());
   const { labelMap, iconMap } = useServiceCategories();
 
-  // Filters pre-filled from requirement
+  // Existing share statuses for this client (maid_id → statuses[])
+  const [existingShares, setExistingShares] = useState<Record<string, string[]>>({});
+
+  // Note dialog
+  const [noteDialogOpen, setNoteDialogOpen] = useState(false);
+  const [noteTargetMaidId, setNoteTargetMaidId] = useState("");
+  const [noteText, setNoteText] = useState("");
+  const [noteSaving, setNoteSaving] = useState(false);
+
   const [filters, setFilters] = useState<Filters>({
     location: requirement.location || "",
     workType: requirement.work_type || "",
@@ -83,6 +90,17 @@ export default function MatchEngine({ requirement, clientId }: Props) {
     setVisibleCount(PAGE_SIZE);
 
     try {
+      // Fetch existing shares for this client
+      const { data: shareData } = await supabase
+        .from("profile_shares").select("maid_id, status")
+        .eq("client_id", clientId);
+      const sharesMap: Record<string, string[]> = {};
+      (shareData || []).forEach((s) => {
+        if (!sharesMap[s.maid_id]) sharesMap[s.maid_id] = [];
+        sharesMap[s.maid_id].push(s.status || "shared");
+      });
+      setExistingShares(sharesMap);
+
       const { data: maids, error } = await supabase
         .from("maids").select("*").eq("status", "active").is("deleted_at", null);
 
@@ -92,10 +110,8 @@ export default function MatchEngine({ requirement, clientId }: Props) {
       let assignedMaidIds = new Set<string>();
 
       if (excludeRejected) {
-        const { data: rejected } = await supabase
-          .from("profile_shares").select("maid_id")
-          .eq("client_id", clientId).eq("status", "rejected");
-        if (rejected) rejectedMaidIds = new Set(rejected.map((r) => r.maid_id));
+        const rejected = (shareData || []).filter(s => s.status === "rejected");
+        rejectedMaidIds = new Set(rejected.map((r) => r.maid_id));
       }
       if (excludeAssigned) {
         const { data: assigned } = await supabase
@@ -104,7 +120,6 @@ export default function MatchEngine({ requirement, clientId }: Props) {
         if (assigned) assignedMaidIds = new Set(assigned.map((a) => a.maid_id));
       }
 
-      // Hard filters
       const filtered = maids.filter((m) => {
         if (rejectedMaidIds.has(m.id)) return false;
         if (assignedMaidIds.has(m.id)) return false;
@@ -118,7 +133,6 @@ export default function MatchEngine({ requirement, clientId }: Props) {
         return true;
       });
 
-      // Score
       const scored: MatchResult[] = filtered.map((m) => {
         const breakdown = {
           location: scoreLocation(m, requirement),
@@ -141,7 +155,6 @@ export default function MatchEngine({ requirement, clientId }: Props) {
     }
   };
 
-  // Apply client-side filters on top of scored results
   const results = useMemo(() => {
     return allResults.filter((r) => {
       const m = r.maid;
@@ -164,31 +177,99 @@ export default function MatchEngine({ requirement, clientId }: Props) {
     });
   }, [allResults, filters]);
 
+  // Duplicate-safe shortlist
   const handleShortlist = async (maidId: string) => {
+    const statuses = existingShares[maidId] || [];
+    if (statuses.includes("shortlisted")) {
+      toast.error("Already shortlisted for this client");
+      return;
+    }
     const { error } = await supabase.from("profile_shares").insert({
-      client_id: clientId,
-      maid_id: maidId,
-      status: "shortlisted",
+      client_id: clientId, maid_id: maidId, status: "shortlisted",
     });
     if (!error) {
-      setShortlisted((prev) => new Set(prev).add(maidId));
+      setExistingShares(prev => ({
+        ...prev,
+        [maidId]: [...(prev[maidId] || []), "shortlisted"],
+      }));
       toast.success("Maid shortlisted");
     } else {
       toast.error("Failed to shortlist");
     }
   };
 
-  const handleShare = async (maidId: string) => {
-    const { error } = await supabase.from("profile_shares").insert({
-      client_id: clientId,
-      maid_id: maidId,
-      status: "shared",
-    });
-    if (!error) {
-      toast.success("Profile shared with client");
-    } else {
-      toast.error("Failed to share");
+  // Duplicate-safe share
+  const handleShare = async (maidId: string, method: "whatsapp" | "copy" | "email") => {
+    const statuses = existingShares[maidId] || [];
+    const shareUrl = `${window.location.origin}/share/maid/${maidId}`;
+
+    // Only insert DB record if not already shared
+    if (!statuses.includes("shared")) {
+      const { error } = await supabase.from("profile_shares").insert({
+        client_id: clientId, maid_id: maidId, status: "shared",
+      });
+      if (error) {
+        toast.error("Failed to share");
+        return;
+      }
+      setExistingShares(prev => ({
+        ...prev,
+        [maidId]: [...(prev[maidId] || []), "shared"],
+      }));
     }
+
+    if (method === "whatsapp") {
+      window.open(`https://wa.me/?text=${encodeURIComponent(shareUrl)}`, "_blank");
+      toast.success("Opening WhatsApp");
+    } else if (method === "copy") {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success("Link copied to clipboard");
+    } else if (method === "email") {
+      window.open(`mailto:?subject=Maid Profile&body=${encodeURIComponent(shareUrl)}`, "_blank");
+      toast.success("Opening email");
+    }
+  };
+
+  // Note handler
+  const openNoteDialog = (maidId: string) => {
+    setNoteTargetMaidId(maidId);
+    setNoteText("");
+    setNoteDialogOpen(true);
+  };
+
+  const saveNote = async () => {
+    if (!noteText.trim()) { toast.error("Please enter a note"); return; }
+    setNoteSaving(true);
+
+    // Find existing share to add note, or create new one
+    const { data: existing } = await supabase.from("profile_shares")
+      .select("id, notes")
+      .eq("client_id", clientId)
+      .eq("maid_id", noteTargetMaidId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (existing) {
+      const prevNotes = existing.notes || "";
+      const timestamp = new Date().toLocaleString();
+      const updatedNotes = prevNotes
+        ? `${prevNotes}\n[${timestamp}] ${noteText}`
+        : `[${timestamp}] ${noteText}`;
+      await supabase.from("profile_shares").update({ notes: updatedNotes }).eq("id", existing.id);
+    } else {
+      const timestamp = new Date().toLocaleString();
+      await supabase.from("profile_shares").insert({
+        client_id: clientId,
+        maid_id: noteTargetMaidId,
+        status: "shared",
+        notes: `[${timestamp}] ${noteText}`,
+      });
+    }
+
+    toast.success("Note saved");
+    setNoteDialogOpen(false);
+    setNoteSaving(false);
   };
 
   const clearFilters = () => {
@@ -231,12 +312,7 @@ export default function MatchEngine({ requirement, clientId }: Props) {
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
               <div>
                 <Label className="text-xs">Location</Label>
-                <Input
-                  placeholder="e.g. Andheri"
-                  value={filters.location}
-                  onChange={(e) => setFilters({ ...filters, location: e.target.value })}
-                  className="h-8 text-xs"
-                />
+                <Input placeholder="e.g. Andheri" value={filters.location} onChange={(e) => setFilters({ ...filters, location: e.target.value })} className="h-8 text-xs" />
               </div>
               <div>
                 <Label className="text-xs">Work Type</Label>
@@ -252,35 +328,18 @@ export default function MatchEngine({ requirement, clientId }: Props) {
               </div>
               <div>
                 <Label className="text-xs">Min Salary</Label>
-                <Input
-                  type="number" placeholder="₹ Min"
-                  value={filters.salaryMin}
-                  onChange={(e) => setFilters({ ...filters, salaryMin: e.target.value })}
-                  className="h-8 text-xs"
-                />
+                <Input type="number" placeholder="₹ Min" value={filters.salaryMin} onChange={(e) => setFilters({ ...filters, salaryMin: e.target.value })} className="h-8 text-xs" />
               </div>
               <div>
                 <Label className="text-xs">Max Salary</Label>
-                <Input
-                  type="number" placeholder="₹ Max"
-                  value={filters.salaryMax}
-                  onChange={(e) => setFilters({ ...filters, salaryMax: e.target.value })}
-                  className="h-8 text-xs"
-                />
+                <Input type="number" placeholder="₹ Max" value={filters.salaryMax} onChange={(e) => setFilters({ ...filters, salaryMax: e.target.value })} className="h-8 text-xs" />
               </div>
               <div>
                 <Label className="text-xs">Min Experience</Label>
-                <Input
-                  type="number" placeholder="Years"
-                  value={filters.minExperience}
-                  onChange={(e) => setFilters({ ...filters, minExperience: e.target.value })}
-                  className="h-8 text-xs"
-                />
+                <Input type="number" placeholder="Years" value={filters.minExperience} onChange={(e) => setFilters({ ...filters, minExperience: e.target.value })} className="h-8 text-xs" />
               </div>
               <div className="flex items-end">
-                <Button variant="ghost" size="sm" onClick={clearFilters} className="text-xs h-8">
-                  Reset Filters
-                </Button>
+                <Button variant="ghost" size="sm" onClick={clearFilters} className="text-xs h-8">Reset Filters</Button>
               </div>
             </div>
           </CardContent>
@@ -301,16 +360,14 @@ export default function MatchEngine({ requirement, clientId }: Props) {
                   result={r}
                   labelMap={labelMap}
                   iconMap={iconMap}
-                  isShortlisted={shortlisted.has(r.maid.id)}
+                  existingStatuses={existingShares[r.maid.id] || []}
                   onShortlist={() => handleShortlist(r.maid.id)}
-                  onShare={() => handleShare(r.maid.id)}
+                  onShare={(method) => handleShare(r.maid.id, method)}
+                  onAddNote={() => openNoteDialog(r.maid.id)}
                 />
               ))}
               {visibleCount < results.length && (
-                <Button
-                  variant="outline" size="sm" className="w-full gap-1.5"
-                  onClick={() => setVisibleCount((p) => p + PAGE_SIZE)}
-                >
+                <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={() => setVisibleCount((p) => p + PAGE_SIZE)}>
                   <ChevronDown className="h-3.5 w-3.5" />
                   Load more ({results.length - visibleCount} remaining)
                 </Button>
@@ -319,6 +376,29 @@ export default function MatchEngine({ requirement, clientId }: Props) {
           )}
         </div>
       )}
+
+      {/* Note Dialog */}
+      <Dialog open={noteDialogOpen} onOpenChange={setNoteDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-sm">Add Note</DialogTitle>
+          </DialogHeader>
+          <Textarea
+            placeholder="Enter your note..."
+            value={noteText}
+            onChange={(e) => setNoteText(e.target.value)}
+            rows={3}
+            className="text-sm"
+          />
+          <DialogFooter>
+            <Button variant="ghost" size="sm" onClick={() => setNoteDialogOpen(false)}>Cancel</Button>
+            <Button size="sm" onClick={saveNote} disabled={noteSaving}>
+              {noteSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
+              Save Note
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -370,16 +450,19 @@ function scoreSalary(maid: any, req: MatchRequirement): number {
 // --- Match Card ---
 
 function MatchCard({
-  result, labelMap, iconMap, isShortlisted, onShortlist, onShare,
+  result, labelMap, iconMap, existingStatuses, onShortlist, onShare, onAddNote,
 }: {
   result: MatchResult;
   labelMap: Record<string, string>;
   iconMap: Record<string, string>;
-  isShortlisted: boolean;
+  existingStatuses: string[];
   onShortlist: () => void;
-  onShare: () => void;
+  onShare: (method: "whatsapp" | "copy" | "email") => void;
+  onAddNote: () => void;
 }) {
   const { maid, totalScore, breakdown } = result;
+  const isShortlisted = existingStatuses.includes("shortlisted");
+  const isShared = existingStatuses.includes("shared");
   const scoreColor =
     totalScore >= 80 ? "text-green-600" : totalScore >= 50 ? "text-yellow-600" : "text-red-500";
   const scoreBg =
@@ -401,15 +484,17 @@ function MatchCard({
           {/* Info */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2">
-              <div>
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <Link to={`/maid/${maid.id}`} className="font-medium text-sm hover:underline text-foreground">
                   {maid.name}
                 </Link>
                 {maid.maid_id && (
-                  <span className="text-[10px] text-muted-foreground ml-1.5">{maid.maid_id}</span>
+                  <span className="text-[10px] text-muted-foreground">{maid.maid_id}</span>
                 )}
+                {/* Status badges */}
+                {isShortlisted && <Badge className="text-[9px] px-1.5 py-0 bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400">⭐ Shortlisted</Badge>}
+                {isShared && <Badge className="text-[9px] px-1.5 py-0 bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">📤 Shared</Badge>}
               </div>
-              {/* Score badge with tooltip */}
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -427,29 +512,21 @@ function MatchCard({
             </div>
 
             <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <MapPin className="h-3 w-3" /> {maid.work_area}
-              </span>
+              <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {maid.work_area}</span>
               {maid.salary_expectation && (
-                <span className="flex items-center gap-1">
-                  <IndianRupee className="h-3 w-3" /> ₹{maid.salary_expectation.toLocaleString()}
-                </span>
+                <span className="flex items-center gap-1"><IndianRupee className="h-3 w-3" /> ₹{maid.salary_expectation.toLocaleString()}</span>
               )}
               {maid.experience_years != null && (
-                <span className="flex items-center gap-1">
-                  <Briefcase className="h-3 w-3" /> {maid.experience_years}y exp
-                </span>
+                <span className="flex items-center gap-1"><Briefcase className="h-3 w-3" /> {maid.experience_years}y exp</span>
               )}
             </div>
 
-            {/* Score indicators */}
             <div className="flex flex-wrap gap-1.5 mt-1.5">
               <ScoreIndicator label="Location" value={breakdown.location} />
               <ScoreIndicator label="Salary" value={breakdown.salary} />
               <ScoreIndicator label="Skills" value={breakdown.skills} />
             </div>
 
-            {/* Services */}
             <div className="flex flex-wrap gap-1 mt-1.5">
               {(maid.services || []).map((s: string) => (
                 <Badge key={s} variant="secondary" className="text-[10px] px-1.5 py-0">
@@ -466,21 +543,39 @@ function MatchCard({
                 <Eye className="h-4 w-4" />
               </Button>
             </Link>
-            <Button
-              variant="ghost" size="icon" className="h-8 w-8"
-              title="Share Profile"
-              onClick={onShare}
-            >
-              <Share2 className="h-4 w-4" />
-            </Button>
+
+            {/* Share popover with options */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8" title="Share Profile">
+                  <Share2 className="h-4 w-4" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-40 p-1" align="end">
+                <button className="w-full flex items-center gap-2 px-2 py-1.5 text-xs rounded hover:bg-muted" onClick={() => onShare("whatsapp")}>
+                  <MessageCircle className="h-3.5 w-3.5 text-green-600" /> WhatsApp
+                </button>
+                <button className="w-full flex items-center gap-2 px-2 py-1.5 text-xs rounded hover:bg-muted" onClick={() => onShare("copy")}>
+                  <Link2 className="h-3.5 w-3.5" /> Copy Link
+                </button>
+                <button className="w-full flex items-center gap-2 px-2 py-1.5 text-xs rounded hover:bg-muted" onClick={() => onShare("email")}>
+                  <Mail className="h-3.5 w-3.5 text-blue-600" /> Email
+                </button>
+              </PopoverContent>
+            </Popover>
+
             <Button
               variant={isShortlisted ? "default" : "ghost"}
               size="icon" className="h-8 w-8"
-              title={isShortlisted ? "Shortlisted" : "Shortlist"}
+              title={isShortlisted ? "Already Shortlisted" : "Shortlist"}
               onClick={onShortlist}
               disabled={isShortlisted}
             >
               <Star className={`h-4 w-4 ${isShortlisted ? "fill-current" : ""}`} />
+            </Button>
+
+            <Button variant="ghost" size="icon" className="h-8 w-8" title="Add Note" onClick={onAddNote}>
+              <StickyNote className="h-4 w-4" />
             </Button>
           </div>
         </div>
