@@ -219,6 +219,25 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
                     <Input type="number" min={0} className="h-8 text-xs" value={form.total_fee} onChange={e => onChange("total_fee", parseInt(e.target.value) || 0)} />
                   </div>
                 </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Payment Mode</Label>
+                    <Select value={form.payment_mode} onValueChange={v => onChange("payment_mode", v)}>
+                      <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select..." /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="upi">UPI</SelectItem>
+                        <SelectItem value="cash">Cash</SelectItem>
+                        <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                        <SelectItem value="cheque">Cheque</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Transaction ID</Label>
+                    <Input className="h-8 text-xs" placeholder="Reference..." value={form.transaction_id} onChange={e => onChange("transaction_id", e.target.value)} />
+                  </div>
+                </div>
                 <div className="flex items-center gap-2">
                   <Switch checked={form.fee_received} onCheckedChange={v => onChange("fee_received", v)} />
                   <Label className="text-xs">Fee Received</Label>
