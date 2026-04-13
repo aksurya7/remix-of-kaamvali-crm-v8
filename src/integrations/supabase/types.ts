@@ -198,6 +198,8 @@ export type Database = {
           pet_count: number | null
           pet_counts: Json | null
           pet_types: string[] | null
+          pipeline_reason: string | null
+          pipeline_stage: string | null
           service_type: string
           skills: Json | null
           status: string
@@ -225,6 +227,8 @@ export type Database = {
           pet_count?: number | null
           pet_counts?: Json | null
           pet_types?: string[] | null
+          pipeline_reason?: string | null
+          pipeline_stage?: string | null
           service_type: string
           skills?: Json | null
           status?: string
@@ -252,6 +256,8 @@ export type Database = {
           pet_count?: number | null
           pet_counts?: Json | null
           pet_types?: string[] | null
+          pipeline_reason?: string | null
+          pipeline_stage?: string | null
           service_type?: string
           skills?: Json | null
           status?: string
