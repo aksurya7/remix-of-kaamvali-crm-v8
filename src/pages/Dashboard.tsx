@@ -32,6 +32,7 @@ export default function Dashboard() {
   const [pipelineStages, setPipelineStages] = useState<string[]>([]);
   const [totalCollected, setTotalCollected] = useState(0);
   const [pendingTaskCount, setPendingTaskCount] = useState(0);
+  const [openReplacements, setOpenReplacements] = useState(0);
 
   useEffect(() => {
     const fetch = async () => {
