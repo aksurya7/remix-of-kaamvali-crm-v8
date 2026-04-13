@@ -29,20 +29,24 @@ export default function Dashboard() {
     services: [],
   });
 
+  const [pipelineStages, setPipelineStages] = useState<string[]>([]);
+
   useEffect(() => {
     const fetch = async () => {
-      const [m, c, r, ct, s] = await Promise.all([
+      const [m, c, r, ct, s, ps] = await Promise.all([
         supabase.from("maids").select("*").is("deleted_at", null),
         supabase.from("clients").select("*").is("deleted_at", null),
         supabase.from("client_requirements").select("*"),
         supabase.from("contracts").select("*"),
         supabase.from("profile_shares").select("*"),
+        supabase.from("pipeline_stages").select("name").order("sort_order"),
       ]);
       setMaids(m.data || []);
       setClients(c.data || []);
       setRequirements(r.data || []);
       setContracts(ct.data || []);
       setShares(s.data || []);
+      setPipelineStages((ps.data || []).map((p: any) => p.name));
       setLoading(false);
     };
     fetch();
@@ -101,8 +105,7 @@ export default function Dashboard() {
   const clientHired = fReqs.filter((r) => (r.pipeline_stage || "").toLowerCase() === "hired").length;
   const clientLost = totalLost;
 
-  const pipelineStages = ["Fresh", "Profile Sent", "Interview", "Trial", "Hired"];
-  const pipelineDistribution = pipelineStages.map((stage) => ({
+  const pipelineDistribution = (pipelineStages.length > 0 ? pipelineStages : ["Fresh"]).map((stage) => ({
     name: stage,
     value: fReqs.filter((r) => (r.pipeline_stage || "Fresh") === stage).length,
   }));
