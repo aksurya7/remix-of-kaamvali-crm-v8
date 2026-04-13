@@ -183,6 +183,8 @@ export default function Dashboard() {
             totalHired={totalHired}
             totalRejected={totalRejected}
             totalLost={totalLost}
+            totalCollected={totalCollected}
+            pendingPayments={totalRevenue - totalCollected}
           />
         </TabsContent>
 
