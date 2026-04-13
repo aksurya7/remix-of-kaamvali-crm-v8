@@ -14,6 +14,7 @@ import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { generateContractPdf, shareContractWhatsApp } from "@/lib/contractPdf";
 import ContractTimeline from "./ContractTimeline";
 import RenewContractDialog from "./RenewContractDialog";
+import ContractPayments from "./ContractPayments";
 
 const STATUS_COLORS: Record<string, string> = {
   active: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
@@ -280,6 +281,9 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
           {showTimeline ? "Hide" : "Show"} Timeline
         </button>
         {showTimeline && <ContractTimeline contractId={c.id} contract={c} />}
+
+        {/* Payment Ledger */}
+        <ContractPayments contractId={c.id} totalFee={c.total_fee || 0} />
 
         {/* Action Buttons */}
         <div className="flex items-center gap-1 flex-wrap pt-1 border-t">
