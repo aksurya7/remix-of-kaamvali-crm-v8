@@ -1,5 +1,5 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { SERVICE_LABELS, SERVICE_ICONS, ServiceType } from "@/types/maid";
 import { Badge } from "@/components/ui/badge";
