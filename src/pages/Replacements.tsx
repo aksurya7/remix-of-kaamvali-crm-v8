@@ -254,28 +254,40 @@ export default function Replacements() {
   const handleCreate = async () => {
     if (!form.client_id || !form.reason) { toast.error("Select a client and reason"); return; }
 
+    // ── Eligibility: must have active contract ──
+    const hasActiveContract = contracts.some(c => c.client_id === form.client_id && c.status === "active");
+    if (!hasActiveContract) {
+      toast.error("Client not eligible for replacement. Please enroll and create contract first.");
+      return;
+    }
+
+    // ── Must have requirement ──
+    if (!form.requirement_id) {
+      toast.error("Please select a requirement for the replacement");
+      return;
+    }
+
+    // ── Must have contract linked ──
+    if (!form.contract_id) {
+      toast.error("No contract linked. Please ensure a contract exists for this requirement.");
+      return;
+    }
+
+    // ── Must have current maid context ──
+    if (!currentMaidId) {
+      toast.error("No current maid found. Cannot create replacement without maid context.");
+      return;
+    }
+
     // ── Duplicate check: 1 requirement = 1 active replacement ──
-    if (form.requirement_id) {
-      const existing = requests.find(r =>
-        r.client_id === form.client_id &&
-        r.requirement_id === form.requirement_id &&
-        ACTIVE_STATUSES.includes(r.status)
-      );
-      if (existing) {
-        toast.error("Replacement already active for this requirement");
-        return;
-      }
-    } else {
-      // If no requirement selected, check if any active request exists for this client without a requirement
-      const existing = requests.find(r =>
-        r.client_id === form.client_id &&
-        !r.requirement_id &&
-        ACTIVE_STATUSES.includes(r.status)
-      );
-      if (existing) {
-        toast.error("An active replacement request already exists for this client");
-        return;
-      }
+    const existing = requests.find(r =>
+      r.client_id === form.client_id &&
+      r.requirement_id === form.requirement_id &&
+      ACTIVE_STATUSES.includes(r.status)
+    );
+    if (existing) {
+      toast.error("Replacement already active for this requirement");
+      return;
     }
 
     const timeline = [{ status: "open", at: new Date().toISOString(), note: "Request created" }];
@@ -622,7 +634,12 @@ export default function Replacements() {
                 onChange={v => setForm(f => ({ ...f, client_id: v, requirement_id: "", contract_id: "" }))}
               />
             </div>
-            {form.client_id && (
+            {form.client_id && !contracts.some(c => c.client_id === form.client_id && c.status === "active") && (
+              <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+                ⚠️ Client not eligible for replacement. Please enroll and create contract first.
+              </div>
+            )}
+            {form.client_id && contracts.some(c => c.client_id === form.client_id && c.status === "active") && (
               <ClientContextPanel clientId={form.client_id} clients={clients} contracts={contracts} maids={maids} requirements={requirements} revenue={revenue} />
             )}
             {clientReqs.length > 0 && (

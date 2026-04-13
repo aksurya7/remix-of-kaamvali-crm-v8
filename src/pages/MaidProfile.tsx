@@ -1,5 +1,6 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
+import { format, differenceInDays } from "date-fns";
 import AppLayout from "@/components/layout/AppLayout";
 import { toast as sonnerToast } from "sonner";
 import { SERVICE_LABELS, SERVICE_ICONS, ServiceType, MaidProfile as MaidProfileType, MaidStatus } from "@/types/maid";
@@ -9,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
-import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History } from "lucide-react";
+import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
@@ -33,13 +34,29 @@ export default function MaidProfile() {
   const [logOpen, setLogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [replacementData, setReplacementData] = useState<any[]>([]);
+  const [clientNames, setClientNames] = useState<Record<string, string>>({});
   const { toast } = useToast();
   const { companyPhone } = useTheme();
 
   useEffect(() => {
     const fetchMaid = async () => {
-      const { data } = await supabase.from("maids").select("*").eq("id", id!).maybeSingle();
+      const [{ data }, { data: asNew }, { data: asOld }] = await Promise.all([
+        supabase.from("maids").select("*").eq("id", id!).maybeSingle(),
+        supabase.from("client_replacements").select("*").eq("new_maid_id", id!).order("created_at", { ascending: false }),
+        supabase.from("client_replacements").select("*").eq("old_maid_id", id!).order("created_at", { ascending: false }),
+      ]);
       if (data) setMaid(data as unknown as MaidProfileType);
+      const allRepl = [...(asNew || []).map((r: any) => ({ ...r, _role: "assigned_as_replacement" })), ...(asOld || []).map((r: any) => ({ ...r, _role: "removed" }))];
+      allRepl.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      setReplacementData(allRepl);
+      // Fetch client names
+      const clientIds = new Set<string>();
+      allRepl.forEach((r: any) => { if (r.client_id) clientIds.add(r.client_id); });
+      if (clientIds.size > 0) {
+        const { data: cls } = await supabase.from("clients").select("id, client_name").in("id", Array.from(clientIds));
+        if (cls) setClientNames(Object.fromEntries(cls.map((c: any) => [c.id, c.client_name])));
+      }
       setLoading(false);
     };
     fetchMaid();
@@ -279,6 +296,36 @@ export default function MaidProfile() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Replacement History */}
+        {replacementData.length > 0 && (
+          <Card className="mb-3">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <RefreshCw className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">Replacement History</h3>
+              </div>
+              <div className="space-y-2">
+                {replacementData.map((r, i) => (
+                  <div key={r.id + i} className="rounded-md border border-border p-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-foreground">
+                        {clientNames[r.client_id] || "Unknown Client"}
+                      </span>
+                      <Badge variant={r._role === "assigned_as_replacement" ? "default" : "secondary"} className="text-[10px]">
+                        {r._role === "assigned_as_replacement" ? "Assigned" : "Removed"}
+                      </Badge>
+                    </div>
+                    <div className="text-muted-foreground mt-1">
+                      {r.replacement_date ? format(new Date(r.replacement_date), "dd MMM yyyy") : "—"}
+                      {r.reason && <> · Reason: {r.reason}</>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Assignments — Working With */}
         <Card className="mb-3">

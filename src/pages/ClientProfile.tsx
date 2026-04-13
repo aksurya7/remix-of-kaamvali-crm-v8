@@ -1,13 +1,14 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { SERVICE_LABELS, SERVICE_ICONS, ServiceType } from "@/types/maid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X, Copy } from "lucide-react";
+import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X, Copy, RefreshCw } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
+import { format, differenceInDays } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
@@ -37,17 +38,36 @@ export default function ClientProfile() {
   const [editingServices, setEditingServices] = useState(false);
   const [tempServices, setTempServices] = useState<string[]>([]);
   const [reqExpanded, setReqExpanded] = useState(true);
+  const [replacementRequests, setReplacementRequests] = useState<any[]>([]);
+  const [replacementHistory, setReplacementHistory] = useState<any[]>([]);
+  const [clientContracts, setClientContracts] = useState<any[]>([]);
+  const [maidNames, setMaidNames] = useState<Record<string, string>>({});
   const { toast } = useToast();
   const { labelMap, iconMap } = useServiceCategories();
 
   useEffect(() => {
     const fetch = async () => {
-      const [{ data: c }, { data: ps }] = await Promise.all([
+      const [{ data: c }, { data: ps }, { data: rr }, { data: rh }, { data: ct }] = await Promise.all([
         supabase.from("clients").select("*").eq("id", id!).maybeSingle(),
         supabase.from("pipeline_stages").select("*").order("sort_order"),
+        supabase.from("replacement_requests").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
+        supabase.from("client_replacements").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
+        supabase.from("contracts").select("id, maid_id, status, replacements_used, replacements_allowed, start_date, end_date").eq("client_id", id!),
       ]);
       if (c) setClient(c);
       if (ps) setPipelineStages(ps);
+      setReplacementRequests(rr || []);
+      setReplacementHistory(rh || []);
+      setClientContracts(ct || []);
+      // Fetch maid names for replacements
+      const maidIds = new Set<string>();
+      (rr || []).forEach((r: any) => { if (r.current_maid_id) maidIds.add(r.current_maid_id); if (r.new_maid_id) maidIds.add(r.new_maid_id); });
+      (rh || []).forEach((r: any) => { if (r.old_maid_id) maidIds.add(r.old_maid_id); if (r.new_maid_id) maidIds.add(r.new_maid_id); });
+      (ct || []).forEach((c: any) => { if (c.maid_id) maidIds.add(c.maid_id); });
+      if (maidIds.size > 0) {
+        const { data: maids } = await supabase.from("maids").select("id, name").in("id", Array.from(maidIds));
+        if (maids) setMaidNames(Object.fromEntries(maids.map((m: any) => [m.id, m.name])));
+      }
       setLoading(false);
     };
     fetch();
@@ -250,6 +270,71 @@ export default function ClientProfile() {
             </CardContent>
           </Card>
         )}
+
+        {/* Replacements Section */}
+        <Card className="mb-3">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <RefreshCw className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">Replacements</h3>
+              </div>
+              <Link to="/replacements">
+                <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px]">View All</Button>
+              </Link>
+            </div>
+            {/* Active replacement */}
+            {replacementRequests.filter(r => r.status !== "closed").length > 0 ? (
+              <div className="space-y-2 mb-3">
+                <p className="text-[10px] font-semibold text-muted-foreground">Active Requests</p>
+                {replacementRequests.filter(r => r.status !== "closed").map(r => (
+                  <div key={r.id} className="rounded-md border border-border p-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-foreground">{r.reason}</span>
+                      <Badge variant={r.priority === "urgent" ? "destructive" : "secondary"} className="text-[10px]">
+                        {r.status?.replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())}
+                      </Badge>
+                    </div>
+                    <div className="text-muted-foreground mt-1">
+                      {r.current_maid_id && maidNames[r.current_maid_id] && <>Current: {maidNames[r.current_maid_id]}</>}
+                      {r.new_maid_id && maidNames[r.new_maid_id] && <> → New: {maidNames[r.new_maid_id]}</>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground mb-3">No active replacement requests</p>
+            )}
+            {/* Stats */}
+            <div className="grid grid-cols-2 gap-3 text-center">
+              <div className="rounded-md border border-border p-2">
+                <div className="text-lg font-bold text-foreground">{replacementHistory.length}</div>
+                <div className="text-[10px] text-muted-foreground">Total Replacements</div>
+              </div>
+              <div className="rounded-md border border-border p-2">
+                <div className="text-lg font-bold text-foreground">{replacementRequests.filter(r => r.status !== "closed").length}</div>
+                <div className="text-[10px] text-muted-foreground">Active Requests</div>
+              </div>
+            </div>
+            {/* History */}
+            {replacementHistory.length > 0 && (
+              <div className="mt-3">
+                <p className="text-[10px] font-semibold text-muted-foreground mb-1">History</p>
+                <div className="space-y-1">
+                  {replacementHistory.slice(0, 5).map(r => (
+                    <div key={r.id} className="text-xs rounded-md border border-border px-2 py-1.5">
+                      <div className="flex justify-between">
+                        <span>{maidNames[r.old_maid_id] || "—"} → {maidNames[r.new_maid_id] || "—"}</span>
+                        <span className="text-muted-foreground">{r.replacement_date ? format(new Date(r.replacement_date), "dd MMM yy") : "—"}</span>
+                      </div>
+                      {r.reason && <div className="text-muted-foreground">Reason: {r.reason}</div>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Contracts */}
         <Card className="mb-3">
