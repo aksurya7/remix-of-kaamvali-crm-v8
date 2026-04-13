@@ -1,12 +1,11 @@
 import { useState, useEffect, useMemo } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Clock, Wallet, RefreshCw, ChevronRight, AlertTriangle, Bell, CheckCircle2 } from "lucide-react";
+import { Loader2, Clock, Wallet, RefreshCw, ChevronRight, Bell, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { useNavigate } from "react-router-dom";
-import { differenceInDays, addDays, format } from "date-fns";
+import { differenceInDays, format } from "date-fns";
 
 interface TaskItem {
   id: string;
@@ -19,6 +18,8 @@ interface TaskItem {
 }
 
 export default function Tasks() {
+  const [searchParams] = useSearchParams();
+  const defaultTab = searchParams.get("tab") || "all";
   const [loading, setLoading] = useState(true);
   const [clients, setClients] = useState<any[]>([]);
   const [requirements, setRequirements] = useState<any[]>([]);
@@ -253,7 +254,7 @@ export default function Tasks() {
         </div>
       </div>
 
-      <Tabs defaultValue="all">
+      <Tabs defaultValue={defaultTab}>
         <TabsList>
           <TabsTrigger value="all">All ({tasks.length})</TabsTrigger>
           <TabsTrigger value="follow_up">Follow-ups ({followUps.length})</TabsTrigger>
