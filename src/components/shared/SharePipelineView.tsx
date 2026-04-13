@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Loader2, User, Calendar, ChevronDown, ChevronUp, Phone, MessageCircle, Eye, StickyNote, Link2 } from "lucide-react";
 import { Link } from "react-router-dom";
+import CreateContractDialog from "@/components/shared/CreateContractDialog";
 
 interface ShareRecord {
   id: string;
