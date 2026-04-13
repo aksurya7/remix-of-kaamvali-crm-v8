@@ -104,7 +104,7 @@ export default function Replacements() {
     });
     if (error) { toast.error("Failed to create request"); return; }
     toast.success("Replacement request created");
-    logActivity("replacement_request_created", `Replacement request for ${clientMap[form.client_id]?.client_name}`, form.client_id, "client");
+    logActivity("replacement_request_created", `Replacement request for ${clientMap[form.client_id]?.client_name}`, "client", form.client_id);
     setShowCreate(false);
     setForm({ client_id: "", requirement_id: "", contract_id: "", reason: "Not satisfied", priority: "normal", notes: "" });
     fetchAll();
@@ -159,7 +159,7 @@ export default function Replacements() {
     }
 
     toast.success("New maid assigned successfully");
-    logActivity("replacement_maid_assigned", `New maid ${maidMap[assignMaidId]?.name} assigned for ${clientMap[req.client_id]?.client_name}`, req.client_id, "client");
+    logActivity("replacement_maid_assigned", `New maid ${maidMap[assignMaidId]?.name} assigned for ${clientMap[req.client_id]?.client_name}`, "client", req.client_id);
     setShowAssign(false);
     setAssignMaidId("");
     fetchAll();
