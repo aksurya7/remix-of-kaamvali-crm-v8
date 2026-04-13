@@ -116,7 +116,8 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
       replacements_allowed: form.replacements_allowed,
       custom_terms: form.custom_terms || null,
       notes: form.notes || null,
-      status: "active",
+      payment_mode: form.payment_mode || null,
+      transaction_id: form.transaction_id || null,
     } as any);
 
     setSaving(false);
