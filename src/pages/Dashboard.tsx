@@ -30,16 +30,18 @@ export default function Dashboard() {
   });
 
   const [pipelineStages, setPipelineStages] = useState<string[]>([]);
+  const [totalCollected, setTotalCollected] = useState(0);
 
   useEffect(() => {
     const fetch = async () => {
-      const [m, c, r, ct, s, ps] = await Promise.all([
+      const [m, c, r, ct, s, ps, cp] = await Promise.all([
         supabase.from("maids").select("*").is("deleted_at", null),
         supabase.from("clients").select("*").is("deleted_at", null),
         supabase.from("client_requirements").select("*"),
         supabase.from("contracts").select("*"),
         supabase.from("profile_shares").select("*"),
         supabase.from("pipeline_stages").select("name").order("sort_order"),
+        supabase.from("contract_payments").select("amount"),
       ]);
       setMaids(m.data || []);
       setClients(c.data || []);
@@ -47,6 +49,7 @@ export default function Dashboard() {
       setContracts(ct.data || []);
       setShares(s.data || []);
       setPipelineStages((ps.data || []).map((p: any) => p.name));
+      setTotalCollected((cp.data || []).reduce((s: number, p: any) => s + (p.amount || 0), 0));
       setLoading(false);
     };
     fetch();
