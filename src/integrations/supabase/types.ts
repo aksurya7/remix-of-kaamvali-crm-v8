@@ -280,6 +280,10 @@ export type Database = {
         Row: {
           assigned_to: string | null
           bhk: string | null
+          blacklist_notes: string | null
+          blacklist_reason: string | null
+          blacklisted_at: string | null
+          blacklisted_by: string | null
           budget_max: number
           budget_min: number
           client_id: string | null
@@ -296,6 +300,7 @@ export type Database = {
           hold_reason: string | null
           hours_needed: string
           id: string
+          is_blacklisted: boolean
           last_activity_at: string | null
           lead_score: number | null
           lead_type: string | null
@@ -333,6 +338,10 @@ export type Database = {
         Insert: {
           assigned_to?: string | null
           bhk?: string | null
+          blacklist_notes?: string | null
+          blacklist_reason?: string | null
+          blacklisted_at?: string | null
+          blacklisted_by?: string | null
           budget_max?: number
           budget_min?: number
           client_id?: string | null
@@ -349,6 +358,7 @@ export type Database = {
           hold_reason?: string | null
           hours_needed?: string
           id?: string
+          is_blacklisted?: boolean
           last_activity_at?: string | null
           lead_score?: number | null
           lead_type?: string | null
@@ -386,6 +396,10 @@ export type Database = {
         Update: {
           assigned_to?: string | null
           bhk?: string | null
+          blacklist_notes?: string | null
+          blacklist_reason?: string | null
+          blacklisted_at?: string | null
+          blacklisted_by?: string | null
           budget_max?: number
           budget_min?: number
           client_id?: string | null
@@ -402,6 +416,7 @@ export type Database = {
           hold_reason?: string | null
           hours_needed?: string
           id?: string
+          is_blacklisted?: boolean
           last_activity_at?: string | null
           lead_score?: number | null
           lead_type?: string | null
@@ -903,6 +918,10 @@ export type Database = {
           age: number | null
           agency_name: string | null
           alt_phone: string | null
+          blacklist_notes: string | null
+          blacklist_reason: string | null
+          blacklisted_at: string | null
+          blacklisted_by: string | null
           caller_notes: string | null
           community: string | null
           cook_details: Json | null
@@ -916,6 +935,7 @@ export type Database = {
           experience_years: number | null
           gender: string
           id: string
+          is_blacklisted: boolean
           languages: string[]
           lead_source: string
           lead_source_detail: string | null
@@ -952,6 +972,10 @@ export type Database = {
           age?: number | null
           agency_name?: string | null
           alt_phone?: string | null
+          blacklist_notes?: string | null
+          blacklist_reason?: string | null
+          blacklisted_at?: string | null
+          blacklisted_by?: string | null
           caller_notes?: string | null
           community?: string | null
           cook_details?: Json | null
@@ -965,6 +989,7 @@ export type Database = {
           experience_years?: number | null
           gender?: string
           id?: string
+          is_blacklisted?: boolean
           languages?: string[]
           lead_source?: string
           lead_source_detail?: string | null
@@ -1001,6 +1026,10 @@ export type Database = {
           age?: number | null
           agency_name?: string | null
           alt_phone?: string | null
+          blacklist_notes?: string | null
+          blacklist_reason?: string | null
+          blacklisted_at?: string | null
+          blacklisted_by?: string | null
           caller_notes?: string | null
           community?: string | null
           cook_details?: Json | null
@@ -1014,6 +1043,7 @@ export type Database = {
           experience_years?: number | null
           gender?: string
           id?: string
+          is_blacklisted?: boolean
           languages?: string[]
           lead_source?: string
           lead_source_detail?: string | null
