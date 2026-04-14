@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X, Copy, RefreshCw } from "lucide-react";
+import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X, Copy, RefreshCw, ShieldBan } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import { format, differenceInDays } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +25,8 @@ import EditClientDialog from "@/components/EditClientDialog";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import ContractsList from "@/components/shared/ContractsList";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
+import BlacklistDialog from "@/components/shared/BlacklistDialog";
+import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 
 export default function ClientProfile() {
   const { id } = useParams();
@@ -34,6 +36,8 @@ export default function ClientProfile() {
   const [logOpen, setLogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [blacklistOpen, setBlacklistOpen] = useState(false);
+  const [blacklistWarningOpen, setBlacklistWarningOpen] = useState(false);
   const [pipelineStages, setPipelineStages] = useState<any[]>([]);
   const [editingServices, setEditingServices] = useState(false);
   const [tempServices, setTempServices] = useState<string[]>([]);
@@ -59,7 +63,10 @@ export default function ClientProfile() {
         supabase.from("client_replacements").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
         supabase.from("contracts").select("id, maid_id, status, replacements_used, replacements_allowed, start_date, end_date").eq("client_id", id!),
       ]);
-      if (c) setClient(c);
+      if (c) {
+        setClient(c);
+        if ((c as any).is_blacklisted) setBlacklistWarningOpen(true);
+      }
       if (ps) setPipelineStages(ps);
       setReplacementRequests(rr || []);
       setReplacementHistory(rh || []);
