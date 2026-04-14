@@ -165,7 +165,10 @@ export default function ClientProfile() {
                     </Badge>
                   )}
                   <Badge variant={client.status === "open" ? "default" : "secondary"} className="text-[10px] h-4">{client.status}</Badge>
-                  {client.pipeline_stage && <Badge variant="outline" className="text-[9px] h-4">{client.pipeline_stage}</Badge>}
+                   {client.pipeline_stage && <Badge variant="outline" className="text-[9px] h-4">{client.pipeline_stage}</Badge>}
+                   {client.is_blacklisted && (
+                     <Badge variant="destructive" className="text-[9px] h-4 gap-1"><ShieldBan className="h-2.5 w-2.5" /> 🚫 Blacklisted</Badge>
+                   )}
                 </div>
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {client.phone}</span>
@@ -369,6 +372,24 @@ export default function ClientProfile() {
           pipelineStages={pipelineStages}
         />
       )}
+      <BlacklistDialog
+        open={blacklistOpen}
+        onClose={() => setBlacklistOpen(false)}
+        entityType="client"
+        entityId={client.id}
+        entityName={client.client_name}
+        isBlacklisted={!!client.is_blacklisted}
+        onUpdated={(bl) => setClient({ ...client, is_blacklisted: bl })}
+      />
+      <BlacklistWarningDialog
+        open={blacklistWarningOpen}
+        onClose={() => setBlacklistWarningOpen(false)}
+        entityName={client.client_name}
+        reason={client.blacklist_reason}
+        notes={client.blacklist_notes}
+        blacklistedAt={client.blacklisted_at}
+        blacklistedBy={client.blacklisted_by}
+      />
     </AppLayout>
   );
 }
