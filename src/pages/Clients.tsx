@@ -121,6 +121,9 @@ export default function Clients() {
     { type: "work_type", label: "Work Type", icon: "⏰", render: "multi-badge", options: [
       { value: "full_time", label: "Full Time" }, { value: "part_time", label: "Part Time" }, { value: "live_in", label: "Live In" },
     ]},
+    { type: "blacklisted", label: "Blacklisted", icon: "🚫", render: "select", options: [
+      { value: "yes", label: "Blacklisted Only" }, { value: "no", label: "Exclude Blacklisted" },
+    ]},
   ], [pipelineStages]);
 
   const filteredClients = useMemo(() => {

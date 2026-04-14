@@ -289,9 +289,12 @@ export default function MaidList() {
                          <div className="min-w-0 flex-1">
                            <div className="flex items-center gap-1.5">
                              <p className="text-sm font-medium text-foreground truncate">{maid.name}</p>
-                             <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium ${
-                               maid.status === "active" ? "bg-success-muted text-success-muted-foreground" : "bg-muted text-muted-foreground"
-                             }`}>{maid.status}</span>
+                              <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium ${
+                                maid.status === "active" ? "bg-success-muted text-success-muted-foreground" : "bg-muted text-muted-foreground"
+                              }`}>{maid.status}</span>
+                              {(maid as any).is_blacklisted && (
+                                <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium bg-destructive text-destructive-foreground">🚫 Blacklisted</span>
+                              )}
                            </div>
                           <div className="flex flex-wrap gap-1 mt-0.5">
                             {maid.work_area.split(",").slice(0, 3).map((a: string) => (
