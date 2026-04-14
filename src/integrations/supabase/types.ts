@@ -1053,8 +1053,11 @@ export type Database = {
           created_at: string
           due_date: string | null
           id: string
+          is_overdue: boolean | null
           notes: string | null
           priority: string
+          reminder_at: string | null
+          reminder_option: string | null
           status: string
           task_type: string
           title: string
@@ -1066,8 +1069,11 @@ export type Database = {
           created_at?: string
           due_date?: string | null
           id?: string
+          is_overdue?: boolean | null
           notes?: string | null
           priority?: string
+          reminder_at?: string | null
+          reminder_option?: string | null
           status?: string
           task_type?: string
           title?: string
@@ -1079,8 +1085,11 @@ export type Database = {
           created_at?: string
           due_date?: string | null
           id?: string
+          is_overdue?: boolean | null
           notes?: string | null
           priority?: string
+          reminder_at?: string | null
+          reminder_option?: string | null
           status?: string
           task_type?: string
           title?: string

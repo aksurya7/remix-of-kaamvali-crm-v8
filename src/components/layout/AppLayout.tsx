@@ -14,6 +14,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import TaskNotificationBell from "@/components/tasks/TaskNotificationBell";
 
 const navItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -220,6 +221,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </div>
           <div className="hidden md:flex flex-1" />
           <div className="hidden md:flex items-center gap-2 shrink-0">
+            <TaskNotificationBell />
             <span className="text-xs text-muted-foreground">{profileName}</span>
           </div>
         </header>
