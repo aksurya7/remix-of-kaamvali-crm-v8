@@ -22,8 +22,12 @@ const STATUS_LABELS: Record<string, string> = {
   trial: "Trial", maid_assigned: "Maid Assigned", closed: "Closed",
 };
 const STATUS_COLORS: Record<string, string> = {
-  open: "destructive", searching: "default", profile_sent: "secondary",
-  trial: "secondary", maid_assigned: "outline", closed: "outline",
+  open: "bg-info-muted text-info-muted-foreground",
+  searching: "bg-warning-muted text-warning-muted-foreground",
+  profile_sent: "bg-purple-muted text-purple-muted-foreground",
+  trial: "bg-purple-muted text-purple-muted-foreground",
+  maid_assigned: "bg-success-muted text-success-muted-foreground",
+  closed: "bg-muted text-muted-foreground",
 };
 
 // ─── Searchable Client Select ───
@@ -510,18 +514,18 @@ export default function Replacements() {
       </div>
 
       {/* Metrics */}
-      <div className="grid grid-cols-3 gap-3 mb-4">
-        <div className="rounded-lg border border-border bg-card p-3 text-center">
-          <div className="text-2xl font-bold text-destructive">{openCount}</div>
-          <div className="text-xs text-muted-foreground">Open</div>
+      <div className="grid grid-cols-3 gap-2 mb-3">
+        <div className="rounded-lg border border-border bg-card p-2.5 text-center">
+          <div className="text-xl font-bold text-destructive">{openCount}</div>
+          <div className="text-[10px] text-muted-foreground">Open</div>
         </div>
-        <div className="rounded-lg border border-border bg-card p-3 text-center">
-          <div className="text-2xl font-bold text-primary">{searchingCount}</div>
-          <div className="text-xs text-muted-foreground">In Progress</div>
+        <div className="rounded-lg border border-border bg-card p-2.5 text-center">
+          <div className="text-xl font-bold text-warning">{searchingCount}</div>
+          <div className="text-[10px] text-muted-foreground">In Progress</div>
         </div>
-        <div className="rounded-lg border border-border bg-card p-3 text-center">
-          <div className="text-2xl font-bold text-muted-foreground">{closedToday}</div>
-          <div className="text-xs text-muted-foreground">Closed Today</div>
+        <div className="rounded-lg border border-border bg-card p-2.5 text-center">
+          <div className="text-xl font-bold text-success">{closedToday}</div>
+          <div className="text-[10px] text-muted-foreground">Closed Today</div>
         </div>
       </div>
 
@@ -562,20 +566,20 @@ export default function Replacements() {
           const serviceLabel = reqObj ? getServiceLabel(reqObj.service_type) : null;
 
           return (
-            <div key={req.id} className="rounded-lg border border-border bg-card p-4">
-              <div className="flex items-start justify-between gap-3">
+            <div key={req.id} className="rounded-lg border border-border bg-card p-3">
+              <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     {serviceLabel && (
-                      <Badge variant="secondary" className="text-[10px] font-semibold">{serviceLabel} Replacement</Badge>
+                      <Badge className="text-[10px] font-semibold bg-info-muted text-info-muted-foreground">{serviceLabel} Replacement</Badge>
                     )}
-                    <span className="font-semibold text-foreground cursor-pointer hover:underline" onClick={() => navigate(`/client/${req.client_id}`)}>
+                    <span className="font-semibold text-sm text-foreground cursor-pointer hover:underline" onClick={() => navigate(`/client/${req.client_id}`)}>
                       {cl?.client_name || "Unknown"}
                     </span>
-                    {cl?.client_id && <span className="text-xs text-muted-foreground">{cl.client_id}</span>}
-                    <Badge variant={STATUS_COLORS[req.status] as any}>{STATUS_LABELS[req.status] || req.status}</Badge>
-                    {req.priority === "urgent" && <Badge variant="destructive">Urgent</Badge>}
-                    <span className="text-xs text-muted-foreground">{days}d ago</span>
+                    {cl?.client_id && <span className="text-[10px] text-muted-foreground">{cl.client_id}</span>}
+                    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${STATUS_COLORS[req.status] || "bg-muted text-muted-foreground"}`}>{STATUS_LABELS[req.status] || req.status}</span>
+                    {req.priority === "urgent" && <Badge className="text-[10px] bg-destructive text-destructive-foreground">Urgent</Badge>}
+                    <span className="text-[10px] text-muted-foreground">{days}d</span>
                   </div>
                   <div className="text-sm text-muted-foreground mt-1">
                     Reason: {req.reason}
