@@ -63,8 +63,7 @@ interface Props {
 const DEFAULT_VISIBLE = 5;
 const LOAD_MORE_OPTIONS = [10, 20, 50];
 
-// Weights for scoring
-const WEIGHTS = { location: 0.25, skills: 0.35, salary: 0.25, experience: 0.08, language: 0.07 };
+// Weights imported from @/lib/matchScoring
 
 export default function MatchEngine({ requirement, clientId }: Props) {
   const [allResults, setAllResults] = useState<MatchResult[]>([]);
