@@ -296,9 +296,7 @@ export default function Clients() {
                                  <Briefcase className="h-2.5 w-2.5" />
                                  {rc.total} req{rc.total !== 1 ? "s" : ""}
                                </span>
-                             )}
-                              </span>
-                            )}
+                             )
                           </div>
                         </div>
                         {/* Stage badge + Status badges */}
