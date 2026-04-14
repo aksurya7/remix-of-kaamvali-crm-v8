@@ -901,7 +901,7 @@ export default function Replacements() {
                     <div>
                       <div className="text-sm font-medium text-foreground">{STATUS_LABELS[entry.status] || entry.status}</div>
                       <div className="text-xs text-muted-foreground">{entry.note}</div>
-                      <div className="text-[10px] text-muted-foreground">{format(new Date(entry.at), "dd MMM yyyy, hh:mm a")}</div>
+                      <div className="text-[10px] text-muted-foreground">{(() => { const d = new Date(entry.at || entry.date); return isNaN(d.getTime()) ? "—" : format(d, "dd MMM yyyy, hh:mm a"); })()}</div>
                     </div>
                   </div>
                 ))}
