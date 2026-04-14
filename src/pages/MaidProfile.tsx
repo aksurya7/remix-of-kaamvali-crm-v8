@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
-import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History, RefreshCw } from "lucide-react";
+import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History, RefreshCw, ShieldBan } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
@@ -23,6 +23,8 @@ import RevenueTracker from "@/components/RevenueTracker";
 import AssignmentManager from "@/components/shared/AssignmentManager";
 import SharePipelineView from "@/components/shared/SharePipelineView";
 import ShareWithClientDialog from "@/components/shared/ShareWithClientDialog";
+import BlacklistDialog from "@/components/shared/BlacklistDialog";
+import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 
 import { useTheme } from "@/components/ThemeProvider";
 
