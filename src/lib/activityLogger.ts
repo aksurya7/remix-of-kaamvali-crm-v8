@@ -33,6 +33,14 @@ export async function logActivity(
       related_entity_id: relatedEntityId || null,
       metadata: metadata || {},
     });
+
+    // Auto-update last_activity_at on the client record
+    if (relatedEntityType === "client" && relatedEntityId) {
+      await supabase
+        .from("clients")
+        .update({ last_activity_at: new Date().toISOString() })
+        .eq("id", relatedEntityId);
+    }
   } catch {
     // Silently fail - logging should never break the app
   }
