@@ -197,6 +197,9 @@ export default function MaidProfile() {
                     </Badge>
                   )}
                   <Badge variant={maid.status === "active" ? "default" : maid.status === "on_hold" ? "secondary" : "destructive"}>{maid.status}</Badge>
+                  {(maid as any).is_blacklisted && (
+                    <Badge variant="destructive" className="gap-1"><ShieldBan className="h-3 w-3" /> 🚫 Blacklisted</Badge>
+                  )}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {services.map((s) => (
@@ -382,6 +385,28 @@ export default function MaidProfile() {
       {maid && <ChangeLogViewer entityType="maid" entityId={maid.id} entityName={maid.name} open={logOpen} onClose={() => setLogOpen(false)} />}
       {maid && <DeleteConfirmDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={deleteMaid} entityName={maid.name} entityType="maid" />}
       {maid && <ShareWithClientDialog open={shareDialogOpen} onClose={() => setShareDialogOpen(false)} maidId={maid.id} maidName={maid.name} shareUrl={shareUrl} />}
+      {maid && (
+        <BlacklistDialog
+          open={blacklistOpen}
+          onClose={() => setBlacklistOpen(false)}
+          entityType="maid"
+          entityId={maid.id}
+          entityName={maid.name}
+          isBlacklisted={!!(maid as any).is_blacklisted}
+          onUpdated={(bl) => setMaid((prev) => prev ? { ...prev, is_blacklisted: bl } as any : prev)}
+        />
+      )}
+      {maid && (
+        <BlacklistWarningDialog
+          open={blacklistWarningOpen}
+          onClose={() => setBlacklistWarningOpen(false)}
+          entityName={maid.name}
+          reason={(maid as any).blacklist_reason}
+          notes={(maid as any).blacklist_notes}
+          blacklistedAt={(maid as any).blacklisted_at}
+          blacklistedBy={(maid as any).blacklisted_by}
+        />
+      )}
     </AppLayout>
   );
 }
