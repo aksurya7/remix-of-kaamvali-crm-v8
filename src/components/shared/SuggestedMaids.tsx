@@ -4,12 +4,11 @@ import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { getScoreLabel } from "@/lib/matchScoring";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Loader2, RefreshCw, Share2, Eye, MapPin, IndianRupee, Briefcase, Sparkles,
-  Filter, UserCheck, CheckCircle2, XCircle
+  UserCheck, CheckCircle2, XCircle, Link2, MessageCircle, Mail, Copy, Check
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -34,7 +33,9 @@ export default function SuggestedMaids({ requirementId, clientId, requirement }:
   const { suggestions, loading, hasRun, runAutoMatch, shareMaid } = useSuggestedMatches(requirementId, clientId);
   const { labelMap, iconMap } = useServiceCategories();
   const [filter, setFilter] = useState<FilterLevel>("all");
+  const [shareDialogMaid, setShareDialogMaid] = useState<SuggestedMatch | null>(null);
   const [sharingId, setSharingId] = useState<string | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   const filtered = useMemo(() => {
     if (filter === "excellent") return suggestions.filter(s => s.score >= 80);
@@ -46,15 +47,61 @@ export default function SuggestedMaids({ requirementId, clientId, requirement }:
     runAutoMatch(requirement);
   };
 
-  const handleShare = async (maidId: string) => {
-    setSharingId(maidId);
-    const result = await shareMaid(maidId);
-    if (result.success) {
-      toast.success("Profile shared successfully");
-    } else {
-      toast.error(result.message);
+  // Creates DB entry first, then opens share dialog
+  const openShareDialog = async (suggestion: SuggestedMatch) => {
+    if (!suggestion.maid) return;
+    const isAlreadyShared = suggestion.status === "shared" || suggestion.status === "already_shared";
+
+    if (!isAlreadyShared) {
+      setSharingId(suggestion.maid_id);
+      const result = await shareMaid(suggestion.maid_id);
+      setSharingId(null);
+      if (!result.success) {
+        // Even if "already shared", still open dialog for sharing options
+        if (result.message !== "Already shared") {
+          toast.error(result.message);
+          return;
+        }
+      }
     }
-    setSharingId(null);
+
+    setLinkCopied(false);
+    setShareDialogMaid(suggestion);
+  };
+
+  const getShareMessage = (maid: any) => {
+    const serviceName = labelMap[maid.services?.[0]] || maid.services?.[0] || "—";
+    const salary = maid.salary_expectation ? `₹${maid.salary_expectation.toLocaleString()}` : "—";
+    const profileLink = `${window.location.origin}/share/maid/${maid.id}`;
+
+    return `Hi, sharing a maid profile:\n\nName: ${maid.name}\nService: ${serviceName}\nLocation: ${maid.work_area || "—"}\nSalary: ${salary}\n\nView profile: ${profileLink}`;
+  };
+
+  const getProfileLink = (maidId: string) => `${window.location.origin}/share/maid/${maidId}`;
+
+  const handleCopyLink = async () => {
+    if (!shareDialogMaid?.maid) return;
+    await navigator.clipboard.writeText(getProfileLink(shareDialogMaid.maid.id));
+    setLinkCopied(true);
+    toast.success("Link copied to clipboard");
+    setTimeout(() => setLinkCopied(false), 2000);
+  };
+
+  const handleWhatsApp = () => {
+    if (!shareDialogMaid?.maid) return;
+    const msg = getShareMessage(shareDialogMaid.maid);
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+    toast.success("Opening WhatsApp");
+    setShareDialogMaid(null);
+  };
+
+  const handleEmail = () => {
+    if (!shareDialogMaid?.maid) return;
+    const msg = getShareMessage(shareDialogMaid.maid);
+    const subject = `Maid Profile: ${shareDialogMaid.maid.name}`;
+    window.open(`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(msg)}`, "_blank");
+    toast.success("Opening email");
+    setShareDialogMaid(null);
   };
 
   // Auto-run on first render if no suggestions exist
@@ -74,7 +121,6 @@ export default function SuggestedMaids({ requirementId, clientId, requirement }:
           )}
         </div>
         <div className="flex items-center gap-1">
-          {/* Filter buttons */}
           <div className="flex rounded-md border border-border overflow-hidden">
             {(["all", "good", "excellent"] as FilterLevel[]).map((f) => (
               <button
@@ -88,34 +134,23 @@ export default function SuggestedMaids({ requirementId, clientId, requirement }:
               </button>
             ))}
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 px-2 text-[10px] gap-1"
-            onClick={handleRefresh}
-            disabled={loading}
-          >
+          <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px] gap-1" onClick={handleRefresh} disabled={loading}>
             {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
             Refresh
           </Button>
         </div>
       </div>
 
-      {/* Loading */}
       {loading && (
         <div className="flex items-center justify-center py-4 gap-2 text-xs text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Finding best matches...
         </div>
       )}
 
-      {/* Empty */}
       {!loading && hasRun && suggestions.length === 0 && (
-        <p className="text-[11px] text-muted-foreground text-center py-3">
-          No matching maids found. Try adjusting the requirement.
-        </p>
+        <p className="text-[11px] text-muted-foreground text-center py-3">No matching maids found. Try adjusting the requirement.</p>
       )}
 
-      {/* Results */}
       {!loading && filtered.length > 0 && (
         <div className="space-y-1.5">
           {filtered.map((s) => (
@@ -124,19 +159,130 @@ export default function SuggestedMaids({ requirementId, clientId, requirement }:
               suggestion={s}
               labelMap={labelMap}
               iconMap={iconMap}
-              onShare={() => handleShare(s.maid_id)}
+              onShare={() => openShareDialog(s)}
               isSharing={sharingId === s.maid_id}
             />
           ))}
         </div>
       )}
 
-      {/* Filtered empty */}
       {!loading && hasRun && suggestions.length > 0 && filtered.length === 0 && (
         <p className="text-[11px] text-muted-foreground text-center py-2">
           No maids match the "{filter}" filter. <button className="text-primary underline" onClick={() => setFilter("all")}>Show all</button>
         </p>
       )}
+
+      {/* Share Dialog */}
+      <Dialog open={!!shareDialogMaid} onOpenChange={(open) => !open && setShareDialogMaid(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <Share2 className="h-4 w-4 text-primary" />
+              Share Profile
+            </DialogTitle>
+          </DialogHeader>
+
+          {shareDialogMaid?.maid && (
+            <div className="space-y-4">
+              {/* Maid info summary */}
+              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 border border-border">
+                <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center overflow-hidden shrink-0">
+                  {shareDialogMaid.maid.photo_url ? (
+                    <img src={shareDialogMaid.maid.photo_url} alt={shareDialogMaid.maid.name} className="h-full w-full object-cover" />
+                  ) : (
+                    <UserCheck className="h-5 w-5 text-muted-foreground" />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-foreground">{shareDialogMaid.maid.name}</p>
+                  <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1">
+                      <MapPin className="h-3 w-3" /> {shareDialogMaid.maid.work_area}
+                    </span>
+                    {shareDialogMaid.maid.salary_expectation && (
+                      <span className="flex items-center gap-1">
+                        <IndianRupee className="h-3 w-3" /> ₹{shareDialogMaid.maid.salary_expectation.toLocaleString()}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className={`text-center px-2 py-1 rounded border ${
+                  shareDialogMaid.score >= 80 ? "bg-green-50 border-green-200 dark:bg-green-900/20 dark:border-green-800" :
+                  shareDialogMaid.score >= 60 ? "bg-yellow-50 border-yellow-200 dark:bg-yellow-900/20 dark:border-yellow-800" :
+                  "bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800"
+                }`}>
+                  <div className={`text-sm font-bold ${
+                    shareDialogMaid.score >= 80 ? "text-green-600" : shareDialogMaid.score >= 60 ? "text-yellow-600" : "text-red-500"
+                  }`}>{shareDialogMaid.score}%</div>
+                </div>
+              </div>
+
+              {/* Profile link */}
+              <div className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2">
+                <Link2 className="h-4 w-4 text-muted-foreground shrink-0" />
+                <span className="text-xs text-muted-foreground truncate flex-1">{getProfileLink(shareDialogMaid.maid.id)}</span>
+                <Button variant="ghost" size="sm" className="h-7 px-2 text-xs gap-1 shrink-0" onClick={handleCopyLink}>
+                  {linkCopied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
+                  {linkCopied ? "Copied!" : "Copy"}
+                </Button>
+              </div>
+
+              {/* Share options */}
+              <div className="grid grid-cols-1 gap-2">
+                <Button
+                  variant="outline"
+                  className="h-12 justify-start gap-3 text-sm"
+                  onClick={handleWhatsApp}
+                >
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
+                    <MessageCircle className="h-4 w-4 text-green-600" />
+                  </div>
+                  <div className="text-left">
+                    <p className="font-medium text-foreground">WhatsApp</p>
+                    <p className="text-[10px] text-muted-foreground">Share with prefilled message</p>
+                  </div>
+                </Button>
+
+                <Button
+                  variant="outline"
+                  className="h-12 justify-start gap-3 text-sm"
+                  onClick={handleEmail}
+                >
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/30">
+                    <Mail className="h-4 w-4 text-blue-600" />
+                  </div>
+                  <div className="text-left">
+                    <p className="font-medium text-foreground">Email</p>
+                    <p className="text-[10px] text-muted-foreground">Open email with profile details</p>
+                  </div>
+                </Button>
+
+                <Button
+                  variant="outline"
+                  className="h-12 justify-start gap-3 text-sm"
+                  onClick={() => { handleCopyLink(); }}
+                >
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted">
+                    <Link2 className="h-4 w-4 text-foreground" />
+                  </div>
+                  <div className="text-left">
+                    <p className="font-medium text-foreground">Copy Link</p>
+                    <p className="text-[10px] text-muted-foreground">Copy profile link to clipboard</p>
+                  </div>
+                </Button>
+              </div>
+
+              {/* Message preview */}
+              <div className="space-y-1">
+                <p className="text-[10px] font-medium text-muted-foreground">Message Preview</p>
+                <pre className="text-[11px] text-foreground bg-muted/50 rounded-md p-3 whitespace-pre-wrap border border-border font-sans leading-relaxed">
+                  {getShareMessage(shareDialogMaid.maid)}
+                </pre>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -168,7 +314,6 @@ function SuggestionCard({
 
   return (
     <div className="flex items-center gap-2.5 p-2 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors">
-      {/* Photo */}
       <div className="h-9 w-9 rounded-full bg-muted flex items-center justify-center overflow-hidden shrink-0">
         {maid.photo_url ? (
           <img src={maid.photo_url} alt={maid.name} className="h-full w-full object-cover" />
@@ -177,7 +322,6 @@ function SuggestionCard({
         )}
       </div>
 
-      {/* Info */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
           <Link to={`/maid/${maid.id}`} className="text-xs font-medium hover:underline text-foreground truncate">
@@ -197,7 +341,6 @@ function SuggestionCard({
             <span className="flex items-center gap-0.5"><Briefcase className="h-2.5 w-2.5" /> {maid.experience_years}y</span>
           )}
         </div>
-        {/* Mini score indicators */}
         <div className="flex gap-1.5 mt-0.5">
           <MiniScore label="Loc" value={breakdown.location} />
           <MiniScore label="Skill" value={breakdown.skills} />
@@ -205,7 +348,6 @@ function SuggestionCard({
         </div>
       </div>
 
-      {/* Score badge */}
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -226,7 +368,6 @@ function SuggestionCard({
         </Tooltip>
       </TooltipProvider>
 
-      {/* Actions */}
       <div className="flex flex-col gap-0.5 shrink-0">
         <Link to={`/maid/${maid.id}`}>
           <Button variant="ghost" size="icon" className="h-7 w-7" title="View Profile">
@@ -237,9 +378,9 @@ function SuggestionCard({
           variant={isShared ? "secondary" : "outline"}
           size="icon"
           className="h-7 w-7"
-          title={isShared ? "Already Shared" : "Share Profile"}
+          title={isShared ? "Share Again" : "Share Profile"}
           onClick={onShare}
-          disabled={isShared || isSharing}
+          disabled={isSharing}
         >
           {isSharing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Share2 className="h-3.5 w-3.5" />}
         </Button>
