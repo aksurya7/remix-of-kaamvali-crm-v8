@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import SmartSelect from "@/components/SmartSelect";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import PipelineStageBadge from "@/components/shared/PipelineStageBadge";
+import SuggestedMaids from "@/components/shared/SuggestedMaids";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, CheckCircle2, Circle, Search, Sparkles } from "lucide-react";
@@ -782,6 +783,21 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       <p className="text-xs">{req.notes}</p>
                     </div>
                   )}
+
+                  {/* Suggested Maids - Auto Match */}
+                  <SuggestedMaids
+                    requirementId={req.id}
+                    clientId={clientId}
+                    requirement={{
+                      service_type: req.service_type,
+                      location: req.location,
+                      budget_min: req.budget_min,
+                      budget_max: req.budget_max,
+                      hours_needed: req.hours_needed,
+                      work_type: req.work_type,
+                      skills: req.skills as Record<string, string[]>,
+                    }}
+                  />
 
                 </AccordionContent>
               </AccordionItem>
