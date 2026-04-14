@@ -10,19 +10,19 @@ interface Props {
 }
 
 const STAGE_COLORS: Record<string, string> = {
-  fresh: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
-  "ringing not responding": "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
-  "ringing not responding 2": "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
-  "active follow-up": "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300",
-  "profile sent": "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300",
-  "interview scheduled": "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300",
-  "interview done": "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300",
-  "trial scheduled": "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300",
-  "trial completed": "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300",
-  won: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
-  closed: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
-  lost: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
-  "on hold": "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300",
+  fresh: "bg-info-muted text-info-muted-foreground",
+  "ringing not responding": "bg-warning-muted text-warning-muted-foreground",
+  "ringing not responding 2": "bg-warning-muted text-warning-muted-foreground",
+  "active follow-up": "bg-warning-muted text-warning-muted-foreground",
+  "profile sent": "bg-purple-muted text-purple-muted-foreground",
+  "interview scheduled": "bg-info-muted text-info-muted-foreground",
+  "interview done": "bg-info-muted text-info-muted-foreground",
+  "trial scheduled": "bg-purple-muted text-purple-muted-foreground",
+  "trial completed": "bg-purple-muted text-purple-muted-foreground",
+  won: "bg-success-muted text-success-muted-foreground",
+  closed: "bg-success-muted text-success-muted-foreground",
+  lost: "bg-destructive/10 text-destructive",
+  "on hold": "bg-warning-muted text-warning-muted-foreground",
 };
 
 function getColor(stage: string) {

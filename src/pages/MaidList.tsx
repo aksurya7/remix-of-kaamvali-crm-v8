@@ -192,7 +192,7 @@ export default function MaidList() {
           )}
           {selectionMode && selectedMaids.size > 0 && (
             <>
-              <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowCampaign(true)}>
+              <Button size="sm" className="bg-success hover:bg-success/90 text-success-foreground" onClick={() => setShowCampaign(true)}>
                 <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedMaids.size})
               </Button>
               <Button size="sm" variant="destructive" onClick={bulkSoftDelete}>
@@ -264,7 +264,7 @@ export default function MaidList() {
               </CardContent>
             </Card>
           )}
-          <div className="space-y-3">
+          <div className="space-y-1.5">
             {filtered.map((maid) => {
               const completion = getMaidCompletion(maid);
               return (
@@ -275,18 +275,18 @@ export default function MaidList() {
                     </div>
                   )}
                   <Link to={`/maid/${maid.id}`} className="block flex-1">
-                    <Card className="transition-shadow hover:shadow-md cursor-pointer">
-                      <CardContent className="flex items-start gap-3 p-3 sm:items-center sm:gap-4 sm:p-4">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base font-bold text-primary sm:h-12 sm:w-12 sm:text-lg">
-                          {maid.name.charAt(0)}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <p className="font-medium text-foreground truncate">{maid.name}</p>
-                            <Badge variant={maid.status === "active" ? "default" : "secondary"} className="text-[10px] shrink-0">
-                              {maid.status}
-                            </Badge>
-                          </div>
+                     <Card className="transition-shadow hover:shadow-sm cursor-pointer">
+                       <CardContent className="flex items-center gap-2.5 p-2.5 sm:gap-3 sm:p-3">
+                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                           {maid.name.charAt(0)}
+                         </div>
+                         <div className="min-w-0 flex-1">
+                           <div className="flex items-center gap-1.5">
+                             <p className="text-sm font-medium text-foreground truncate">{maid.name}</p>
+                             <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium ${
+                               maid.status === "active" ? "bg-success-muted text-success-muted-foreground" : "bg-muted text-muted-foreground"
+                             }`}>{maid.status}</span>
+                           </div>
                           <div className="flex flex-wrap gap-1 mt-0.5">
                             {maid.work_area.split(",").slice(0, 3).map((a: string) => (
                               <Badge key={a.trim()} variant="outline" className="text-[9px]">{a.trim()}</Badge>
@@ -312,7 +312,7 @@ export default function MaidList() {
                             <button onClick={(e) => { e.preventDefault(); generateMaidPDF(maid, getTemplate()); }} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
                               <FileText className="h-3 w-3" /> PDF
                             </button>
-                            <button onClick={(e) => { e.preventDefault(); setWaDialog({ maid }); }} className="inline-flex items-center gap-1 text-xs text-green-600 hover:underline">
+                            <button onClick={(e) => { e.preventDefault(); setWaDialog({ maid }); }} className="inline-flex items-center gap-1 text-xs text-success hover:underline">
                               <MessageCircle className="h-3 w-3" /> WA
                             </button>
                             <button onClick={(e) => { e.preventDefault(); setDeleteTarget({ id: maid.id, name: maid.name }); }} className="inline-flex items-center gap-1 text-xs text-destructive hover:underline">

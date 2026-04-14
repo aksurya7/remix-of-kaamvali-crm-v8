@@ -32,7 +32,28 @@
     --input: 220 13% 90%;
     --ring: 24 95% 53%;
 
-    --radius: 0.75rem;
+    --radius: 0.5rem;
+
+    /* Semantic status colors */
+    --success: 145 63% 42%;
+    --success-foreground: 0 0% 100%;
+    --success-muted: 145 40% 95%;
+    --success-muted-foreground: 145 50% 28%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 38 90% 10%;
+    --warning-muted: 40 80% 94%;
+    --warning-muted-foreground: 38 60% 30%;
+
+    --info: 210 70% 55%;
+    --info-foreground: 0 0% 100%;
+    --info-muted: 210 60% 95%;
+    --info-muted-foreground: 210 50% 30%;
+
+    --purple: 270 60% 55%;
+    --purple-foreground: 0 0% 100%;
+    --purple-muted: 270 40% 95%;
+    --purple-muted-foreground: 270 40% 35%;
 
     --chart-1: 24 95% 53%;
     --chart-2: 145 63% 42%;
@@ -78,6 +99,27 @@
     --border: 220 15% 18%;
     --input: 220 15% 18%;
     --ring: 24 95% 53%;
+
+    /* Semantic status colors - dark */
+    --success: 145 63% 35%;
+    --success-foreground: 0 0% 100%;
+    --success-muted: 145 30% 15%;
+    --success-muted-foreground: 145 40% 65%;
+
+    --warning: 38 80% 45%;
+    --warning-foreground: 38 90% 10%;
+    --warning-muted: 38 30% 15%;
+    --warning-muted-foreground: 38 50% 65%;
+
+    --info: 210 60% 50%;
+    --info-foreground: 0 0% 100%;
+    --info-muted: 210 30% 15%;
+    --info-muted-foreground: 210 40% 65%;
+
+    --purple: 270 50% 50%;
+    --purple-foreground: 0 0% 100%;
+    --purple-muted: 270 30% 15%;
+    --purple-muted-foreground: 270 35% 65%;
 
     --sidebar-background: 220 20% 7%;
     --sidebar-foreground: 30 15% 95%;
