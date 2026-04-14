@@ -73,6 +73,7 @@ export function useSuggestedMatches(requirementId: string | null, clientId: stri
 
       // Filter and score
       const scored = maids
+        .filter((m) => !(m as any).is_blacklisted) // Exclude blacklisted
         .filter((m) => passesHardFilters(m, requirement))
         .map((m) => {
           const breakdown: MatchBreakdown = {

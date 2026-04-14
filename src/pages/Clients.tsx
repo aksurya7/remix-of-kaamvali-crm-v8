@@ -313,6 +313,7 @@ export default function Clients() {
                              onChangeStage={(v, reason) => updateStage(client.id, v, reason)}
                            />
                            {(client as any).enrolled_status === "enrolled" && <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium bg-success-muted text-success-muted-foreground">Enrolled</span>}
+                           {(client as any).is_blacklisted && <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium bg-destructive text-destructive-foreground">🚫 Blacklisted</span>}
                          </div>
                         {/* Minimal actions */}
                          <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>

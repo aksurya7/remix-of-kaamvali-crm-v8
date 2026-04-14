@@ -170,9 +170,11 @@ export default function MatchEngine({ requirement, clientId }: Props) {
         });
       }
 
-      // Blacklisted (status = inactive treated as blacklisted for now)
+      // Blacklisted maids
       if (exclusions.excludeBlacklisted) {
-        // Already filtered by status=active in query, but also check assignments with blacklisted status
+        maids.forEach((m) => {
+          if ((m as any).is_blacklisted) excludeIds.add(m.id);
+        });
       }
 
       // STEP 1: Hard filters
