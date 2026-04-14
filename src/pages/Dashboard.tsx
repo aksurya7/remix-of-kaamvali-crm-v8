@@ -36,7 +36,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     const fetch = async () => {
-      const [m, c, r, ct, s, ps, cp, sh, al, rr] = await Promise.all([
+      const [m, c, r, ct, s, ps, cp, sh, rr] = await Promise.all([
         supabase.from("maids").select("*").is("deleted_at", null),
         supabase.from("clients").select("*").is("deleted_at", null),
         supabase.from("client_requirements").select("*"),
@@ -45,7 +45,6 @@ export default function Dashboard() {
         supabase.from("pipeline_stages").select("name").order("sort_order"),
         supabase.from("contract_payments").select("contract_id, amount"),
         supabase.from("profile_shares").select("id, client_id, status, created_at").eq("status", "shared"),
-        supabase.from("activity_logs").select("related_entity_id, related_entity_type, created_at").order("created_at", { ascending: false }).limit(1000),
         supabase.from("replacement_requests").select("id, status").in("status", ["open", "searching"]),
       ]);
       setMaids(m.data || []);
@@ -60,15 +59,9 @@ export default function Dashboard() {
       // Compute pending task count
       const now = new Date();
       let taskCount = 0;
-      const lastActivity: Record<string, string> = {};
-      (al.data || []).forEach((log: any) => {
-        if (log.related_entity_type === "client" && log.related_entity_id && !lastActivity[log.related_entity_id]) {
-          lastActivity[log.related_entity_id] = log.created_at;
-        }
-      });
-      // Follow-ups
+      // Follow-ups using last_activity_at
       (c.data || []).forEach((cl: any) => {
-        const last = lastActivity[cl.id] || cl.updated_at || cl.created_at;
+        const last = cl.last_activity_at || cl.updated_at || cl.created_at;
         if (differenceInDays(now, new Date(last)) >= 2 && !["lost", "closed"].includes((cl.pipeline_stage || "").toLowerCase())) taskCount++;
       });
       // Shared pending

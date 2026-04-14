@@ -296,6 +296,7 @@ export type Database = {
           hold_reason: string | null
           hours_needed: string
           id: string
+          last_activity_at: string | null
           lead_score: number | null
           lead_type: string | null
           live_in: boolean | null
@@ -348,6 +349,7 @@ export type Database = {
           hold_reason?: string | null
           hours_needed?: string
           id?: string
+          last_activity_at?: string | null
           lead_score?: number | null
           lead_type?: string | null
           live_in?: boolean | null
@@ -400,6 +402,7 @@ export type Database = {
           hold_reason?: string | null
           hours_needed?: string
           id?: string
+          last_activity_at?: string | null
           lead_score?: number | null
           lead_type?: string | null
           live_in?: boolean | null
