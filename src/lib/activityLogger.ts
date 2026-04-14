@@ -16,7 +16,9 @@ export type ActionType =
   | "bulk_deleted"
   | "replacement_request_created"
   | "replacement_maid_assigned"
-  | "requirement_added";
+  | "requirement_added"
+  | "blacklisted"
+  | "unblacklisted";
 
 export async function logActivity(
   actionType: ActionType,
