@@ -296,8 +296,8 @@ export default function Clients() {
                                  <Briefcase className="h-2.5 w-2.5" />
                                  {rc.total} req{rc.total !== 1 ? "s" : ""}
                                </span>
-                             )
-                          </div>
+                              )}
+                           </div>
                         </div>
                         {/* Stage badge + Status badges */}
                          <div className="flex items-center gap-1 flex-wrap shrink-0" onClick={(e) => e.stopPropagation()}>
