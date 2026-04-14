@@ -150,7 +150,10 @@ export default function Clients() {
       const wtVal = getClientConditionValue("work_type") as string[] | undefined;
       const matchWT = !wtVal || wtVal.length === 0 || wtVal.includes((c as any).work_type || "full_time");
 
-      return matchSearch && matchService && matchLoc && matchStatus && matchPipe && matchLT && matchBudMin && matchBudMax && matchWT;
+      const blVal = getClientConditionValue("blacklisted");
+      const matchBL = !blVal || (blVal === "yes" ? (c as any).is_blacklisted : !(c as any).is_blacklisted);
+
+      return matchSearch && matchService && matchLoc && matchStatus && matchPipe && matchLT && matchBudMin && matchBudMax && matchWT && matchBL;
     });
   }, [clients, clientSearch, clientFilterServices, clientFilterConditions]);
 
