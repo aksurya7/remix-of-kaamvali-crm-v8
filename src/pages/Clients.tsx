@@ -252,7 +252,7 @@ export default function Clients() {
           {filteredClients.length === 0 ? (
             <Card><CardContent className="p-8 text-center"><p className="text-muted-foreground">No clients match your filters.</p></CardContent></Card>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-1.5">
               {/* Select all — only in selection mode */}
               {selectionMode && (
                 <div className="flex items-center gap-2">
@@ -275,53 +275,50 @@ export default function Clients() {
                       onCheckedChange={() => toggleClientSelect(client.id)}
                     />
                   )}
-                  <Card className="flex-1 hover:shadow-md transition-shadow cursor-pointer" onClick={() => navigate(`/client/${client.id}`)}>
-                    <CardContent className="p-3">
-                      <div className="flex items-center gap-3">
-                        {/* Avatar */}
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-                          {client.client_name.charAt(0).toUpperCase()}
-                        </div>
-                        {/* Info */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm font-medium text-foreground truncate">{client.client_name}</p>
-                            {(client as any).client_id && (
-                              <Badge variant="outline" className="text-[9px] font-mono h-5">{(client as any).client_id}</Badge>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-0.5">
-                            <span className="flex items-center gap-0.5"><MapPin className="h-3 w-3" /> {client.location || "—"}</span>
-                            <span>₹{client.budget_min/1000}-{client.budget_max/1000}K</span>
-                            {rc.total > 0 && (
-                              <span className="flex items-center gap-0.5">
-                                <Briefcase className="h-3 w-3" />
-                                {rc.total} req{rc.total !== 1 ? "s" : ""}
-                                {rc.active > 0 && rc.closed > 0 && (
-                                  <span className="text-muted-foreground/70">({rc.active} active, {rc.closed} closed)</span>
-                                )}
+                   <Card className="flex-1 hover:shadow-sm transition-shadow cursor-pointer" onClick={() => navigate(`/client/${client.id}`)}>
+                     <CardContent className="p-2.5">
+                       <div className="flex items-center gap-2.5">
+                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                           {client.client_name.charAt(0).toUpperCase()}
+                         </div>
+                         <div className="flex-1 min-w-0">
+                           <div className="flex items-center gap-1.5">
+                             <p className="text-sm font-medium text-foreground truncate">{client.client_name}</p>
+                             {(client as any).client_id && (
+                               <span className="text-[9px] font-mono text-muted-foreground">{(client as any).client_id}</span>
+                             )}
+                           </div>
+                           <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground mt-0.5">
+                             <span className="flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5" /> {client.location || "—"}</span>
+                             <span>₹{client.budget_min/1000}-{client.budget_max/1000}K</span>
+                             {rc.total > 0 && (
+                               <span className="flex items-center gap-0.5">
+                                 <Briefcase className="h-2.5 w-2.5" />
+                                 {rc.total} req{rc.total !== 1 ? "s" : ""}
+                               </span>
+                             )}
                               </span>
                             )}
                           </div>
                         </div>
                         {/* Stage badge + Status badges */}
-                        <div className="flex items-center gap-1.5 flex-wrap shrink-0" onClick={(e) => e.stopPropagation()}>
-                          <PipelineStageBadge
-                            currentStage={stage}
-                            stages={pipelineStages}
-                            onChangeStage={(v, reason) => updateStage(client.id, v, reason)}
-                          />
-                          {(client as any).enrolled_status === "enrolled" && <Badge className="text-[9px] h-5 bg-accent text-accent-foreground">Enrolled</Badge>}
-                        </div>
+                         <div className="flex items-center gap-1 flex-wrap shrink-0" onClick={(e) => e.stopPropagation()}>
+                           <PipelineStageBadge
+                             currentStage={stage}
+                             stages={pipelineStages}
+                             onChangeStage={(v, reason) => updateStage(client.id, v, reason)}
+                           />
+                           {(client as any).enrolled_status === "enrolled" && <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium bg-success-muted text-success-muted-foreground">Enrolled</span>}
+                         </div>
                         {/* Minimal actions */}
-                        <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setEditClient(client)}>
-                            <Edit className="h-3 w-3" />
-                          </Button>
-                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => setDeleteTarget({ id: client.id, name: client.client_name })}>
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
+                         <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                           <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => setEditClient(client)}>
+                             <Edit className="h-3 w-3" />
+                           </Button>
+                           <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-destructive" onClick={() => setDeleteTarget({ id: client.id, name: client.client_name })}>
+                             <Trash2 className="h-3 w-3" />
+                           </Button>
+                         </div>
                       </div>
                     </CardContent>
                   </Card>

@@ -186,7 +186,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <span className="text-sm text-muted-foreground">{profileName}</span>
           </div>
         </header>
-        <div className="p-4 pb-20 md:p-6 md:pb-6">{children}</div>
+        <div className="p-3 pb-20 md:p-4 md:pb-4">{children}</div>
       </main>
     </div>
   );
