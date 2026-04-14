@@ -192,7 +192,7 @@ export default function MaidList() {
           )}
           {selectionMode && selectedMaids.size > 0 && (
             <>
-              <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowCampaign(true)}>
+              <Button size="sm" className="bg-success hover:bg-success/90 text-success-foreground" onClick={() => setShowCampaign(true)}>
                 <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedMaids.size})
               </Button>
               <Button size="sm" variant="destructive" onClick={bulkSoftDelete}>
