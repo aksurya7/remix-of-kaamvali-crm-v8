@@ -121,6 +121,9 @@ export default function Clients() {
     { type: "work_type", label: "Work Type", icon: "⏰", render: "multi-badge", options: [
       { value: "full_time", label: "Full Time" }, { value: "part_time", label: "Part Time" }, { value: "live_in", label: "Live In" },
     ]},
+    { type: "blacklisted", label: "Blacklisted", icon: "🚫", render: "select", options: [
+      { value: "yes", label: "Blacklisted Only" }, { value: "no", label: "Exclude Blacklisted" },
+    ]},
   ], [pipelineStages]);
 
   const filteredClients = useMemo(() => {
@@ -147,7 +150,10 @@ export default function Clients() {
       const wtVal = getClientConditionValue("work_type") as string[] | undefined;
       const matchWT = !wtVal || wtVal.length === 0 || wtVal.includes((c as any).work_type || "full_time");
 
-      return matchSearch && matchService && matchLoc && matchStatus && matchPipe && matchLT && matchBudMin && matchBudMax && matchWT;
+      const blVal = getClientConditionValue("blacklisted");
+      const matchBL = !blVal || (blVal === "yes" ? (c as any).is_blacklisted : !(c as any).is_blacklisted);
+
+      return matchSearch && matchService && matchLoc && matchStatus && matchPipe && matchLT && matchBudMin && matchBudMax && matchWT && matchBL;
     });
   }, [clients, clientSearch, clientFilterServices, clientFilterConditions]);
 
@@ -307,6 +313,7 @@ export default function Clients() {
                              onChangeStage={(v, reason) => updateStage(client.id, v, reason)}
                            />
                            {(client as any).enrolled_status === "enrolled" && <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium bg-success-muted text-success-muted-foreground">Enrolled</span>}
+                           {(client as any).is_blacklisted && <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium bg-destructive text-destructive-foreground">🚫 Blacklisted</span>}
                          </div>
                         {/* Minimal actions */}
                          <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>

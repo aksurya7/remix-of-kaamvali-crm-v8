@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X, Copy, RefreshCw } from "lucide-react";
+import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X, Copy, RefreshCw, ShieldBan } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import { format, differenceInDays } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +25,8 @@ import EditClientDialog from "@/components/EditClientDialog";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import ContractsList from "@/components/shared/ContractsList";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
+import BlacklistDialog from "@/components/shared/BlacklistDialog";
+import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 
 export default function ClientProfile() {
   const { id } = useParams();
@@ -34,6 +36,8 @@ export default function ClientProfile() {
   const [logOpen, setLogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [blacklistOpen, setBlacklistOpen] = useState(false);
+  const [blacklistWarningOpen, setBlacklistWarningOpen] = useState(false);
   const [pipelineStages, setPipelineStages] = useState<any[]>([]);
   const [editingServices, setEditingServices] = useState(false);
   const [tempServices, setTempServices] = useState<string[]>([]);
@@ -59,7 +63,10 @@ export default function ClientProfile() {
         supabase.from("client_replacements").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
         supabase.from("contracts").select("id, maid_id, status, replacements_used, replacements_allowed, start_date, end_date").eq("client_id", id!),
       ]);
-      if (c) setClient(c);
+      if (c) {
+        setClient(c);
+        if ((c as any).is_blacklisted) setBlacklistWarningOpen(true);
+      }
       if (ps) setPipelineStages(ps);
       setReplacementRequests(rr || []);
       setReplacementHistory(rh || []);
@@ -130,6 +137,9 @@ export default function ClientProfile() {
           <Button size="sm" className="h-7 px-2 text-xs" onClick={() => window.open(`https://wa.me/91${client.phone.replace(/\D/g, "")}`, "_blank")}>
             <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp
           </Button>
+          <Button size="sm" className="h-7 px-2 text-xs" variant={!client.is_blacklisted ? "outline" : "destructive"} onClick={() => setBlacklistOpen(true)}>
+            <ShieldBan className="mr-1 h-3 w-3" /> {client.is_blacklisted ? "Blacklisted" : "Blacklist"}
+          </Button>
           <Button size="sm" className="h-7 w-7 p-0" variant="destructive" onClick={() => setDeleteOpen(true)}>
             <Trash2 className="h-3 w-3" />
           </Button>
@@ -155,7 +165,10 @@ export default function ClientProfile() {
                     </Badge>
                   )}
                   <Badge variant={client.status === "open" ? "default" : "secondary"} className="text-[10px] h-4">{client.status}</Badge>
-                  {client.pipeline_stage && <Badge variant="outline" className="text-[9px] h-4">{client.pipeline_stage}</Badge>}
+                   {client.pipeline_stage && <Badge variant="outline" className="text-[9px] h-4">{client.pipeline_stage}</Badge>}
+                   {client.is_blacklisted && (
+                     <Badge variant="destructive" className="text-[9px] h-4 gap-1"><ShieldBan className="h-2.5 w-2.5" /> 🚫 Blacklisted</Badge>
+                   )}
                 </div>
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {client.phone}</span>
@@ -359,6 +372,24 @@ export default function ClientProfile() {
           pipelineStages={pipelineStages}
         />
       )}
+      <BlacklistDialog
+        open={blacklistOpen}
+        onClose={() => setBlacklistOpen(false)}
+        entityType="client"
+        entityId={client.id}
+        entityName={client.client_name}
+        isBlacklisted={!!client.is_blacklisted}
+        onUpdated={(bl) => setClient({ ...client, is_blacklisted: bl })}
+      />
+      <BlacklistWarningDialog
+        open={blacklistWarningOpen}
+        onClose={() => setBlacklistWarningOpen(false)}
+        entityName={client.client_name}
+        reason={client.blacklist_reason}
+        notes={client.blacklist_notes}
+        blacklistedAt={client.blacklisted_at}
+        blacklistedBy={client.blacklisted_by}
+      />
     </AppLayout>
   );
 }

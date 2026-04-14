@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
-import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History, RefreshCw } from "lucide-react";
+import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History, RefreshCw, ShieldBan } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
@@ -23,6 +23,8 @@ import RevenueTracker from "@/components/RevenueTracker";
 import AssignmentManager from "@/components/shared/AssignmentManager";
 import SharePipelineView from "@/components/shared/SharePipelineView";
 import ShareWithClientDialog from "@/components/shared/ShareWithClientDialog";
+import BlacklistDialog from "@/components/shared/BlacklistDialog";
+import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 
 import { useTheme } from "@/components/ThemeProvider";
 
@@ -34,6 +36,8 @@ export default function MaidProfile() {
   const [logOpen, setLogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [blacklistOpen, setBlacklistOpen] = useState(false);
+  const [blacklistWarningOpen, setBlacklistWarningOpen] = useState(false);
   const [replacementData, setReplacementData] = useState<any[]>([]);
   const [clientNames, setClientNames] = useState<Record<string, string>>({});
   const { toast } = useToast();
@@ -46,11 +50,14 @@ export default function MaidProfile() {
         supabase.from("client_replacements").select("*").eq("new_maid_id", id!).order("created_at", { ascending: false }),
         supabase.from("client_replacements").select("*").eq("old_maid_id", id!).order("created_at", { ascending: false }),
       ]);
-      if (data) setMaid(data as unknown as MaidProfileType);
+      if (data) {
+        setMaid(data as unknown as MaidProfileType);
+        // Show blacklist warning on open
+        if ((data as any).is_blacklisted) setBlacklistWarningOpen(true);
+      }
       const allRepl = [...(asNew || []).map((r: any) => ({ ...r, _role: "assigned_as_replacement" })), ...(asOld || []).map((r: any) => ({ ...r, _role: "removed" }))];
       allRepl.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
       setReplacementData(allRepl);
-      // Fetch client names
       const clientIds = new Set<string>();
       allRepl.forEach((r: any) => { if (r.client_id) clientIds.add(r.client_id); });
       if (clientIds.size > 0) {
@@ -159,6 +166,9 @@ export default function MaidProfile() {
           <Button size="sm" variant="outline" onClick={() => generateMaidPDF(maid, getTemplate())}>
             <FileText className="mr-1 h-3 w-3" /> PDF
           </Button>
+          <Button size="sm" variant={!(maid as any).is_blacklisted ? "outline" : "destructive"} onClick={() => setBlacklistOpen(true)}>
+            <ShieldBan className="mr-1 h-3 w-3" /> {(maid as any).is_blacklisted ? "Blacklisted" : "Blacklist"}
+          </Button>
           <Button size="sm" variant="destructive" onClick={() => setDeleteOpen(true)}>
             <Trash2 className="h-3 w-3" />
           </Button>
@@ -187,6 +197,9 @@ export default function MaidProfile() {
                     </Badge>
                   )}
                   <Badge variant={maid.status === "active" ? "default" : maid.status === "on_hold" ? "secondary" : "destructive"}>{maid.status}</Badge>
+                  {(maid as any).is_blacklisted && (
+                    <Badge variant="destructive" className="gap-1"><ShieldBan className="h-3 w-3" /> 🚫 Blacklisted</Badge>
+                  )}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {services.map((s) => (
@@ -372,6 +385,28 @@ export default function MaidProfile() {
       {maid && <ChangeLogViewer entityType="maid" entityId={maid.id} entityName={maid.name} open={logOpen} onClose={() => setLogOpen(false)} />}
       {maid && <DeleteConfirmDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={deleteMaid} entityName={maid.name} entityType="maid" />}
       {maid && <ShareWithClientDialog open={shareDialogOpen} onClose={() => setShareDialogOpen(false)} maidId={maid.id} maidName={maid.name} shareUrl={shareUrl} />}
+      {maid && (
+        <BlacklistDialog
+          open={blacklistOpen}
+          onClose={() => setBlacklistOpen(false)}
+          entityType="maid"
+          entityId={maid.id}
+          entityName={maid.name}
+          isBlacklisted={!!(maid as any).is_blacklisted}
+          onUpdated={(bl) => setMaid((prev) => prev ? { ...prev, is_blacklisted: bl } as any : prev)}
+        />
+      )}
+      {maid && (
+        <BlacklistWarningDialog
+          open={blacklistWarningOpen}
+          onClose={() => setBlacklistWarningOpen(false)}
+          entityName={maid.name}
+          reason={(maid as any).blacklist_reason}
+          notes={(maid as any).blacklist_notes}
+          blacklistedAt={(maid as any).blacklisted_at}
+          blacklistedBy={(maid as any).blacklisted_by}
+        />
+      )}
     </AppLayout>
   );
 }

@@ -110,6 +110,9 @@ export default function MaidList() {
     { type: "status", label: "Status", icon: "🔘", render: "select", options: [
       { value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }, { value: "on_hold", label: "On Hold" },
     ]},
+    { type: "blacklisted", label: "Blacklisted", icon: "🚫", render: "select", options: [
+      { value: "yes", label: "Blacklisted Only" }, { value: "no", label: "Exclude Blacklisted" },
+    ]},
     { type: "gender", label: "Gender", icon: "👤", render: "select", options: [
       { value: "female", label: "Female" }, { value: "male", label: "Male" },
     ]},
@@ -155,7 +158,10 @@ export default function MaidList() {
       const matchAgeMin = !ageVal?.min || (m.age && m.age >= parseInt(ageVal.min));
       const matchAgeMax = !ageVal?.max || (m.age && m.age <= parseInt(ageVal.max));
 
-      return matchSearch && matchService && matchLoc && matchWT && matchSalMin && matchSalMax && matchExp && matchStatus && matchGender && matchHours && matchRel && matchAgeMin && matchAgeMax;
+      const blVal = getConditionValue("blacklisted");
+      const matchBL = !blVal || (blVal === "yes" ? (m as any).is_blacklisted : !(m as any).is_blacklisted);
+
+      return matchSearch && matchService && matchLoc && matchWT && matchSalMin && matchSalMax && matchExp && matchStatus && matchGender && matchHours && matchRel && matchAgeMin && matchAgeMax && matchBL;
     });
   }, [maids, search, filterServices, filterConditions]);
 
@@ -283,9 +289,12 @@ export default function MaidList() {
                          <div className="min-w-0 flex-1">
                            <div className="flex items-center gap-1.5">
                              <p className="text-sm font-medium text-foreground truncate">{maid.name}</p>
-                             <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium ${
-                               maid.status === "active" ? "bg-success-muted text-success-muted-foreground" : "bg-muted text-muted-foreground"
-                             }`}>{maid.status}</span>
+                              <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium ${
+                                maid.status === "active" ? "bg-success-muted text-success-muted-foreground" : "bg-muted text-muted-foreground"
+                              }`}>{maid.status}</span>
+                              {(maid as any).is_blacklisted && (
+                                <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium bg-destructive text-destructive-foreground">🚫 Blacklisted</span>
+                              )}
                            </div>
                           <div className="flex flex-wrap gap-1 mt-0.5">
                             {maid.work_area.split(",").slice(0, 3).map((a: string) => (
