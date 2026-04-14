@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload, Activity, MoreHorizontal, MessageCircle, Trash2, LogOut, UserCircle, FileText, Compass, ClipboardList, RefreshCw } from "lucide-react";
+import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload, Activity, MoreHorizontal, MessageCircle, Trash2, LogOut, UserCircle, FileText, Compass, ClipboardList, RefreshCw, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useTheme } from "@/components/ThemeProvider";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const navItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -41,6 +42,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const { user, signOut } = useAuth();
   const [profileName, setProfileName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
+  const [collapsed, setCollapsed] = useState(() => {
+    const saved = localStorage.getItem("sidebar-collapsed");
+    return saved !== null ? saved === "true" : true; // default collapsed
+  });
+
+  useEffect(() => {
+    localStorage.setItem("sidebar-collapsed", String(collapsed));
+  }, [collapsed]);
 
   useEffect(() => {
     if (user) {
@@ -67,56 +76,84 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     ? profileName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)
     : "U";
 
+  const sidebarWidth = collapsed ? "w-14" : "w-48";
+  const contentPadding = collapsed ? "md:pl-14" : "md:pl-48";
+
   return (
-    <div className="min-h-screen bg-background pb-20 md:pb-0 md:pl-56">
+    <div className={`min-h-screen bg-background pb-16 md:pb-0 ${contentPadding} transition-all duration-200`}>
       {/* Desktop sidebar */}
-      <aside className="fixed left-0 top-0 z-40 hidden h-full w-56 border-r border-border bg-card md:flex md:flex-col">
-        <div className="flex h-14 items-center gap-2 border-b border-border px-4">
-          {logoUrl ? (
-            <img src={logoUrl} alt={companyName} className="h-8 w-8 rounded object-contain" />
-          ) : (
-            <span className="text-xl">🧹</span>
+      <aside className={`fixed left-0 top-0 z-40 hidden h-full ${sidebarWidth} border-r border-border bg-card md:flex md:flex-col transition-all duration-200`}>
+        {/* Logo + collapse toggle */}
+        <div className="flex h-11 items-center justify-between border-b border-border px-2">
+          {!collapsed && (
+            <div className="flex items-center gap-1.5 min-w-0">
+              {logoUrl ? (
+                <img src={logoUrl} alt={companyName} className="h-6 w-6 rounded object-contain" />
+              ) : (
+                <span className="text-base">🧹</span>
+              )}
+              <span className="font-semibold text-sm text-foreground truncate">{companyName}</span>
+            </div>
           )}
-          <span className="font-bold text-foreground truncate">{companyName}</span>
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            className="flex items-center justify-center h-7 w-7 rounded-md hover:bg-muted text-muted-foreground transition-colors mx-auto"
+          >
+            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+          </button>
         </div>
-        <nav className="flex flex-1 flex-col gap-1 p-3 overflow-y-auto">
-          {navItems.map((item) => (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                pathname === item.path
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              }`}
-            >
-              <item.icon className="h-4 w-4" />
-              {item.label}
-            </Link>
-          ))}
+
+        <nav className="flex flex-1 flex-col gap-0.5 p-1.5 overflow-y-auto">
+          {navItems.map((item) => {
+            const isActive = pathname === item.path;
+            const linkContent = (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  isActive
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                } ${collapsed ? "justify-center px-0" : ""}`}
+              >
+                <item.icon className="h-4 w-4 shrink-0" />
+                {!collapsed && <span>{item.label}</span>}
+              </Link>
+            );
+
+            if (collapsed) {
+              return (
+                <Tooltip key={item.path} delayDuration={0}>
+                  <TooltipTrigger asChild>{linkContent}</TooltipTrigger>
+                  <TooltipContent side="right" className="text-xs">{item.label}</TooltipContent>
+                </Tooltip>
+              );
+            }
+            return linkContent;
+          })}
         </nav>
 
-        {/* User section at bottom */}
-        <div className="border-t border-border p-3">
+        {/* User section */}
+        <div className="border-t border-border p-1.5">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
-                <Avatar className="h-7 w-7">
+              <button className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors ${collapsed ? "justify-center px-0" : ""}`}>
+                <Avatar className="h-6 w-6">
                   <AvatarImage src={avatarUrl} />
-                  <AvatarFallback className="text-xs bg-primary text-primary-foreground">{initials}</AvatarFallback>
+                  <AvatarFallback className="text-[10px] bg-primary text-primary-foreground">{initials}</AvatarFallback>
                 </Avatar>
-                <span className="truncate flex-1 text-left">{profileName || "User"}</span>
+                {!collapsed && <span className="truncate flex-1 text-left">{profileName || "User"}</span>}
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="start" className="w-48">
+            <DropdownMenuContent side="top" align="start" className="w-44">
               <DropdownMenuItem asChild>
                 <Link to="/profile" className="flex items-center gap-2">
-                  <UserCircle className="h-4 w-4" /> My Profile
+                  <UserCircle className="h-3.5 w-3.5" /> My Profile
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
-                <LogOut className="h-4 w-4 mr-2" /> Logout
+                <LogOut className="h-3.5 w-3.5 mr-2" /> Logout
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -174,19 +211,19 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
       {/* Main content */}
       <main className="min-h-screen">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card/80 px-4 backdrop-blur-sm md:px-6 gap-4">
-          <div className="flex items-center shrink-0">
+        <header className="sticky top-0 z-30 flex h-10 items-center justify-between border-b border-border bg-card/80 px-3 backdrop-blur-sm md:px-4 gap-3">
+          <div className="flex items-center shrink-0 md:hidden">
             {logoUrl ? (
-              <img src={logoUrl} alt={companyName} className="h-7 w-7 rounded object-contain mr-2" />
+              <img src={logoUrl} alt={companyName} className="h-6 w-6 rounded object-contain mr-1.5" />
             ) : null}
-            <h1 className="text-lg font-semibold text-foreground">{companyName}</h1>
+            <h1 className="text-sm font-semibold text-foreground">{companyName}</h1>
           </div>
           <div className="hidden md:flex flex-1" />
           <div className="hidden md:flex items-center gap-2 shrink-0">
-            <span className="text-sm text-muted-foreground">{profileName}</span>
+            <span className="text-xs text-muted-foreground">{profileName}</span>
           </div>
         </header>
-        <div className="p-3 pb-20 md:p-4 md:pb-4">{children}</div>
+        <div className="p-2 pb-16 md:p-3 md:pb-3">{children}</div>
       </main>
     </div>
   );

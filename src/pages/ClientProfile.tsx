@@ -34,7 +34,7 @@ export default function ClientProfile() {
   const [logOpen, setLogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [pipelineStages, setPipelineStages] = useState<any[]>([]); // kept for EditClientDialog
+  const [pipelineStages, setPipelineStages] = useState<any[]>([]);
   const [editingServices, setEditingServices] = useState(false);
   const [tempServices, setTempServices] = useState<string[]>([]);
   const [reqExpanded, setReqExpanded] = useState(true);
@@ -42,8 +42,13 @@ export default function ClientProfile() {
   const [replacementHistory, setReplacementHistory] = useState<any[]>([]);
   const [clientContracts, setClientContracts] = useState<any[]>([]);
   const [maidNames, setMaidNames] = useState<Record<string, string>>({});
+  const [sectionsOpen, setSectionsOpen] = useState<Record<string, boolean>>({
+    contract: true, assignments: true, replacementTracker: true, replacements: true, contracts: true, pipeline: false, revenue: false,
+  });
   const { toast } = useToast();
   const { labelMap, iconMap } = useServiceCategories();
+
+  const toggleSection = (key: string) => setSectionsOpen(p => ({ ...p, [key]: !p[key] }));
 
   useEffect(() => {
     const fetch = async () => {
@@ -59,7 +64,6 @@ export default function ClientProfile() {
       setReplacementRequests(rr || []);
       setReplacementHistory(rh || []);
       setClientContracts(ct || []);
-      // Fetch maid names for replacements
       const maidIds = new Set<string>();
       (rr || []).forEach((r: any) => { if (r.current_maid_id) maidIds.add(r.current_maid_id); if (r.new_maid_id) maidIds.add(r.new_maid_id); });
       (rh || []).forEach((r: any) => { if (r.old_maid_id) maidIds.add(r.old_maid_id); if (r.new_maid_id) maidIds.add(r.new_maid_id); });
@@ -88,14 +92,14 @@ export default function ClientProfile() {
     toast({ title: "Services updated ✅" });
   };
 
-  if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
+  if (loading) return <AppLayout><div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div></AppLayout>;
 
   if (!client) {
     return (
       <AppLayout>
-        <div className="flex flex-col items-center justify-center py-20">
-          <p className="text-lg text-muted-foreground">Client not found</p>
-          <Link to="/clients"><Button variant="outline" className="mt-4">Back to Clients</Button></Link>
+        <div className="flex flex-col items-center justify-center py-16">
+          <p className="text-sm text-muted-foreground">Client not found</p>
+          <Link to="/clients"><Button variant="outline" size="sm" className="mt-3">Back to Clients</Button></Link>
         </div>
       </AppLayout>
     );
@@ -109,262 +113,238 @@ export default function ClientProfile() {
 
   return (
     <AppLayout>
-      <div className="mx-auto max-w-3xl">
+      <div className="max-w-full">
         {/* Top bar */}
-        <div className="mb-4 flex items-center gap-2 flex-wrap">
-          <Link to="/clients"><Button variant="ghost" size="sm"><ArrowLeft className="mr-1 h-4 w-4" /> Back</Button></Link>
+        <div className="mb-2 flex items-center gap-1.5 flex-wrap">
+          <Link to="/clients"><Button variant="ghost" size="sm" className="h-7 px-2 text-xs"><ArrowLeft className="mr-1 h-3 w-3" /> Back</Button></Link>
           <div className="flex-1" />
-          <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
+          <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => setEditOpen(true)}>
             <Edit className="mr-1 h-3 w-3" /> Edit
           </Button>
-          <Button size="sm" variant="outline" onClick={() => setLogOpen(true)}>
+          <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => setLogOpen(true)}>
             <History className="mr-1 h-3 w-3" /> History
           </Button>
-          <Button size="sm" variant="destructive" onClick={() => setDeleteOpen(true)}>
+          <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => window.open(`tel:${client.phone}`)}>
+            <Phone className="mr-1 h-3 w-3" /> Call
+          </Button>
+          <Button size="sm" className="h-7 px-2 text-xs" onClick={() => window.open(`https://wa.me/91${client.phone.replace(/\D/g, "")}`, "_blank")}>
+            <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp
+          </Button>
+          <Button size="sm" className="h-7 w-7 p-0" variant="destructive" onClick={() => setDeleteOpen(true)}>
             <Trash2 className="h-3 w-3" />
           </Button>
         </div>
 
-        {/* Header card */}
-        <Card className="mb-4 overflow-hidden">
-          <div className="bg-gradient-to-r from-primary/10 to-primary/5 p-6">
-            <div className="flex gap-5">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-3xl font-bold text-primary">
+        {/* Header card - compact */}
+        <Card className="mb-2 overflow-hidden">
+          <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-4 py-3">
+            <div className="flex gap-3 items-start">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/20 text-xl font-bold text-primary">
                 {client.client_name.charAt(0).toUpperCase()}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-2xl font-bold text-foreground">{client.client_name}</h1>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h1 className="text-lg font-bold text-foreground">{client.client_name}</h1>
                   {client.client_id && (
                     <Badge
                       variant="outline"
-                      className="text-[10px] font-mono cursor-pointer hover:bg-muted"
+                      className="text-[9px] font-mono cursor-pointer hover:bg-muted h-4"
                       onClick={() => { navigator.clipboard.writeText(client.client_id); sonnerToast("Copied", { description: client.client_id }); }}
                     >
                       {client.client_id} 📋
                     </Badge>
                   )}
-                  <Badge variant={client.status === "open" ? "default" : "secondary"}>{client.status}</Badge>
-                  {client.pipeline_stage && <Badge variant="outline" className="text-[10px]">{client.pipeline_stage}</Badge>}
-                  {client.enrolled_status === "enrolled" && <Badge className="bg-primary/10 text-primary text-[10px]">📄 Enrolled</Badge>}
+                  <Badge variant={client.status === "open" ? "default" : "secondary"} className="text-[10px] h-4">{client.status}</Badge>
+                  {client.pipeline_stage && <Badge variant="outline" className="text-[9px] h-4">{client.pipeline_stage}</Badge>}
                 </div>
-                <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-                  <InfoRow icon={<Phone className="h-3.5 w-3.5" />} label="Phone" value={client.phone} />
-                  <InfoRow icon={<MapPin className="h-3.5 w-3.5" />} label="Location" value={client.location || "—"} />
-                  <InfoRow icon={<IndianRupee className="h-3.5 w-3.5" />} label="Budget" value={`₹${(client.budget_min / 1000).toFixed(0)}-${(client.budget_max / 1000).toFixed(0)}K`} />
-                  {client.email && <InfoRow icon={<Mail className="h-3.5 w-3.5" />} label="Email" value={client.email} />}
-                  <InfoRow icon={<User className="h-3.5 w-3.5" />} label="Assigned To" value={client.assigned_to || "Unassigned"} />
+                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {client.phone}</span>
+                  <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {client.location || "—"}</span>
+                  <span className="flex items-center gap-1"><IndianRupee className="h-3 w-3" /> ₹{(client.budget_min / 1000).toFixed(0)}-{(client.budget_max / 1000).toFixed(0)}K</span>
+                  <span className="flex items-center gap-1"><User className="h-3 w-3" /> {client.assigned_to || "Unassigned"}</span>
+                  {client.email && <span className="flex items-center gap-1"><Mail className="h-3 w-3" /> {client.email}</span>}
                 </div>
               </div>
             </div>
-            <div className="mt-4">
+            <div className="mt-2">
               <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} />
             </div>
           </div>
 
-          <CardContent className="p-4 space-y-4">
-            {/* Services Needed — read-only badges with edit toggle */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-semibold text-muted-foreground">Services Needed</p>
-                {!editingServices ? (
-                  <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px]" onClick={() => { setEditingServices(true); setTempServices([...services]); }}>
-                    <Pencil className="h-3 w-3 mr-1" /> Edit
-                  </Button>
-                ) : (
-                  <div className="flex gap-1">
-                    <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px]" onClick={saveServices}><Check className="h-3 w-3 mr-1" /> Save</Button>
-                    <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px]" onClick={() => setEditingServices(false)}><X className="h-3 w-3" /></Button>
-                  </div>
-                )}
-              </div>
+          <CardContent className="px-4 py-2 space-y-2">
+            {/* Services */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[10px] font-semibold text-muted-foreground">Services:</span>
               {editingServices ? (
-                <ServiceSelector selected={tempServices} onChange={setTempServices} variant="badges" />
+                <>
+                  <ServiceSelector selected={tempServices} onChange={setTempServices} variant="badges" />
+                  <Button variant="ghost" size="sm" className="h-5 px-1.5 text-[10px]" onClick={saveServices}><Check className="h-3 w-3" /></Button>
+                  <Button variant="ghost" size="sm" className="h-5 px-1.5 text-[10px]" onClick={() => setEditingServices(false)}><X className="h-3 w-3" /></Button>
+                </>
               ) : (
-                <div className="flex flex-wrap gap-1.5">
+                <>
                   {services.length > 0 ? services.map((s) => (
-                    <Badge key={s} className="text-xs">{iconMap[s]} {labelMap[s] || s}</Badge>
+                    <Badge key={s} className="text-[10px] h-5">{iconMap[s]} {labelMap[s] || s}</Badge>
                   )) : (
-                    <p className="text-xs text-muted-foreground">No services selected</p>
+                    <span className="text-[10px] text-muted-foreground">None</span>
                   )}
-                </div>
+                  <Button variant="ghost" size="sm" className="h-5 px-1.5 text-[10px]" onClick={() => { setEditingServices(true); setTempServices([...services]); }}>
+                    <Pencil className="h-2.5 w-2.5" />
+                  </Button>
+                </>
               )}
             </div>
 
-            {/* Details grid */}
-            <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+            {/* Details grid - 4 cols on desktop */}
+            <div className="grid grid-cols-3 gap-x-4 gap-y-1 text-xs sm:grid-cols-4 lg:grid-cols-6">
               <Detail label="Work Type" value={(client.work_type || "full_time").replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())} />
               <Detail label="Hours" value={`${client.hours_needed || 8} hrs`} />
               {client.timing && <Detail label="Timing" value={client.timing} />}
               {client.bhk && <Detail label="BHK" value={client.bhk} />}
-              {client.num_persons && <Detail label="Family Size" value={`${client.num_persons} persons`} />}
+              {client.num_persons && <Detail label="Family" value={`${client.num_persons} persons`} />}
               <Detail label="Lead Type" value={(client.lead_type || "unknown").replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())} />
-              {client.lead_score > 0 && <Detail label="Lead Score" value={`${client.lead_score}/10`} />}
+              {client.lead_score > 0 && <Detail label="Score" value={`${client.lead_score}/10`} />}
               {client.ready_to_pay_status && <Detail label="Ready to Pay" value={client.ready_to_pay_status.replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())} />}
+              {client.max_replacements && <Detail label="Replacements" value={`${client.replacements_used || 0}/${client.max_replacements}`} />}
               {client.date_of_birth && <Detail label="Birthday" value={new Date(client.date_of_birth).toLocaleDateString()} />}
               {client.marriage_anniversary && <Detail label="Anniversary" value={new Date(client.marriage_anniversary).toLocaleDateString()} />}
-              {client.max_replacements && <Detail label="Max Replacements" value={`${client.replacements_used || 0}/${client.max_replacements}`} />}
             </div>
             {client.special_requirements && (
-              <div>
-                <p className="text-[10px] text-muted-foreground">Special Requirements</p>
-                <p className="text-xs text-foreground">{client.special_requirements}</p>
-              </div>
+              <p className="text-[10px] text-muted-foreground"><span className="font-semibold">Notes:</span> {client.special_requirements}</p>
             )}
           </CardContent>
         </Card>
 
-        {/* Contract Info (enrolled only) */}
-        {client.enrolled_status === "enrolled" && (
-          <Card className="mb-3">
-            <CardContent className="p-4">
-              <h3 className="text-sm font-semibold text-primary mb-3">📄 Contract</h3>
-              <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                {client.contract_start_date && <Detail label="Start" value={new Date(client.contract_start_date).toLocaleDateString()} />}
-                {client.contract_end_date && <Detail label="End" value={new Date(client.contract_end_date).toLocaleDateString()} />}
-                {daysLeft !== null && (
-                  <div>
-                    <p className="text-[10px] text-muted-foreground">Days Left</p>
-                    <p className={`text-lg font-bold ${daysLeft <= 7 ? "text-destructive" : daysLeft <= 30 ? "text-accent-foreground" : "text-primary"}`}>{daysLeft}</p>
+        {/* Two-column layout on desktop */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+          {/* Left column */}
+          <div className="space-y-2">
+            {/* Requirements */}
+            <Card>
+              <CardContent className="p-3">
+                <button className="w-full flex items-center justify-between" onClick={() => setReqExpanded(!reqExpanded)}>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm">📌</span>
+                    <h3 className="text-xs font-semibold text-foreground">Requirements</h3>
+                  </div>
+                  {reqExpanded ? <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" /> : <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />}
+                </button>
+                {reqExpanded && (
+                  <div className="mt-2">
+                    <ClientRequirementsManager clientId={client.id} />
                   </div>
                 )}
-                {client.payment_mode && <Detail label="Payment Mode" value={client.payment_mode} />}
-                {client.contract_offer_amount > 0 && <Detail label="Contract Amount" value={`₹${client.contract_offer_amount.toLocaleString()}`} />}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+              </CardContent>
+            </Card>
 
-        {/* Requirements — collapsible accordion */}
-        <Card className="mb-3">
-          <CardContent className="p-4">
-            <button className="w-full flex items-center justify-between" onClick={() => setReqExpanded(!reqExpanded)}>
-              <div className="flex items-center gap-2">
-                <span className="text-lg">📌</span>
-                <h3 className="text-sm font-semibold text-foreground">Requirements</h3>
-              </div>
-              {reqExpanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
-            </button>
-            {reqExpanded && (
-              <div className="mt-3">
-                <ClientRequirementsManager clientId={client.id} />
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Assignments (enrolled) */}
-        {client.enrolled_status === "enrolled" && (
-          <Card className="mb-3">
-            <CardContent className="p-4">
-              <AssignmentManager entityType="client" entityId={client.id} />
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Replacement Tracker (enrolled) */}
-        {client.enrolled_status === "enrolled" && (
-          <Card className="mb-3">
-            <CardContent className="p-4">
-              <ReplacementTracker clientId={client.id} maxReplacements={client.max_replacements || 3} />
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Replacements Section */}
-        <Card className="mb-3">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <RefreshCw className="h-4 w-4 text-primary" />
-                <h3 className="text-sm font-semibold text-foreground">Replacements</h3>
-              </div>
-              <Link to="/replacements">
-                <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px]">View All</Button>
-              </Link>
-            </div>
-            {/* Active replacement */}
-            {replacementRequests.filter(r => r.status !== "closed").length > 0 ? (
-              <div className="space-y-2 mb-3">
-                <p className="text-[10px] font-semibold text-muted-foreground">Active Requests</p>
-                {replacementRequests.filter(r => r.status !== "closed").map(r => (
-                  <div key={r.id} className="rounded-md border border-border p-2 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium text-foreground">{r.reason}</span>
-                      <Badge variant={r.priority === "urgent" ? "destructive" : "secondary"} className="text-[10px]">
-                        {r.status?.replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())}
-                      </Badge>
+            {/* Contract Info (enrolled only) */}
+            {client.enrolled_status === "enrolled" && (
+              <CollapsibleSection title="📄 Contract" sectionKey="contract" open={sectionsOpen.contract} onToggle={toggleSection}>
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  {client.contract_start_date && <Detail label="Start" value={new Date(client.contract_start_date).toLocaleDateString()} />}
+                  {client.contract_end_date && <Detail label="End" value={new Date(client.contract_end_date).toLocaleDateString()} />}
+                  {daysLeft !== null && (
+                    <div>
+                      <p className="text-[10px] text-muted-foreground">Days Left</p>
+                      <p className={`text-sm font-bold ${daysLeft <= 7 ? "text-destructive" : daysLeft <= 30 ? "text-warning" : "text-primary"}`}>{daysLeft}</p>
                     </div>
-                    <div className="text-muted-foreground mt-1">
-                      {r.current_maid_id && maidNames[r.current_maid_id] && <>Current: {maidNames[r.current_maid_id]}</>}
-                      {r.new_maid_id && maidNames[r.new_maid_id] && <> → New: {maidNames[r.new_maid_id]}</>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-muted-foreground mb-3">No active replacement requests</p>
-            )}
-            {/* Stats */}
-            <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="rounded-md border border-border p-2">
-                <div className="text-lg font-bold text-foreground">{replacementHistory.length}</div>
-                <div className="text-[10px] text-muted-foreground">Total Replacements</div>
-              </div>
-              <div className="rounded-md border border-border p-2">
-                <div className="text-lg font-bold text-foreground">{replacementRequests.filter(r => r.status !== "closed").length}</div>
-                <div className="text-[10px] text-muted-foreground">Active Requests</div>
-              </div>
-            </div>
-            {/* History */}
-            {replacementHistory.length > 0 && (
-              <div className="mt-3">
-                <p className="text-[10px] font-semibold text-muted-foreground mb-1">History</p>
-                <div className="space-y-1">
-                  {replacementHistory.slice(0, 5).map(r => (
-                    <div key={r.id} className="text-xs rounded-md border border-border px-2 py-1.5">
-                      <div className="flex justify-between">
-                        <span>{maidNames[r.old_maid_id] || "—"} → {maidNames[r.new_maid_id] || "—"}</span>
-                        <span className="text-muted-foreground">{r.replacement_date ? format(new Date(r.replacement_date), "dd MMM yy") : "—"}</span>
-                      </div>
-                      {r.reason && <div className="text-muted-foreground">Reason: {r.reason}</div>}
-                    </div>
-                  ))}
+                  )}
+                  {client.payment_mode && <Detail label="Payment" value={client.payment_mode} />}
+                  {client.contract_offer_amount > 0 && <Detail label="Amount" value={`₹${client.contract_offer_amount.toLocaleString()}`} />}
                 </div>
-              </div>
+              </CollapsibleSection>
             )}
-          </CardContent>
-        </Card>
 
-        {/* Contracts */}
-        <Card className="mb-3">
-          <CardContent className="p-4">
-            <ContractsList clientId={client.id} />
-          </CardContent>
-        </Card>
+            {/* Contracts */}
+            <CollapsibleSection title="📋 Contracts" sectionKey="contracts" open={sectionsOpen.contracts} onToggle={toggleSection}>
+              <ContractsList clientId={client.id} />
+            </CollapsibleSection>
 
-        {/* Share Pipeline */}
-        <Card className="mb-3">
-          <CardContent className="p-4">
-            <SharePipelineView entityType="client" entityId={client.id} />
-          </CardContent>
-        </Card>
+            {/* Assignments */}
+            {client.enrolled_status === "enrolled" && (
+              <CollapsibleSection title="👤 Assignments" sectionKey="assignments" open={sectionsOpen.assignments} onToggle={toggleSection}>
+                <AssignmentManager entityType="client" entityId={client.id} />
+              </CollapsibleSection>
+            )}
+          </div>
 
-        {/* Revenue */}
-        <Card className="mb-3">
-          <CardContent className="p-4">
-            <RevenueTracker entityType="client" entityId={client.id} />
-          </CardContent>
-        </Card>
+          {/* Right column */}
+          <div className="space-y-2">
+            {/* Replacements */}
+            <Card>
+              <CardContent className="p-3">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-1.5">
+                    <RefreshCw className="h-3.5 w-3.5 text-primary" />
+                    <h3 className="text-xs font-semibold text-foreground">Replacements</h3>
+                  </div>
+                  <Link to="/replacements">
+                    <Button variant="ghost" size="sm" className="h-5 px-1.5 text-[10px]">View All</Button>
+                  </Link>
+                </div>
+                {replacementRequests.filter(r => r.status !== "closed").length > 0 ? (
+                  <div className="space-y-1 mb-2">
+                    {replacementRequests.filter(r => r.status !== "closed").map(r => (
+                      <div key={r.id} className="rounded border border-border p-1.5 text-[11px]">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-foreground">{r.reason}</span>
+                          <Badge variant={r.priority === "urgent" ? "destructive" : "secondary"} className="text-[9px] h-4">
+                            {r.status?.replace(/_/g, " ")}
+                          </Badge>
+                        </div>
+                        <div className="text-muted-foreground">
+                          {r.current_maid_id && maidNames[r.current_maid_id] && <>Current: {maidNames[r.current_maid_id]}</>}
+                          {r.new_maid_id && maidNames[r.new_maid_id] && <> → {maidNames[r.new_maid_id]}</>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[10px] text-muted-foreground mb-2">No active requests</p>
+                )}
+                <div className="grid grid-cols-2 gap-2 text-center">
+                  <div className="rounded border border-border p-1.5">
+                    <div className="text-sm font-bold text-foreground">{replacementHistory.length}</div>
+                    <div className="text-[9px] text-muted-foreground">Total</div>
+                  </div>
+                  <div className="rounded border border-border p-1.5">
+                    <div className="text-sm font-bold text-foreground">{replacementRequests.filter(r => r.status !== "closed").length}</div>
+                    <div className="text-[9px] text-muted-foreground">Active</div>
+                  </div>
+                </div>
+                {replacementHistory.length > 0 && (
+                  <div className="mt-2 space-y-1">
+                    {replacementHistory.slice(0, 3).map(r => (
+                      <div key={r.id} className="text-[11px] rounded border border-border px-1.5 py-1">
+                        <div className="flex justify-between">
+                          <span>{maidNames[r.old_maid_id] || "—"} → {maidNames[r.new_maid_id] || "—"}</span>
+                          <span className="text-muted-foreground">{r.replacement_date ? format(new Date(r.replacement_date), "dd MMM yy") : "—"}</span>
+                        </div>
+                        {r.reason && <div className="text-muted-foreground">Reason: {r.reason}</div>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
 
-        {/* Action buttons */}
-        <div className="flex gap-3 pb-6">
-          <Button variant="outline" className="flex-1" onClick={() => window.open(`tel:${client.phone}`)}>
-            <Phone className="mr-1 h-4 w-4" /> Call
-          </Button>
-          <Button className="flex-1" onClick={() => window.open(`https://wa.me/91${client.phone.replace(/\D/g, "")}`, "_blank")}>
-            <MessageCircle className="mr-1 h-4 w-4" /> WhatsApp
-          </Button>
+            {/* Replacement Tracker */}
+            {client.enrolled_status === "enrolled" && (
+              <CollapsibleSection title="🔄 Replacement Tracker" sectionKey="replacementTracker" open={sectionsOpen.replacementTracker} onToggle={toggleSection}>
+                <ReplacementTracker clientId={client.id} maxReplacements={client.max_replacements || 3} />
+              </CollapsibleSection>
+            )}
+
+            {/* Pipeline */}
+            <CollapsibleSection title="📊 Profile Activity" sectionKey="pipeline" open={sectionsOpen.pipeline} onToggle={toggleSection}>
+              <SharePipelineView entityType="client" entityId={client.id} />
+            </CollapsibleSection>
+
+            {/* Revenue */}
+            <CollapsibleSection title="💰 Revenue" sectionKey="revenue" open={sectionsOpen.revenue} onToggle={toggleSection}>
+              <RevenueTracker entityType="client" entityId={client.id} />
+            </CollapsibleSection>
+          </div>
         </div>
       </div>
 
@@ -383,13 +363,17 @@ export default function ClientProfile() {
   );
 }
 
-function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function CollapsibleSection({ title, sectionKey, open, onToggle, children }: { title: string; sectionKey: string; open: boolean; onToggle: (key: string) => void; children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-1.5 text-muted-foreground">
-      {icon}
-      <span className="text-xs">{label}:</span>
-      <span className="text-xs font-medium text-foreground">{value}</span>
-    </div>
+    <Card>
+      <CardContent className="p-3">
+        <button className="w-full flex items-center justify-between" onClick={() => onToggle(sectionKey)}>
+          <h3 className="text-xs font-semibold text-foreground">{title}</h3>
+          {open ? <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" /> : <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />}
+        </button>
+        {open && <div className="mt-2">{children}</div>}
+      </CardContent>
+    </Card>
   );
 }
 
