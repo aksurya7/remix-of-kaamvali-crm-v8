@@ -16,6 +16,9 @@ export interface TaskItem {
   source: "auto" | "manual";
   manualTaskId?: string;
   dueDate?: string;
+  reminderAt?: string;
+  reminderOption?: string;
+  isOverdue?: boolean;
 }
 
 export function useTasksData() {
