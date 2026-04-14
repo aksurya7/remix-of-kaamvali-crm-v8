@@ -1,6 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
+import {
+  scoreLocation, scoreSkills, scoreSalary, scoreExperience, scoreLanguage,
+  computeTotalScore, WEIGHTS, type MatchBreakdown, type MatchRequirementInput
+} from "@/lib/matchScoring";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,24 +27,9 @@ import {
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
-interface MatchRequirement {
+interface MatchRequirement extends MatchRequirementInput {
   id: string;
   client_id: string;
-  service_type: string;
-  location: string;
-  budget_min: number;
-  budget_max: number;
-  hours_needed: string;
-  work_type: string;
-  skills?: Record<string, string[]>;
-}
-
-interface MatchBreakdown {
-  location: number;
-  skills: number;
-  salary: number;
-  experience: number;
-  language: number;
 }
 
 interface MatchResult {
@@ -614,69 +603,7 @@ export default function MatchEngine({ requirement, clientId }: Props) {
   );
 }
 
-// --- Scoring Functions ---
-
-function scoreLocation(maid: any, req: MatchRequirement): number {
-  if (!req.location || !maid.work_area) return 50;
-  const reqLoc = req.location.toLowerCase().trim();
-  const maidLoc = maid.work_area.toLowerCase().trim();
-  if (maidLoc === reqLoc) return 100;
-  if (maidLoc.includes(reqLoc) || reqLoc.includes(maidLoc)) return 75;
-  const reqWords = reqLoc.split(/[\s,]+/).filter(Boolean);
-  const maidWords = maidLoc.split(/[\s,]+/).filter(Boolean);
-  const overlap = reqWords.filter((w) => maidWords.some((mw) => mw.includes(w) || w.includes(mw)));
-  if (overlap.length > 0) return 50;
-  return 0;
-}
-
-function scoreSkills(maid: any, req: MatchRequirement): number {
-  const reqSkills = req.skills || {};
-  const serviceSkills = reqSkills[req.service_type] || [];
-  if (serviceSkills.length === 0) return 80;
-  const maidSkills: Record<string, any> = typeof maid.skills === "object" && maid.skills ? maid.skills : {};
-  const maidServiceSkills: string[] = (maidSkills[req.service_type] as string[]) || [];
-  if (maidServiceSkills.length === 0) return 20;
-  const matched = serviceSkills.filter((s: string) =>
-    maidServiceSkills.some((ms) => ms.toLowerCase() === s.toLowerCase())
-  );
-  return Math.round((matched.length / serviceSkills.length) * 100);
-}
-
-function scoreSalary(maid: any, req: MatchRequirement): number {
-  const salary = maid.salary_expectation;
-  if (!salary || (!req.budget_min && !req.budget_max)) return 70;
-  const min = req.budget_min || 0;
-  const max = req.budget_max || Infinity;
-  if (salary >= min && salary <= max) return 100;
-  if (max && max !== Infinity && salary > max) {
-    const overPercent = ((salary - max) / max) * 100;
-    if (overPercent <= 10) return 70;
-    if (overPercent <= 25) return 40;
-    return 10;
-  }
-  if (salary < min) return 90;
-  return 50;
-}
-
-function scoreExperience(maid: any): number {
-  const exp = maid.experience_years;
-  if (exp == null) return 50;
-  if (exp >= 5) return 100;
-  if (exp >= 3) return 80;
-  if (exp >= 1) return 60;
-  return 30;
-}
-
-function scoreLanguage(maid: any, clientLanguages: string[]): number {
-  if (!clientLanguages || clientLanguages.length === 0) return 70; // neutral
-  const maidLangs: string[] = maid.languages || [];
-  if (maidLangs.length === 0) return 30;
-  const matched = clientLanguages.filter((cl) =>
-    maidLangs.some((ml) => ml.toLowerCase() === cl.toLowerCase())
-  );
-  if (matched.length === 0) return 20;
-  return Math.round((matched.length / clientLanguages.length) * 100);
-}
+// Scoring functions now imported from @/lib/matchScoring
 
 // --- UI Components ---
 
