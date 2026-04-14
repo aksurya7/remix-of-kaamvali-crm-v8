@@ -190,6 +190,8 @@ export function useTasksData() {
         priority: mt.priority as any,
         link: `/client/${mt.client_id}`, clientName: cl?.client_name || "Client", clientPhone: cl?.phone,
         dueDate: mt.due_date, createdAt: mt.created_at,
+        reminderAt: mt.reminder_at, reminderOption: mt.reminder_option,
+        isOverdue: mt.is_overdue,
       });
     });
 
