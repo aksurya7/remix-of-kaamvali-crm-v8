@@ -137,6 +137,9 @@ export default function ClientProfile() {
           <Button size="sm" className="h-7 px-2 text-xs" onClick={() => window.open(`https://wa.me/91${client.phone.replace(/\D/g, "")}`, "_blank")}>
             <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp
           </Button>
+          <Button size="sm" className="h-7 px-2 text-xs" variant={!client.is_blacklisted ? "outline" : "destructive"} onClick={() => setBlacklistOpen(true)}>
+            <ShieldBan className="mr-1 h-3 w-3" /> {client.is_blacklisted ? "Blacklisted" : "Blacklist"}
+          </Button>
           <Button size="sm" className="h-7 w-7 p-0" variant="destructive" onClick={() => setDeleteOpen(true)}>
             <Trash2 className="h-3 w-3" />
           </Button>
