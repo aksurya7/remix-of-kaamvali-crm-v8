@@ -784,6 +784,21 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                     </div>
                   )}
 
+                  {/* Suggested Maids - Auto Match */}
+                  <SuggestedMaids
+                    requirementId={req.id}
+                    clientId={clientId}
+                    requirement={{
+                      service_type: req.service_type,
+                      location: req.location,
+                      budget_min: req.budget_min,
+                      budget_max: req.budget_max,
+                      hours_needed: req.hours_needed,
+                      work_type: req.work_type,
+                      skills: req.skills as Record<string, string[]>,
+                    }}
+                  />
+
                 </AccordionContent>
               </AccordionItem>
             );
