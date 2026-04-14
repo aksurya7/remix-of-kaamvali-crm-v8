@@ -171,8 +171,8 @@ export default function Tasks() {
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
-        title="Delete Task"
-        description={`Delete task "${deleteTarget?.title}"? This cannot be undone.`}
+        entityName={deleteTarget?.title || "this task"}
+        entityType="task"
       />
     </AppLayout>
   );
