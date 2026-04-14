@@ -36,6 +36,8 @@ export default function MaidProfile() {
   const [logOpen, setLogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [blacklistOpen, setBlacklistOpen] = useState(false);
+  const [blacklistWarningOpen, setBlacklistWarningOpen] = useState(false);
   const [replacementData, setReplacementData] = useState<any[]>([]);
   const [clientNames, setClientNames] = useState<Record<string, string>>({});
   const { toast } = useToast();
@@ -48,11 +50,14 @@ export default function MaidProfile() {
         supabase.from("client_replacements").select("*").eq("new_maid_id", id!).order("created_at", { ascending: false }),
         supabase.from("client_replacements").select("*").eq("old_maid_id", id!).order("created_at", { ascending: false }),
       ]);
-      if (data) setMaid(data as unknown as MaidProfileType);
+      if (data) {
+        setMaid(data as unknown as MaidProfileType);
+        // Show blacklist warning on open
+        if ((data as any).is_blacklisted) setBlacklistWarningOpen(true);
+      }
       const allRepl = [...(asNew || []).map((r: any) => ({ ...r, _role: "assigned_as_replacement" })), ...(asOld || []).map((r: any) => ({ ...r, _role: "removed" }))];
       allRepl.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
       setReplacementData(allRepl);
-      // Fetch client names
       const clientIds = new Set<string>();
       allRepl.forEach((r: any) => { if (r.client_id) clientIds.add(r.client_id); });
       if (clientIds.size > 0) {
