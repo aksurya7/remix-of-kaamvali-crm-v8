@@ -166,6 +166,9 @@ export default function MaidProfile() {
           <Button size="sm" variant="outline" onClick={() => generateMaidPDF(maid, getTemplate())}>
             <FileText className="mr-1 h-3 w-3" /> PDF
           </Button>
+          <Button size="sm" variant={!(maid as any).is_blacklisted ? "outline" : "destructive"} onClick={() => setBlacklistOpen(true)}>
+            <ShieldBan className="mr-1 h-3 w-3" /> {(maid as any).is_blacklisted ? "Blacklisted" : "Blacklist"}
+          </Button>
           <Button size="sm" variant="destructive" onClick={() => setDeleteOpen(true)}>
             <Trash2 className="h-3 w-3" />
           </Button>
