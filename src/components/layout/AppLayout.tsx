@@ -221,6 +221,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </div>
           <div className="hidden md:flex flex-1" />
           <div className="hidden md:flex items-center gap-2 shrink-0">
+            <TaskNotificationBell />
             <span className="text-xs text-muted-foreground">{profileName}</span>
           </div>
         </header>
