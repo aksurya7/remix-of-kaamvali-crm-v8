@@ -207,9 +207,9 @@ export default function Clients() {
           )}
           {selectionMode && selectedClients.size > 0 && (
             <>
-              <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => setShowClientCampaign(true)}>
-                <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedClients.size})
-              </Button>
+               <Button size="sm" className="bg-success hover:bg-success/90 text-success-foreground" onClick={() => setShowClientCampaign(true)}>
+                 <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedClients.size})
+               </Button>
               <Button size="sm" variant="destructive" onClick={bulkSoftDeleteClients}>
                 <Trash2 className="mr-1 h-3 w-3" /> Delete ({selectedClients.size})
               </Button>

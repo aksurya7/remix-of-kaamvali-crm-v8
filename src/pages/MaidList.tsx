@@ -312,7 +312,7 @@ export default function MaidList() {
                             <button onClick={(e) => { e.preventDefault(); generateMaidPDF(maid, getTemplate()); }} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
                               <FileText className="h-3 w-3" /> PDF
                             </button>
-                            <button onClick={(e) => { e.preventDefault(); setWaDialog({ maid }); }} className="inline-flex items-center gap-1 text-xs text-green-600 hover:underline">
+                            <button onClick={(e) => { e.preventDefault(); setWaDialog({ maid }); }} className="inline-flex items-center gap-1 text-xs text-success hover:underline">
                               <MessageCircle className="h-3 w-3" /> WA
                             </button>
                             <button onClick={(e) => { e.preventDefault(); setDeleteTarget({ id: maid.id, name: maid.name }); }} className="inline-flex items-center gap-1 text-xs text-destructive hover:underline">

@@ -553,7 +553,7 @@ export default function Replacements() {
       </div>
 
       {/* Request list */}
-      <div className="space-y-2">
+       <div className="space-y-1.5">
         {filtered.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground text-sm">No replacement requests found</div>
         ) : filtered.map(req => {
