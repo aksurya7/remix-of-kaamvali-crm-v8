@@ -1362,6 +1362,36 @@ export type Database = {
         }
         Relationships: []
       }
+      suggested_matches: {
+        Row: {
+          breakdown: Json
+          created_at: string
+          id: string
+          maid_id: string
+          requirement_id: string
+          score: number
+          status: string
+        }
+        Insert: {
+          breakdown?: Json
+          created_at?: string
+          id?: string
+          maid_id: string
+          requirement_id: string
+          score?: number
+          status?: string
+        }
+        Update: {
+          breakdown?: Json
+          created_at?: string
+          id?: string
+          maid_id?: string
+          requirement_id?: string
+          score?: number
+          status?: string
+        }
+        Relationships: []
+      }
       whatsapp_templates: {
         Row: {
           body: string
