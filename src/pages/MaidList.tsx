@@ -110,6 +110,9 @@ export default function MaidList() {
     { type: "status", label: "Status", icon: "🔘", render: "select", options: [
       { value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }, { value: "on_hold", label: "On Hold" },
     ]},
+    { type: "blacklisted", label: "Blacklisted", icon: "🚫", render: "select", options: [
+      { value: "yes", label: "Blacklisted Only" }, { value: "no", label: "Exclude Blacklisted" },
+    ]},
     { type: "gender", label: "Gender", icon: "👤", render: "select", options: [
       { value: "female", label: "Female" }, { value: "male", label: "Male" },
     ]},
