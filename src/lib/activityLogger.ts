@@ -15,7 +15,8 @@ export type ActionType =
   | "record_permanently_deleted"
   | "bulk_deleted"
   | "replacement_request_created"
-  | "replacement_maid_assigned";
+  | "replacement_maid_assigned"
+  | "requirement_added";
 
 export async function logActivity(
   actionType: ActionType,

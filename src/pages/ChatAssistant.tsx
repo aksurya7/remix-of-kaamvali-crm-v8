@@ -393,7 +393,7 @@ export default function ChatAssistant() {
 
                 {msg.proposedAction?.executed && (
                   <div className="ml-9 mt-1">
-                    <Badge variant="default" className="text-[10px] bg-green-600">✓ Executed</Badge>
+                    <Badge variant="default" className="text-[10px] bg-primary">✓ Executed</Badge>
                   </div>
                 )}
 
