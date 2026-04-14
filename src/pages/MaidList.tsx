@@ -158,7 +158,10 @@ export default function MaidList() {
       const matchAgeMin = !ageVal?.min || (m.age && m.age >= parseInt(ageVal.min));
       const matchAgeMax = !ageVal?.max || (m.age && m.age <= parseInt(ageVal.max));
 
-      return matchSearch && matchService && matchLoc && matchWT && matchSalMin && matchSalMax && matchExp && matchStatus && matchGender && matchHours && matchRel && matchAgeMin && matchAgeMax;
+      const blVal = getConditionValue("blacklisted");
+      const matchBL = !blVal || (blVal === "yes" ? (m as any).is_blacklisted : !(m as any).is_blacklisted);
+
+      return matchSearch && matchService && matchLoc && matchWT && matchSalMin && matchSalMax && matchExp && matchStatus && matchGender && matchHours && matchRel && matchAgeMin && matchAgeMax && matchBL;
     });
   }, [maids, search, filterServices, filterConditions]);
 
