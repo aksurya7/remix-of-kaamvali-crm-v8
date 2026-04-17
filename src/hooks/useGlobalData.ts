@@ -407,15 +407,17 @@ export function useServiceCategoriesAdmin() {
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
-  const add = async (label: string, key: string, icon: string) => {
+  const add = async (label: string, key: string, icon: string): Promise<{ ok: boolean; error?: string }> => {
     const normKey = key.toLowerCase().trim();
-    const normLabel = label.toLowerCase().trim();
-    if (services.some(s => s.key.toLowerCase() === normKey)) return false;
-    if (services.some(s => s.label.toLowerCase() === normLabel)) return false;
+    const normLabel = label.trim();
+    console.log("[service_categories] add() called", { label: normLabel, key: normKey, icon });
     const maxSort = services.length;
-    const { error } = await supabase.from("service_categories").insert({ label, key: normKey, icon, sort_order: maxSort } as any);
-    if (!error) await fetchAll();
-    return !error;
+    const payload = { label: normLabel, key: normKey, icon, sort_order: maxSort };
+    const { data, error } = await supabase.from("service_categories").insert(payload as any).select();
+    console.log("[service_categories] insert response", { data, error });
+    if (error) return { ok: false, error: error.message };
+    await fetchAll();
+    return { ok: true };
   };
 
   const update = async (id: string, updates: any) => {

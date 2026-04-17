@@ -289,10 +289,19 @@ function ServicesManager() {
   const { toast } = useToast();
 
   const handleAdd = async () => {
-    if (!newLabel.trim() || !newKey.trim()) return;
-    const ok = await add(newLabel.trim(), newKey.trim().toLowerCase().replace(/\s+/g, "_"), newIcon.trim() || "🔧");
-    if (ok) { setNewLabel(""); setNewKey(""); setNewIcon(""); toast({ title: "Service added" }); }
-    else toast({ title: "Failed", description: "May already exist", variant: "destructive" });
+    console.log("[ServicesManager] Add clicked", { newLabel, newKey, newIcon });
+    if (!newLabel.trim() || !newKey.trim()) {
+      toast({ title: "Missing fields", description: "Label and Key are required", variant: "destructive" });
+      return;
+    }
+    const result = await add(newLabel.trim(), newKey.trim().toLowerCase().replace(/\s+/g, "_"), newIcon.trim() || "🔧");
+    console.log("[ServicesManager] add result", result);
+    if (result.ok) {
+      setNewLabel(""); setNewKey(""); setNewIcon("");
+      toast({ title: "Service created" });
+    } else {
+      toast({ title: "Insert failed", description: result.error || "Unknown error", variant: "destructive" });
+    }
   };
 
   return (
