@@ -1132,6 +1132,8 @@ export type Database = {
           priority: string
           reminder_at: string | null
           reminder_option: string | null
+          reminder_sent: boolean
+          reminder_triggered_at: string | null
           status: string
           task_type: string
           title: string
@@ -1148,6 +1150,8 @@ export type Database = {
           priority?: string
           reminder_at?: string | null
           reminder_option?: string | null
+          reminder_sent?: boolean
+          reminder_triggered_at?: string | null
           status?: string
           task_type?: string
           title?: string
@@ -1164,6 +1168,8 @@ export type Database = {
           priority?: string
           reminder_at?: string | null
           reminder_option?: string | null
+          reminder_sent?: boolean
+          reminder_triggered_at?: string | null
           status?: string
           task_type?: string
           title?: string
@@ -1385,6 +1391,39 @@ export type Database = {
           is_active?: boolean
           name?: string
           sort_order?: number
+        }
+        Relationships: []
+      }
+      reminder_logs: {
+        Row: {
+          channel: string
+          client_id: string | null
+          error: string | null
+          id: string
+          payload: Json
+          status: string
+          task_id: string
+          triggered_at: string
+        }
+        Insert: {
+          channel?: string
+          client_id?: string | null
+          error?: string | null
+          id?: string
+          payload?: Json
+          status?: string
+          task_id: string
+          triggered_at?: string
+        }
+        Update: {
+          channel?: string
+          client_id?: string | null
+          error?: string | null
+          id?: string
+          payload?: Json
+          status?: string
+          task_id?: string
+          triggered_at?: string
         }
         Relationships: []
       }
