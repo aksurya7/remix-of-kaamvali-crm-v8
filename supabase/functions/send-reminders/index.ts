@@ -18,52 +18,42 @@ Deno.serve(async (req) => {
   const startedAt = new Date().toISOString();
   console.log(`[send-reminders] tick @ ${startedAt}`);
 
+  let processed = 0;
+  let escalated = 0;
+  let overdueMarked = 0;
+  const errors: Array<{ task_id: string; error: string }> = [];
+
   try {
-    // 1) Find due, un-sent reminders for open tasks
+    const nowIso = new Date().toISOString();
+    const today = nowIso.slice(0, 10);
+
+    // ===== A) Process due, un-sent reminders =====
     const { data: dueTasks, error: fetchErr } = await supabase
       .from("manual_tasks")
       .select("id, client_id, title, task_type, priority, due_date, reminder_at")
       .eq("status", "open")
       .eq("reminder_sent", false)
       .not("reminder_at", "is", null)
-      .lte("reminder_at", new Date().toISOString())
+      .lte("reminder_at", nowIso)
       .limit(200);
 
     if (fetchErr) throw fetchErr;
 
-    if (!dueTasks || dueTasks.length === 0) {
-      return new Response(
-        JSON.stringify({ ok: true, processed: 0, startedAt }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
-
-    console.log(`[send-reminders] found ${dueTasks.length} due reminders`);
-
-    let processed = 0;
-    const errors: Array<{ task_id: string; error: string }> = [];
-
-    for (const task of dueTasks) {
-      // 2) Idempotent claim: only update rows that are still un-sent.
-      //    If two workers race, only one will get a row back.
+    for (const task of dueTasks ?? []) {
       const { data: claimed, error: claimErr } = await supabase
         .from("manual_tasks")
         .update({
           reminder_sent: true,
-          reminder_triggered_at: new Date().toISOString(),
+          reminder_triggered_at: nowIso,
         })
         .eq("id", task.id)
         .eq("reminder_sent", false)
         .select("id")
         .maybeSingle();
 
-      if (claimErr) {
-        errors.push({ task_id: task.id, error: claimErr.message });
-        continue;
-      }
-      if (!claimed) continue; // already claimed by another worker
+      if (claimErr) { errors.push({ task_id: task.id, error: claimErr.message }); continue; }
+      if (!claimed) continue;
 
-      // 3) Log the dispatch (channel = internal for now; future: whatsapp/push)
       const { error: logErr } = await supabase.from("reminder_logs").insert({
         task_id: task.id,
         client_id: task.client_id,
@@ -77,28 +67,66 @@ Deno.serve(async (req) => {
           reminder_at: task.reminder_at,
         },
       });
-
-      if (logErr) {
-        errors.push({ task_id: task.id, error: logErr.message });
-        continue;
-      }
-
-      // 4) FUTURE HOOKS — keep structure ready:
-      //    await sendWhatsApp(task);
-      //    await sendPushNotification(task);
-
+      if (logErr) { errors.push({ task_id: task.id, error: logErr.message }); continue; }
       processed++;
     }
 
+    // ===== B) Mark overdue: due_date < today AND still open =====
+    const { data: overdueRows, error: overdueErr } = await supabase
+      .from("manual_tasks")
+      .update({ is_overdue: true, priority: "urgent" })
+      .eq("status", "open")
+      .eq("is_overdue", false)
+      .lt("due_date", today)
+      .not("due_date", "is", null)
+      .select("id");
+    if (overdueErr) errors.push({ task_id: "overdue-batch", error: overdueErr.message });
+    overdueMarked = overdueRows?.length ?? 0;
+
+    // ===== C) Escalation: reminder fired >= 2 hours ago, task still open =====
+    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+    const { data: escalateCandidates, error: escErr } = await supabase
+      .from("manual_tasks")
+      .select("id, client_id, title, reminder_triggered_at")
+      .eq("status", "open")
+      .eq("reminder_sent", true)
+      .not("reminder_triggered_at", "is", null)
+      .lte("reminder_triggered_at", twoHoursAgo)
+      .limit(200);
+    if (escErr) errors.push({ task_id: "escalation-fetch", error: escErr.message });
+
+    for (const t of escalateCandidates ?? []) {
+      // Skip if we've already escalated in the last 2 hours
+      const { data: lastEsc } = await supabase
+        .from("reminder_logs")
+        .select("id, triggered_at")
+        .eq("task_id", t.id)
+        .eq("status", "escalated")
+        .order("triggered_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (lastEsc && new Date(lastEsc.triggered_at).getTime() > Date.now() - 2 * 60 * 60 * 1000) continue;
+
+      await supabase.from("manual_tasks").update({ priority: "urgent" }).eq("id", t.id);
+      await supabase.from("reminder_logs").insert({
+        task_id: t.id,
+        client_id: t.client_id,
+        channel: "internal",
+        status: "escalated",
+        payload: { title: t.title, reason: "Ignored for 2+ hours" },
+      });
+      escalated++;
+    }
+
     return new Response(
-      JSON.stringify({ ok: true, processed, errors, startedAt }),
+      JSON.stringify({ ok: true, processed, escalated, overdueMarked, errors, startedAt }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     console.error("[send-reminders] failed", msg);
     return new Response(
-      JSON.stringify({ ok: false, error: msg }),
+      JSON.stringify({ ok: false, error: msg, processed, escalated, overdueMarked }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }

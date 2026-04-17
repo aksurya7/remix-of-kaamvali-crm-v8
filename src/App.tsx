@@ -33,6 +33,7 @@ import Contracts from "./pages/Contracts";
 import Explorer from "./pages/Explorer";
 import Tasks from "./pages/Tasks";
 import Replacements from "./pages/Replacements";
+import RemindersActivity from "./pages/RemindersActivity";
 
 const queryClient = new QueryClient();
 
@@ -71,6 +72,7 @@ const App = () => (
                 <Route path="/explorer" element={<ProtectedRoute><Explorer /></ProtectedRoute>} />
                 <Route path="/tasks" element={<ProtectedRoute><Tasks /></ProtectedRoute>} />
                 <Route path="/replacements" element={<ProtectedRoute><Replacements /></ProtectedRoute>} />
+                <Route path="/admin/reminders" element={<ProtectedRoute><RemindersActivity /></ProtectedRoute>} />
                 <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>

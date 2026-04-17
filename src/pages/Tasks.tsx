@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { Loader2, Bell, CheckCircle2, Clock, Wallet, RefreshCw, AlertTriangle, Send, UserCheck, Plus, Phone, CalendarDays } from "lucide-react";
@@ -24,6 +24,7 @@ const EmptyState = () => (
 export default function Tasks() {
   const [searchParams] = useSearchParams();
   const defaultTab = searchParams.get("tab") || "all";
+  const focusId = searchParams.get("focus");
   const { loading, tasks, clients, refresh } = useTasksData();
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -113,6 +114,15 @@ export default function Tasks() {
     toast.success(`Reminder set for ${option === "1_hour" ? "1 hour" : option === "tomorrow" ? "tomorrow 9 AM" : "6 PM today"}`);
     refresh();
   };
+
+  // Auto-open the task referenced by ?focus=<manualTaskId>
+  useEffect(() => {
+    if (!focusId || loading) return;
+    const t = tasks.find((x) => x.manualTaskId === focusId);
+    if (t) {
+      handleEdit(t);
+    }
+  }, [focusId, loading, tasks]);
 
   const handleCalendarDateClick = (date: Date) => {
     setPrefillDate(date);

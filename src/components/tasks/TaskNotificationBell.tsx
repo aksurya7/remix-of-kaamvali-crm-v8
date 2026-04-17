@@ -96,7 +96,7 @@ export default function TaskNotificationBell() {
               <button
                 key={t.id}
                 className="w-full flex items-start gap-2 px-3 py-2 hover:bg-accent text-left border-b border-border last:border-0 transition-colors"
-                onClick={() => { setOpen(false); navigate(`/client/${t.client_id}`); }}
+                onClick={() => { setOpen(false); navigate(`/tasks?focus=${t.id}`); }}
               >
                 <span className={`mt-1 h-2 w-2 rounded-full shrink-0 ${
                   t.is_overdue ? "bg-red-500" : t.priority === "urgent" ? "bg-red-500" : "bg-amber-500"
@@ -112,13 +112,14 @@ export default function TaskNotificationBell() {
             ))
           )}
         </div>
-        {count > 0 && (
-          <div className="px-3 py-2 border-t border-border">
-            <Button variant="outline" size="sm" className="w-full text-xs" onClick={() => { setOpen(false); navigate("/tasks"); }}>
-              View all tasks
-            </Button>
-          </div>
-        )}
+        <div className="px-3 py-2 border-t border-border flex gap-2">
+          <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => { setOpen(false); navigate("/tasks"); }}>
+            All tasks
+          </Button>
+          <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => { setOpen(false); navigate("/admin/reminders"); }}>
+            Activity log
+          </Button>
+        </div>
       </PopoverContent>
     </Popover>
   );
