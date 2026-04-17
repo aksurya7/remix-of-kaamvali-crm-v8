@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ ok: true, processed, escalated, overdueMarked, errors, startedAt }),
+      JSON.stringify({ ok: true, testMode: true, processed, escalated, overdueMarked, processedTasks, errors, startedAt }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (e) {
