@@ -180,15 +180,32 @@ export function useTasksData() {
       }
     });
 
-    // Manual tasks
+    // Manual tasks (support all entity types)
     manualTasks.forEach((mt) => {
-      const cl = clientMap[mt.client_id];
+      const entityType = mt.entity_type || "client";
+      const entityId = mt.entity_id || mt.client_id;
+      let entityName = "General";
+      let entityPhone: string | undefined;
+      let link = "/tasks";
+      if (entityType === "client" && entityId) {
+        const cl = clientMap[entityId];
+        entityName = cl?.client_name || "Client";
+        entityPhone = cl?.phone;
+        link = `/client/${entityId}`;
+      } else if (entityType === "maid" && entityId) {
+        const md = maidMap[entityId];
+        entityName = md?.name || "Maid";
+        link = `/maid/${entityId}`;
+      } else if (entityType === "contract" && entityId) {
+        entityName = "Contract";
+        link = `/contracts`;
+      }
       items.push({
-        id: `manual-${mt.id}`, type: mt.task_type as any, source: "manual",
+        id: `manual-${mt.id}`, type: (mt.reminder_category || mt.task_type) as any, source: "manual",
         manualTaskId: mt.id,
         title: mt.title, subtitle: mt.notes || "Manual task",
         priority: mt.priority as any,
-        link: `/client/${mt.client_id}`, clientName: cl?.client_name || "Client", clientPhone: cl?.phone,
+        link, clientName: entityName, clientPhone: entityPhone,
         dueDate: mt.due_date, createdAt: mt.created_at,
         reminderAt: mt.reminder_at, reminderOption: mt.reminder_option,
         isOverdue: mt.is_overdue,

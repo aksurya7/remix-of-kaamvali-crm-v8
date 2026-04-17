@@ -1122,15 +1122,19 @@ export type Database = {
       }
       manual_tasks: {
         Row: {
-          client_id: string
+          assigned_to_user_id: string | null
+          client_id: string | null
           completed_at: string | null
           created_at: string
           due_date: string | null
+          entity_id: string | null
+          entity_type: string
           id: string
           is_overdue: boolean | null
           notes: string | null
           priority: string
           reminder_at: string | null
+          reminder_category: string
           reminder_option: string | null
           reminder_sent: boolean
           reminder_triggered_at: string | null
@@ -1140,15 +1144,19 @@ export type Database = {
           updated_at: string
         }
         Insert: {
-          client_id: string
+          assigned_to_user_id?: string | null
+          client_id?: string | null
           completed_at?: string | null
           created_at?: string
           due_date?: string | null
+          entity_id?: string | null
+          entity_type?: string
           id?: string
           is_overdue?: boolean | null
           notes?: string | null
           priority?: string
           reminder_at?: string | null
+          reminder_category?: string
           reminder_option?: string | null
           reminder_sent?: boolean
           reminder_triggered_at?: string | null
@@ -1158,15 +1166,19 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          client_id?: string
+          assigned_to_user_id?: string | null
+          client_id?: string | null
           completed_at?: string | null
           created_at?: string
           due_date?: string | null
+          entity_id?: string | null
+          entity_type?: string
           id?: string
           is_overdue?: boolean | null
           notes?: string | null
           priority?: string
           reminder_at?: string | null
+          reminder_category?: string
           reminder_option?: string | null
           reminder_sent?: boolean
           reminder_triggered_at?: string | null
