@@ -35,7 +35,16 @@ export function useServiceCategories() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  useEffect(() => {
+    fetch();
+    const channel = supabase
+      .channel("service_categories_changes")
+      .on("postgres_changes", { event: "*", schema: "public", table: "service_categories" }, () => {
+        fetch();
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [fetch]);
 
   const labelMap: Record<string, string> = {};
   const iconMap: Record<string, string> = {};
