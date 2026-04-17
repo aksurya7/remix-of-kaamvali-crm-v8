@@ -28,15 +28,14 @@ Deno.serve(async (req) => {
     const today = nowIso.slice(0, 10);
 
     // ===== A) Process due, un-sent reminders =====
-    // ⚠️ TEST MODE: ignoring reminder_at <= now, processing 1 task at a time
-    const processedTasks: Array<Record<string, unknown>> = [];
     const { data: dueTasks, error: fetchErr } = await supabase
       .from("manual_tasks")
       .select("id, client_id, title, task_type, priority, due_date, reminder_at")
       .eq("status", "open")
       .eq("reminder_sent", false)
       .not("reminder_at", "is", null)
-      .limit(1);
+      .lte("reminder_at", nowIso)
+      .limit(200);
 
     if (fetchErr) throw fetchErr;
 
