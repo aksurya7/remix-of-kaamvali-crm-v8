@@ -71,19 +71,11 @@ export default function Tasks() {
     refresh();
   };
 
-  const handleEdit = (task: TaskItem) => {
+  const handleEdit = async (task: TaskItem) => {
     if (!task.manualTaskId) return;
-    setEditTask({
-      id: task.manualTaskId,
-      client_id: task.link.replace("/client/", ""),
-      task_type: task.type,
-      title: task.title,
-      notes: task.subtitle === "Manual task" ? "" : task.subtitle,
-      priority: task.priority,
-      due_date: task.dueDate,
-      reminder_option: (task as any).reminderOption,
-      reminder_at: (task as any).reminderAt,
-    });
+    // Fetch full row so wizard hydrates entity_type / assignment correctly
+    const { data } = await supabase.from("manual_tasks").select("*").eq("id", task.manualTaskId).maybeSingle();
+    setEditTask(data || { id: task.manualTaskId, title: task.title, notes: task.subtitle, priority: task.priority });
     setDialogOpen(true);
   };
 

@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Bell, AlertTriangle, ExternalLink, RefreshCw } from "lucide-react";
+import { Loader2, Bell, AlertTriangle, ExternalLink, RefreshCw, User, Users, FileText, Globe, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { format, formatDistanceToNow } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import ManualTaskDialog from "@/components/tasks/ManualTaskDialog";
 
 interface LogRow {
   id: string;
@@ -21,16 +22,27 @@ interface LogRow {
 }
 
 interface EnrichedLog extends LogRow {
-  client_name?: string;
+  entity_name?: string;
+  entity_type?: string;
   task_status?: string;
   task_title?: string;
   is_overdue?: boolean;
+  assignee_name?: string;
+  reminder_at?: string;
 }
+
+const entityIcon = (t?: string) => {
+  if (t === "client") return <User className="h-3 w-3" />;
+  if (t === "maid") return <Users className="h-3 w-3" />;
+  if (t === "contract") return <FileText className="h-3 w-3" />;
+  return <Globe className="h-3 w-3" />;
+};
 
 export default function RemindersActivity() {
   const [loading, setLoading] = useState(true);
   const [logs, setLogs] = useState<EnrichedLog[]>([]);
   const [filter, setFilter] = useState<"all" | "notified" | "escalated" | "pending">("all");
+  const [dialogOpen, setDialogOpen] = useState(false);
   const navigate = useNavigate();
 
   const load = async () => {
@@ -42,28 +54,50 @@ export default function RemindersActivity() {
       .limit(150);
 
     const taskIds = Array.from(new Set((rawLogs ?? []).map((l: any) => l.task_id)));
-    const clientIds = Array.from(new Set((rawLogs ?? []).map((l: any) => l.client_id).filter(Boolean)));
 
-    const [{ data: tasks }, { data: clients }] = await Promise.all([
-      taskIds.length
-        ? supabase.from("manual_tasks").select("id, status, title, is_overdue").in("id", taskIds)
-        : Promise.resolve({ data: [] as any[] }),
-      clientIds.length
-        ? supabase.from("clients").select("id, client_name").in("id", clientIds)
-        : Promise.resolve({ data: [] as any[] }),
+    const { data: tasks } = taskIds.length
+      ? await supabase
+          .from("manual_tasks")
+          .select("id, status, title, is_overdue, entity_type, entity_id, client_id, assigned_to_user_id, reminder_at")
+          .in("id", taskIds)
+      : { data: [] as any[] };
+
+    const taskList = tasks || [];
+    const clientIds = Array.from(new Set(taskList.filter((t: any) => (t.entity_type || "client") === "client" && t.entity_id).map((t: any) => t.entity_id)));
+    const maidIds = Array.from(new Set(taskList.filter((t: any) => t.entity_type === "maid" && t.entity_id).map((t: any) => t.entity_id)));
+    const userIds = Array.from(new Set(taskList.map((t: any) => t.assigned_to_user_id).filter(Boolean)));
+
+    const [{ data: clients }, { data: maids }, { data: profiles }] = await Promise.all([
+      clientIds.length ? supabase.from("clients").select("id, client_name").in("id", clientIds) : Promise.resolve({ data: [] as any[] }),
+      maidIds.length ? supabase.from("maids").select("id, name").in("id", maidIds) : Promise.resolve({ data: [] as any[] }),
+      userIds.length ? supabase.from("profiles").select("id, full_name, email").in("id", userIds) : Promise.resolve({ data: [] as any[] }),
     ]);
 
-    const taskMap = new Map((tasks ?? []).map((t: any) => [t.id, t]));
+    const taskMap = new Map(taskList.map((t: any) => [t.id, t]));
     const clientMap = new Map((clients ?? []).map((c: any) => [c.id, c.client_name]));
+    const maidMap = new Map((maids ?? []).map((m: any) => [m.id, m.name]));
+    const userMap = new Map((profiles ?? []).map((p: any) => [p.id, p.full_name || p.email]));
 
     setLogs(
-      (rawLogs ?? []).map((l: any) => ({
-        ...l,
-        client_name: l.client_id ? clientMap.get(l.client_id) ?? "Unknown" : "—",
-        task_status: taskMap.get(l.task_id)?.status,
-        task_title: taskMap.get(l.task_id)?.title ?? l.payload?.title ?? "Task",
-        is_overdue: taskMap.get(l.task_id)?.is_overdue,
-      })),
+      (rawLogs ?? []).map((l: any) => {
+        const t = taskMap.get(l.task_id) as any;
+        const et = t?.entity_type || "client";
+        let entityName = "—";
+        if (et === "client") entityName = clientMap.get(t?.entity_id || t?.client_id || l.client_id) || "Unknown";
+        else if (et === "maid") entityName = maidMap.get(t?.entity_id) || "Unknown maid";
+        else if (et === "contract") entityName = "Contract " + (t?.entity_id?.slice(0, 8) || "");
+        else if (et === "general") entityName = "General";
+        return {
+          ...l,
+          entity_type: et,
+          entity_name: entityName,
+          task_status: t?.status,
+          task_title: t?.title ?? l.payload?.title ?? "Task",
+          is_overdue: t?.is_overdue,
+          assignee_name: t?.assigned_to_user_id ? (userMap.get(t.assigned_to_user_id) || "—") : "Unassigned",
+          reminder_at: t?.reminder_at,
+        };
+      }),
     );
     setLoading(false);
   };
@@ -114,9 +148,14 @@ export default function RemindersActivity() {
           <h2 className="text-xl font-bold text-foreground">Reminder Activity</h2>
           <Badge variant="secondary" className="text-xs">{logs.length} recent</Badge>
         </div>
-        <Button size="sm" variant="outline" onClick={triggerNow}>
-          <RefreshCw className="h-3.5 w-3.5 mr-1" /> Run cron now
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" onClick={triggerNow}>
+            <RefreshCw className="h-3.5 w-3.5 mr-1" /> Run cron now
+          </Button>
+          <Button size="sm" onClick={() => setDialogOpen(true)}>
+            <Plus className="h-3.5 w-3.5 mr-1" /> New Reminder
+          </Button>
+        </div>
       </div>
 
       <Tabs value={filter} onValueChange={(v) => setFilter(v as any)}>
@@ -135,9 +174,10 @@ export default function RemindersActivity() {
                 <thead className="bg-muted text-muted-foreground">
                   <tr>
                     <th className="text-left px-3 py-2 font-medium">Status</th>
-                    <th className="text-left px-3 py-2 font-medium">Client</th>
+                    <th className="text-left px-3 py-2 font-medium">Type</th>
+                    <th className="text-left px-3 py-2 font-medium">Entity</th>
                     <th className="text-left px-3 py-2 font-medium">Task</th>
-                    <th className="text-left px-3 py-2 font-medium">Channel</th>
+                    <th className="text-left px-3 py-2 font-medium">Assigned</th>
                     <th className="text-left px-3 py-2 font-medium">Triggered</th>
                     <th className="text-right px-3 py-2 font-medium">Action</th>
                   </tr>
@@ -152,9 +192,14 @@ export default function RemindersActivity() {
                           {l.task_status === "completed" && <Badge variant="outline" className="text-[9px]">Done</Badge>}
                         </div>
                       </td>
-                      <td className="px-3 py-2 font-medium text-foreground">{l.client_name}</td>
-                      <td className="px-3 py-2 text-foreground max-w-[260px] truncate">{l.task_title}</td>
-                      <td className="px-3 py-2 capitalize text-muted-foreground">{l.channel}</td>
+                      <td className="px-3 py-2">
+                        <Badge variant="outline" className="text-[10px] gap-1 capitalize">
+                          {entityIcon(l.entity_type)} {l.entity_type || "client"}
+                        </Badge>
+                      </td>
+                      <td className="px-3 py-2 font-medium text-foreground">{l.entity_name}</td>
+                      <td className="px-3 py-2 text-foreground max-w-[220px] truncate">{l.task_title}</td>
+                      <td className="px-3 py-2 text-muted-foreground">{l.assignee_name}</td>
                       <td className="px-3 py-2 text-muted-foreground">
                         <div>{format(new Date(l.triggered_at), "dd MMM, HH:mm")}</div>
                         <div className="text-[10px]">{formatDistanceToNow(new Date(l.triggered_at), { addSuffix: true })}</div>
@@ -177,6 +222,12 @@ export default function RemindersActivity() {
           )}
         </TabsContent>
       </Tabs>
+
+      <ManualTaskDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        onSaved={load}
+      />
     </AppLayout>
   );
 }
