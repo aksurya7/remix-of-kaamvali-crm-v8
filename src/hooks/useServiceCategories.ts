@@ -38,7 +38,7 @@ export function useServiceCategories() {
   useEffect(() => {
     fetch();
     const channel = supabase
-      .channel("service_categories_changes")
+      .channel(`service_categories_changes_${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "service_categories" }, () => {
         fetch();
       })
