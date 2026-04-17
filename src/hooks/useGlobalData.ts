@@ -408,8 +408,12 @@ export function useServiceCategoriesAdmin() {
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
   const add = async (label: string, key: string, icon: string) => {
+    const normKey = key.toLowerCase().trim();
+    const normLabel = label.toLowerCase().trim();
+    if (services.some(s => s.key.toLowerCase() === normKey)) return false;
+    if (services.some(s => s.label.toLowerCase() === normLabel)) return false;
     const maxSort = services.length;
-    const { error } = await supabase.from("service_categories").insert({ label, key, icon, sort_order: maxSort } as any);
+    const { error } = await supabase.from("service_categories").insert({ label, key: normKey, icon, sort_order: maxSort } as any);
     if (!error) await fetchAll();
     return !error;
   };
