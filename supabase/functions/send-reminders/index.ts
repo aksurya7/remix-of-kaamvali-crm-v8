@@ -70,6 +70,7 @@ Deno.serve(async (req) => {
       });
       if (logErr) { errors.push({ task_id: task.id, error: logErr.message }); continue; }
       processed++;
+      processedTasks.push(task);
     }
 
     // ===== B) Mark overdue: due_date < today AND still open =====
