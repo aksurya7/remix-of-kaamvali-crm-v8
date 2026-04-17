@@ -69,7 +69,6 @@ Deno.serve(async (req) => {
       });
       if (logErr) { errors.push({ task_id: task.id, error: logErr.message }); continue; }
       processed++;
-      processedTasks.push(task);
     }
 
     // ===== B) Mark overdue: due_date < today AND still open =====
@@ -120,7 +119,7 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ ok: true, testMode: true, processed, escalated, overdueMarked, processedTasks, errors, startedAt }),
+      JSON.stringify({ ok: true, processed, escalated, overdueMarked, errors, startedAt }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (e) {
