@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { SERVICE_SKILLS } from "@/data/serviceSkills";
 import { ServiceType } from "@/types/maid";
 
 export interface CustomSkill {
@@ -28,15 +27,9 @@ export function useSkills(serviceType?: ServiceType) {
 
   useEffect(() => { fetchSkills(); }, [fetchSkills]);
 
-  // Merge: DB skills first, then static skills not already in DB
+  // DB-only: returns skills strictly from custom_skills table
   const getSkillsForService = useCallback((svc: ServiceType): string[] => {
-    const dbNames = dbSkills.filter(s => s.service_type === svc).map(s => s.name);
-    const staticSkills = SERVICE_SKILLS[svc] || [];
-    const merged = [...dbNames];
-    staticSkills.forEach(s => {
-      if (!merged.some(m => m.toLowerCase() === s.toLowerCase())) merged.push(s);
-    });
-    return merged;
+    return dbSkills.filter(s => s.service_type === svc).map(s => s.name);
   }, [dbSkills]);
 
   return { dbSkills, loading, getSkillsForService, refetch: fetchSkills };
