@@ -35,23 +35,37 @@ export default function TaskNotificationBell() {
     setTasks((data as ReminderTask[]) || []);
   };
 
-  // Check for overdue tasks and update them
+  // Mark overdue tasks — only runs if there are candidates, throttled to once per 10 min
   const markOverdue = async () => {
+    const lastRun = Number(sessionStorage.getItem("overdue_last_run") || 0);
+    if (Date.now() - lastRun < 10 * 60 * 1000) return;
     const today = format(new Date(), "yyyy-MM-dd");
-    await supabase
+    // Check if any candidates exist before issuing UPDATE
+    const { count } = await supabase
       .from("manual_tasks")
-      .update({ is_overdue: true })
+      .select("id", { count: "exact", head: true })
       .eq("status", "open")
       .eq("is_overdue", false)
       .lt("due_date", today)
       .not("due_date", "is", null);
+    if ((count || 0) > 0) {
+      await supabase
+        .from("manual_tasks")
+        .update({ is_overdue: true })
+        .eq("status", "open")
+        .eq("is_overdue", false)
+        .lt("due_date", today)
+        .not("due_date", "is", null);
+    }
+    sessionStorage.setItem("overdue_last_run", String(Date.now()));
   };
 
   useEffect(() => {
     markOverdue().then(loadReminders);
+    // Refresh reminder list every 2 min; overdue update self-throttles to 10 min
     const interval = setInterval(() => {
       markOverdue().then(loadReminders);
-    }, 60000); // check every minute
+    }, 120000);
     return () => clearInterval(interval);
   }, []);
 

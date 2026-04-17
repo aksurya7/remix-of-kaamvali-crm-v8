@@ -120,7 +120,22 @@ export type Database = {
           start_date?: string | null
           status?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cma_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cma_maid_id_fkey"
+            columns: ["maid_id"]
+            isOneToOne: false
+            referencedRelation: "maids"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       client_replacements: {
         Row: {
@@ -683,7 +698,36 @@ export type Database = {
           trial_days?: number | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "contracts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_maid_id_fkey"
+            columns: ["maid_id"]
+            isOneToOne: false
+            referencedRelation: "maids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_renewal_of_fkey"
+            columns: ["renewal_of"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_requirement_id_fkey"
+            columns: ["requirement_id"]
+            isOneToOne: false
+            referencedRelation: "client_requirements"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cuisines: {
         Row: {
@@ -1125,7 +1169,15 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "manual_tasks_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       message_logs: {
         Row: {
@@ -1259,7 +1311,22 @@ export type Database = {
           trial_status?: string | null
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profile_shares_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_shares_maid_id_fkey"
+            columns: ["maid_id"]
+            isOneToOne: false
+            referencedRelation: "maids"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -1367,7 +1434,43 @@ export type Database = {
           timeline?: Json
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "replacement_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "replacement_requests_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "replacement_requests_current_maid_id_fkey"
+            columns: ["current_maid_id"]
+            isOneToOne: false
+            referencedRelation: "maids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "replacement_requests_new_maid_id_fkey"
+            columns: ["new_maid_id"]
+            isOneToOne: false
+            referencedRelation: "maids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "replacement_requests_requirement_id_fkey"
+            columns: ["requirement_id"]
+            isOneToOne: false
+            referencedRelation: "client_requirements"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       revenue_entries: {
         Row: {
