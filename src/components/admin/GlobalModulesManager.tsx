@@ -6,6 +6,30 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Plus, X, Eye, EyeOff, ChevronRight, ChevronDown } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+const ICON_OPTIONS = ["🏠","🧹","🍳","👨‍🍳","👶","👴","🏥","🤱","🚗","🧺","🛒","🐕","🌱","🔧","💆","📚","🧴","🚿","💼","🛏️"];
+
+function inferIconFromLabel(label: string): string {
+  const l = label.toLowerCase();
+  if (/(cook|chef|maharaj|kitchen)/.test(l)) return "🍳";
+  if (/(driver|car|chauffeur)/.test(l)) return "🚗";
+  if (/(baby|nanny|infant|child)/.test(l)) return "👶";
+  if (/(patient|nurse|medical|hospital)/.test(l)) return "🏥";
+  if (/(elder|senior|old)/.test(l)) return "👴";
+  if (/(japa|new ?born|postnatal)/.test(l)) return "🤱";
+  if (/(housekeep|clean|sweep|mop)/.test(l)) return "🧹";
+  if (/(maid|house)/.test(l)) return "🏠";
+  if (/(pet|dog|cat)/.test(l)) return "🐕";
+  if (/(garden|plant)/.test(l)) return "🌱";
+  if (/(massage|spa)/.test(l)) return "💆";
+  if (/(tutor|teach|study)/.test(l)) return "📚";
+  return "🔧";
+}
+
+function slugifyKey(label: string): string {
+  return label.toLowerCase().trim().replace(/[^a-z0-9\s_]/g, "").replace(/\s+/g, "_");
+}
 import { useToast } from "@/hooks/use-toast";
 import {
   useReligionsAdmin,
