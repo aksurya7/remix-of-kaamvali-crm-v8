@@ -147,6 +147,14 @@ function SkillGrid({ skills, selected, onToggle }: { service: string; skills: st
   const customSelected = selected.filter((s) => !skills.includes(s));
   const allSkills = [...skills, ...customSelected];
 
+  if (allSkills.length === 0) {
+    return (
+      <div className="rounded-md border border-dashed border-border bg-muted/30 p-3 text-center text-xs text-muted-foreground">
+        No skills configured for this service yet. Use the input below to add one, or ask an admin to add skills in Admin → Global Modules.
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-wrap gap-2">
       {allSkills.map((skill) => (
