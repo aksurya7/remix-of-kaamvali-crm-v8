@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { SERVICE_LABELS, SERVICE_ICONS } from "@/types/maid";
 
 export interface ServiceCategory {
   key: string;
@@ -10,16 +9,8 @@ export interface ServiceCategory {
   is_active: boolean;
 }
 
-const STATIC_FALLBACK: ServiceCategory[] = Object.entries(SERVICE_LABELS).map(([key, label], i) => ({
-  key,
-  label,
-  icon: SERVICE_ICONS[key as keyof typeof SERVICE_ICONS] || "🔧",
-  sort_order: i,
-  is_active: true,
-}));
-
 export function useServiceCategories() {
-  const [categories, setCategories] = useState<ServiceCategory[]>(STATIC_FALLBACK);
+  const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetch = useCallback(async () => {
