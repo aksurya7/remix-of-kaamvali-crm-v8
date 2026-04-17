@@ -308,23 +308,35 @@ function ServicesManager() {
   const { services, loading, add, update, remove } = useServiceCategoriesAdmin();
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [newLabel, setNewLabel] = useState("");
-  const [newKey, setNewKey] = useState("");
   const [newIcon, setNewIcon] = useState("");
+  const [iconTouched, setIconTouched] = useState(false);
   const { toast } = useToast();
 
+  const autoIcon = inferIconFromLabel(newLabel);
+  const effectiveIcon = iconTouched && newIcon ? newIcon : autoIcon;
+
   const handleAdd = async () => {
-    console.log("[ServicesManager] Add clicked", { newLabel, newKey, newIcon });
-    if (!newLabel.trim() || !newKey.trim()) {
-      toast({ title: "Missing fields", description: "Label and Key are required", variant: "destructive" });
+    const label = newLabel.trim();
+    if (!label) {
+      toast({ title: "Service name required", variant: "destructive" });
       return;
     }
-    const result = await add(newLabel.trim(), newKey.trim().toLowerCase().replace(/\s+/g, "_"), newIcon.trim() || "🔧");
-    console.log("[ServicesManager] add result", result);
+    const key = slugifyKey(label);
+    if (!key) {
+      toast({ title: "Invalid service name", variant: "destructive" });
+      return;
+    }
+    if (services.some((s) => s.key === key)) {
+      toast({ title: "Service already exists", variant: "destructive" });
+      return;
+    }
+    const result = await add(label, key, effectiveIcon);
     if (result.ok) {
-      setNewLabel(""); setNewKey(""); setNewIcon("");
+      setNewLabel(""); setNewIcon(""); setIconTouched(false);
       toast({ title: "Service created" });
     } else {
-      toast({ title: "Insert failed", description: result.error || "Unknown error", variant: "destructive" });
+      const msg = /duplicate|unique/i.test(result.error || "") ? "Service already exists" : (result.error || "Unknown error");
+      toast({ title: "Failed to add service", description: msg, variant: "destructive" });
     }
   };
 
@@ -335,10 +347,62 @@ function ServicesManager() {
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex gap-2">
-          <Input placeholder="Service label..." value={newLabel} onChange={(e) => setNewLabel(e.target.value)} className="flex-1" />
-          <Input placeholder="Key (e.g. cook)" value={newKey} onChange={(e) => setNewKey(e.target.value)} className="w-32" />
-          <Input placeholder="Icon emoji" value={newIcon} onChange={(e) => setNewIcon(e.target.value)} className="w-16" />
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="icon" className="h-10 w-10 text-lg shrink-0" type="button">
+                {effectiveIcon}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-2" align="start">
+              <p className="text-xs text-muted-foreground mb-2">Pick an icon</p>
+              <div className="grid grid-cols-6 gap-1">
+                {ICON_OPTIONS.map((ic) => (
+                  <button
+                    key={ic}
+                    type="button"
+                    onClick={() => { setNewIcon(ic); setIconTouched(true); }}
+                    className={`h-9 w-9 rounded text-lg hover:bg-accent ${effectiveIcon === ic ? "bg-accent ring-1 ring-primary" : ""}`}
+                  >
+                    {ic}
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
+          <Input
+            placeholder="Service name (e.g. House Maid, Driver)"
+            value={newLabel}
+            onChange={(e) => setNewLabel(e.target.value)}
+            className="flex-1"
+            onKeyDown={(e) => e.key === "Enter" && handleAdd()}
+          />
           <Button size="sm" onClick={handleAdd}><Plus className="mr-1 h-3 w-3" /> Add</Button>
+        </div>
+
+        <div className="space-y-1">
+          {services.map((svc) => (
+            <Collapsible key={svc.id} open={expandedKey === svc.key} onOpenChange={(open) => setExpandedKey(open ? svc.key : null)}>
+              <div className="flex items-center gap-1">
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+                    {expandedKey === svc.key ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                  </Button>
+                </CollapsibleTrigger>
+                <Badge variant={svc.is_active ? "outline" : "secondary"} className="gap-1 text-xs">
+                  {svc.icon} {svc.label}
+                  <button onClick={() => update(svc.id, { is_active: !svc.is_active })} className="ml-0.5">
+                    {svc.is_active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                  </button>
+                  <X className="h-3 w-3 cursor-pointer" onClick={() => {
+                    if (confirm(`Delete service "${svc.label}"?`)) remove(svc.id);
+                  }} />
+                </Badge>
+              </div>
+              <CollapsibleContent>
+                <ServiceDetailPanel serviceKey={svc.key} />
+              </CollapsibleContent>
+            </Collapsible>
+          ))}
         </div>
 
         <div className="space-y-1">
