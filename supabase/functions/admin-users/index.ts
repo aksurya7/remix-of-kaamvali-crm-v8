@@ -30,9 +30,13 @@ Deno.serve(async (req) => {
         });
       }
 
-      const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
-        global: { headers: { Authorization: authHeader } },
-      });
+      const userClient = createClient(
+        supabaseUrl,
+        Deno.env.get("SUPABASE_ANON_KEY")!,
+        {
+          global: { headers: { Authorization: authHeader } },
+        },
+      );
       const { data: { user } } = await userClient.auth.getUser();
       if (!user) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
@@ -49,10 +53,13 @@ Deno.serve(async (req) => {
         .single();
 
       if (callerProfile?.role !== "admin") {
-        return new Response(JSON.stringify({ error: "Admin access required" }), {
-          status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return new Response(
+          JSON.stringify({ error: "Admin access required" }),
+          {
+            status: 403,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
       }
     }
 
@@ -63,18 +70,22 @@ Deno.serve(async (req) => {
     if (action === "create") {
       const { email, password, full_name, role } = body;
       if (!email || !password || !full_name) {
-        return new Response(JSON.stringify({ error: "Missing required fields" }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return new Response(
+          JSON.stringify({ error: "Missing required fields" }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
       }
 
-      const { data: newUser, error: createError } = await adminClient.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-        user_metadata: { full_name },
-      });
+      const { data: newUser, error: createError } = await adminClient.auth.admin
+        .createUser({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: { full_name },
+        });
 
       if (createError) {
         return new Response(JSON.stringify({ error: createError.message }), {
@@ -94,9 +105,12 @@ Deno.serve(async (req) => {
           email,
         }, { onConflict: "id" });
 
-      return new Response(JSON.stringify({ success: true, user_id: newUser.user.id }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({ success: true, user_id: newUser.user.id }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        },
+      );
     }
 
     // DELETE USER
@@ -110,13 +124,18 @@ Deno.serve(async (req) => {
       }
 
       if (user_id === caller.id) {
-        return new Response(JSON.stringify({ error: "Cannot delete yourself" }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return new Response(
+          JSON.stringify({ error: "Cannot delete yourself" }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
       }
 
-      const { error: deleteError } = await adminClient.auth.admin.deleteUser(user_id);
+      const { error: deleteError } = await adminClient.auth.admin.deleteUser(
+        user_id,
+      );
       if (deleteError) {
         return new Response(JSON.stringify({ error: deleteError.message }), {
           status: 400,
@@ -173,10 +192,13 @@ Deno.serve(async (req) => {
     if (action === "update_role") {
       const { user_id, role } = body;
       if (!user_id || !role) {
-        return new Response(JSON.stringify({ error: "Missing user_id or role" }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return new Response(
+          JSON.stringify({ error: "Missing user_id or role" }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
       }
 
       await adminClient
@@ -197,8 +219,9 @@ Deno.serve(async (req) => {
         .order("created_at", { ascending: false });
 
       // Get emails from auth
-      const { data: { users: authUsers } } = await adminClient.auth.admin.listUsers();
-      
+      const { data: { users: authUsers } } = await adminClient.auth.admin
+        .listUsers();
+
       const enriched = (profiles || []).map((p: any) => {
         const authUser = authUsers?.find((u: any) => u.id === p.id);
         return {
@@ -218,7 +241,9 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
+    const message = err instanceof Error ? err.message : "Unknown error";
+
+    return new Response(JSON.stringify({ error: message }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
