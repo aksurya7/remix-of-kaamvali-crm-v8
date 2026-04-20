@@ -83,11 +83,16 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Update profile with role and approved status
+      // Upsert profile with role and approved status (defensive: trigger may not exist)
       await adminClient
         .from("profiles")
-        .update({ role: role || "caller", status: "approved", full_name })
-        .eq("id", newUser.user.id);
+        .upsert({
+          id: newUser.user.id,
+          role: role || "caller",
+          status: "approved",
+          full_name,
+          email,
+        }, { onConflict: "id" });
 
       return new Response(JSON.stringify({ success: true, user_id: newUser.user.id }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
