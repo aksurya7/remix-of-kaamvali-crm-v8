@@ -23,6 +23,8 @@ import UserManagement from "@/components/admin/UserManagement";
 import GlobalModulesManager from "@/components/admin/GlobalModulesManager";
 import PipelineStagesManager from "@/components/admin/PipelineStagesManager";
 import ReasonsManager from "@/components/admin/ReasonsManager";
+import SalaryPresetsManager from "@/components/admin/SalaryPresetsManager";
+import LeadSourcesManager from "@/components/admin/LeadSourcesManager";
 
 function SkillsManager() {
   const { skills, loading, addSkill, updateSkill, deleteSkill } = useSkillsAdmin();
@@ -382,6 +384,7 @@ export default function AdminSettings() {
           <TabsTrigger value="global"><Globe className="mr-1 h-3 w-3" /> Global Modules</TabsTrigger>
           <TabsTrigger value="pipeline"><GitBranch className="mr-1 h-3 w-3" /> Pipeline</TabsTrigger>
           <TabsTrigger value="reasons">🔍 Reasons</TabsTrigger>
+          <TabsTrigger value="formpack">📝 Form Pack</TabsTrigger>
         </TabsList>
 
         <TabsContent value="branding">
@@ -545,6 +548,13 @@ export default function AdminSettings() {
           <div className="space-y-4">
             <ReasonsManager table="lost_reasons" title="Lost Reasons" />
             <ReasonsManager table="hold_reasons" title="On Hold Reasons" />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="formpack">
+          <div className="space-y-4">
+            <SalaryPresetsManager />
+            <LeadSourcesManager />
           </div>
         </TabsContent>
       </Tabs>
