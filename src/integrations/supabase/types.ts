@@ -318,10 +318,13 @@ export type Database = {
           is_blacklisted: boolean
           last_activity_at: string | null
           lead_score: number | null
+          lead_source: string | null
+          lead_source_detail: string | null
           lead_type: string | null
           live_in: boolean | null
           location: string
           lost_reason: string | null
+          marital_status: string | null
           marriage_anniversary: string | null
           max_replacements: number | null
           num_persons: number | null
@@ -376,10 +379,13 @@ export type Database = {
           is_blacklisted?: boolean
           last_activity_at?: string | null
           lead_score?: number | null
+          lead_source?: string | null
+          lead_source_detail?: string | null
           lead_type?: string | null
           live_in?: boolean | null
           location: string
           lost_reason?: string | null
+          marital_status?: string | null
           marriage_anniversary?: string | null
           max_replacements?: number | null
           num_persons?: number | null
@@ -434,10 +440,13 @@ export type Database = {
           is_blacklisted?: boolean
           last_activity_at?: string | null
           lead_score?: number | null
+          lead_source?: string | null
+          lead_source_detail?: string | null
           lead_type?: string | null
           live_in?: boolean | null
           location?: string
           lost_reason?: string | null
+          marital_status?: string | null
           marriage_anniversary?: string | null
           max_replacements?: number | null
           num_persons?: number | null
@@ -931,6 +940,33 @@ export type Database = {
         }
         Relationships: []
       }
+      lead_sources: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       lost_reasons: {
         Row: {
           created_at: string
@@ -973,6 +1009,7 @@ export type Database = {
           current_address: string
           date_of_birth: string | null
           deleted_at: string | null
+          divorce_notes: string | null
           documents: Json
           email: string | null
           end_time: string | null
@@ -984,6 +1021,7 @@ export type Database = {
           lead_source: string
           lead_source_detail: string | null
           maid_id: string | null
+          marital_status: string | null
           marriage_anniversary: string | null
           name: string
           native_place: string | null
@@ -998,6 +1036,8 @@ export type Database = {
           referred_by_phone: string | null
           religion: string | null
           salary_expectation: number | null
+          salary_max: number | null
+          salary_min: number | null
           services: string[]
           skills: Json
           start_time: string | null
@@ -1027,6 +1067,7 @@ export type Database = {
           current_address: string
           date_of_birth?: string | null
           deleted_at?: string | null
+          divorce_notes?: string | null
           documents?: Json
           email?: string | null
           end_time?: string | null
@@ -1038,6 +1079,7 @@ export type Database = {
           lead_source?: string
           lead_source_detail?: string | null
           maid_id?: string | null
+          marital_status?: string | null
           marriage_anniversary?: string | null
           name: string
           native_place?: string | null
@@ -1052,6 +1094,8 @@ export type Database = {
           referred_by_phone?: string | null
           religion?: string | null
           salary_expectation?: number | null
+          salary_max?: number | null
+          salary_min?: number | null
           services?: string[]
           skills?: Json
           start_time?: string | null
@@ -1081,6 +1125,7 @@ export type Database = {
           current_address?: string
           date_of_birth?: string | null
           deleted_at?: string | null
+          divorce_notes?: string | null
           documents?: Json
           email?: string | null
           end_time?: string | null
@@ -1092,6 +1137,7 @@ export type Database = {
           lead_source?: string
           lead_source_detail?: string | null
           maid_id?: string | null
+          marital_status?: string | null
           marriage_anniversary?: string | null
           name?: string
           native_place?: string | null
@@ -1106,6 +1152,8 @@ export type Database = {
           referred_by_phone?: string | null
           religion?: string | null
           salary_expectation?: number | null
+          salary_max?: number | null
+          salary_min?: number | null
           services?: string[]
           skills?: Json
           start_time?: string | null
@@ -1569,6 +1617,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      salary_presets: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          is_active: boolean
+          sort_order: number
+          work_type: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          sort_order?: number
+          work_type: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          sort_order?: number
+          work_type?: string
+        }
+        Relationships: []
       }
       service_categories: {
         Row: {

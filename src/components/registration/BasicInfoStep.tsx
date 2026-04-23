@@ -3,6 +3,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SmartSelect from "@/components/SmartSelect";
 import CommunitySelect from "@/components/shared/CommunitySelect";
+import DOBAgeInput from "@/components/shared/DOBAgeInput";
+import MaritalStatusSelector from "@/components/shared/MaritalStatusSelector";
+import SalaryRangeSelector from "@/components/shared/SalaryRangeSelector";
+import LeadSourceSelector from "@/components/shared/LeadSourceSelector";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
@@ -168,10 +172,16 @@ export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar 
           {emailStatus === "invalid" && <p className="text-xs text-destructive">Invalid email format</p>}
         </div>
 
-        {/* Age */}
-        <div className="space-y-1.5">
-          <Label htmlFor="age">Age</Label>
-          <SmartSelect fieldName="age" value={data.age ? String(data.age) : ""} onChange={(v) => onChange("age", v)} placeholder="Select age" />
+        {/* DOB + Age */}
+        <div className="sm:col-span-2">
+          <DOBAgeInput
+            dob={data.date_of_birth}
+            age={data.age}
+            onChange={(patch) => {
+              if ("date_of_birth" in patch) onChange("date_of_birth", patch.date_of_birth);
+              if ("age" in patch) onChange("age", patch.age);
+            }}
+          />
         </div>
 
         {/* Gender - now from DB */}
@@ -204,6 +214,45 @@ export default function BasicInfoStep({ data, onChange, phoneError, showAadhaar 
         <div className="space-y-1.5">
           <Label>Community</Label>
           <CommunitySelect religion={data.religion || ""} value={data.community || ""} onChange={(v) => onChange("community", v)} />
+        </div>
+
+        {/* Marital status */}
+        <div className="sm:col-span-2">
+          <MaritalStatusSelector
+            status={data.marital_status}
+            anniversary={data.marriage_anniversary}
+            divorceNotes={data.divorce_notes}
+            onChange={(patch) => {
+              Object.entries(patch).forEach(([k, v]) => onChange(k, v));
+            }}
+          />
+        </div>
+
+        {/* Salary range */}
+        <div className="sm:col-span-2">
+          <SalaryRangeSelector
+            workType={data.work_type || "full_time"}
+            min={data.salary_min}
+            max={data.salary_max}
+            onChange={(min, max) => {
+              onChange("salary_min", min);
+              onChange("salary_max", max);
+              // keep legacy field in sync (avg or max)
+              if (max != null) onChange("salary_expectation", max);
+            }}
+          />
+        </div>
+
+        {/* Lead Source (DB-driven) */}
+        <div className="sm:col-span-2">
+          <LeadSourceSelector
+            category="maid"
+            value={data.lead_source}
+            detail={data.lead_source_detail}
+            onChange={(patch) => {
+              Object.entries(patch).forEach(([k, v]) => onChange(k, v));
+            }}
+          />
         </div>
 
         {/* Aadhaar */}
