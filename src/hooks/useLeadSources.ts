@@ -12,6 +12,7 @@ export interface LeadSource {
 /**
  * Fetch lead sources, filtered by category. Pass 'maid' or 'client'.
  * Returns active sources for that category + 'both' category, sorted.
+ * Live-updates via realtime subscription so admin edits reflect instantly.
  */
 export function useLeadSources(category: "maid" | "client") {
   const [sources, setSources] = useState<LeadSource[]>([]);
@@ -30,7 +31,20 @@ export function useLeadSources(category: "maid" | "client") {
 
   useEffect(() => {
     fetchSources();
-  }, [fetchSources]);
+
+    const channel = supabase
+      .channel(`lead_sources_${category}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "lead_sources" },
+        () => fetchSources()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [fetchSources, category]);
 
   return { sources, loading, refresh: fetchSources };
 }
