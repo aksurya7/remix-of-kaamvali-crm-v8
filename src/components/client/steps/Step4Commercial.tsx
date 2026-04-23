@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { Card, CardContent } from "@/components/ui/card";
 import SmartSelect from "@/components/SmartSelect";
+import LeadSourceSelector from "@/components/shared/LeadSourceSelector";
 
 interface Props {
   form: Record<string, any>;
@@ -34,6 +35,17 @@ export default function Step4Commercial({ form, onChange, pipelineStages }: Prop
               <SelectItem value="not_legit">❌ Not Legit</SelectItem>
             </SelectContent>
           </Select>
+        </div>
+
+        <div className="space-y-1.5 sm:col-span-2">
+          <LeadSourceSelector
+            category="client"
+            value={form.lead_source}
+            detail={form.lead_source_detail}
+            onChange={(patch) => {
+              Object.entries(patch).forEach(([k, v]) => onChange(k, v));
+            }}
+          />
         </div>
 
         <div className="space-y-1.5">

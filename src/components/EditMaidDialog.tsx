@@ -8,6 +8,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { SERVICE_LABELS, ServiceType, MaidProfile, MaidStatus } from "@/types/maid";
 import { MUMBAI_AREAS } from "@/data/serviceSkills";
 import CommunitySelect from "@/components/shared/CommunitySelect";
+import DOBAgeInput from "@/components/shared/DOBAgeInput";
+import MaritalStatusSelector from "@/components/shared/MaritalStatusSelector";
+import SalaryRangeSelector from "@/components/shared/SalaryRangeSelector";
+import LeadSourceSelector from "@/components/shared/LeadSourceSelector";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -30,10 +34,10 @@ export default function EditMaidDialog({ maid, open, onClose, onSaved }: Props) 
 
   const getChanges = (): { field: string; old: string; new: string }[] => {
     const changes: { field: string; old: string; new: string }[] = [];
-    const fields = ["name", "phone", "alt_phone", "age", "gender", "religion", "community", "work_area", "current_address", "native_place", "work_type", "work_hours", "salary_expectation", "experience_years", "status", "caller_notes", "lead_source"] as const;
+    const fields = ["name", "phone", "alt_phone", "age", "date_of_birth", "gender", "religion", "community", "work_area", "current_address", "native_place", "work_type", "work_hours", "salary_expectation", "salary_min", "salary_max", "experience_years", "status", "caller_notes", "lead_source", "lead_source_detail", "marital_status", "marriage_anniversary", "divorce_notes"] as const;
     fields.forEach((f) => {
-      if (String(form[f] ?? "") !== String(maid[f] ?? "")) {
-        changes.push({ field: f, old: String(maid[f] ?? ""), new: String(form[f] ?? "") });
+      if (String((form as any)[f] ?? "") !== String((maid as any)[f] ?? "")) {
+        changes.push({ field: f, old: String((maid as any)[f] ?? ""), new: String((form as any)[f] ?? "") });
       }
     });
     return changes;
@@ -55,6 +59,7 @@ export default function EditMaidDialog({ maid, open, onClose, onSaved }: Props) 
       phone: form.phone,
       alt_phone: form.alt_phone || null,
       age: form.age || null,
+      date_of_birth: (form as any).date_of_birth || null,
       gender: form.gender,
       religion: form.religion || null,
       community: (form as any).community || null,
@@ -64,11 +69,17 @@ export default function EditMaidDialog({ maid, open, onClose, onSaved }: Props) 
       work_type: form.work_type,
       work_hours: form.work_hours,
       salary_expectation: form.salary_expectation || null,
+      salary_min: (form as any).salary_min || null,
+      salary_max: (form as any).salary_max || null,
       experience_years: form.experience_years || null,
       status: form.status,
       caller_notes: form.caller_notes || null,
       lead_source: form.lead_source,
-    }).eq("id", maid.id);
+      lead_source_detail: (form as any).lead_source_detail || null,
+      marital_status: (form as any).marital_status || null,
+      marriage_anniversary: (form as any).marriage_anniversary || null,
+      divorce_notes: (form as any).divorce_notes || null,
+    } as any).eq("id", maid.id);
 
     if (error) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -121,9 +132,12 @@ export default function EditMaidDialog({ maid, open, onClose, onSaved }: Props) 
               <Label>Alt Phone</Label>
               <Input value={form.alt_phone || ""} onChange={(e) => u("alt_phone", e.target.value)} />
             </div>
-            <div className="space-y-1.5">
-              <Label>Age</Label>
-              <Input type="number" value={form.age || ""} onChange={(e) => u("age", parseInt(e.target.value) || null)} />
+            <div className="space-y-1.5 sm:col-span-2">
+              <DOBAgeInput
+                dob={(form as any).date_of_birth}
+                age={form.age}
+                onChange={(patch) => setForm((p: any) => ({ ...p, ...patch }))}
+              />
             </div>
             <div className="space-y-1.5">
               <Label>Gender</Label>
@@ -184,9 +198,18 @@ export default function EditMaidDialog({ maid, open, onClose, onSaved }: Props) 
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <Label>Salary (₹)</Label>
-              <Input type="number" value={form.salary_expectation || ""} onChange={(e) => u("salary_expectation", parseInt(e.target.value) || null)} />
+            <div className="space-y-1.5 sm:col-span-2">
+              <SalaryRangeSelector
+                workType={form.work_type || "full_time"}
+                min={(form as any).salary_min}
+                max={(form as any).salary_max}
+                onChange={(min, max) => setForm((p: any) => ({
+                  ...p,
+                  salary_min: min,
+                  salary_max: max,
+                  salary_expectation: max ?? p.salary_expectation,
+                }))}
+              />
             </div>
             <div className="space-y-1.5">
               <Label>Experience (years)</Label>
@@ -200,19 +223,21 @@ export default function EditMaidDialog({ maid, open, onClose, onSaved }: Props) 
               <Label>Native Place</Label>
               <Input value={form.native_place || ""} onChange={(e) => u("native_place", e.target.value)} />
             </div>
-            <div className="space-y-1.5">
-              <Label>Lead Source</Label>
-              <Select value={form.lead_source} onValueChange={(v) => u("lead_source", v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="whatsapp_ad">WhatsApp Ad</SelectItem>
-                  <SelectItem value="facebook_ad">Facebook Ad</SelectItem>
-                  <SelectItem value="referral">Referral</SelectItem>
-                  <SelectItem value="walk_in">Walk In</SelectItem>
-                  <SelectItem value="phone_call">Phone Call</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="space-y-1.5 sm:col-span-2">
+              <MaritalStatusSelector
+                status={(form as any).marital_status}
+                anniversary={(form as any).marriage_anniversary}
+                divorceNotes={(form as any).divorce_notes}
+                onChange={(patch) => setForm((p: any) => ({ ...p, ...patch }))}
+              />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <LeadSourceSelector
+                category="maid"
+                value={form.lead_source}
+                detail={(form as any).lead_source_detail}
+                onChange={(patch) => setForm((p: any) => ({ ...p, ...patch }))}
+              />
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Services</Label>
