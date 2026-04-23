@@ -293,6 +293,13 @@ export type Database = {
       }
       clients: {
         Row: {
+          address_area: string | null
+          address_building: string | null
+          address_city: string | null
+          address_flat: string | null
+          address_landmark: string | null
+          address_pincode: string | null
+          address_state: string | null
           assigned_to: string | null
           bhk: string | null
           blacklist_notes: string | null
@@ -354,6 +361,13 @@ export type Database = {
           work_type: string | null
         }
         Insert: {
+          address_area?: string | null
+          address_building?: string | null
+          address_city?: string | null
+          address_flat?: string | null
+          address_landmark?: string | null
+          address_pincode?: string | null
+          address_state?: string | null
           assigned_to?: string | null
           bhk?: string | null
           blacklist_notes?: string | null
@@ -415,6 +429,13 @@ export type Database = {
           work_type?: string | null
         }
         Update: {
+          address_area?: string | null
+          address_building?: string | null
+          address_city?: string | null
+          address_flat?: string | null
+          address_landmark?: string | null
+          address_pincode?: string | null
+          address_state?: string | null
           assigned_to?: string | null
           bhk?: string | null
           blacklist_notes?: string | null
@@ -995,6 +1016,13 @@ export type Database = {
         Row: {
           aadhaar_number: string | null
           acquisition_cost: number | null
+          address_area: string | null
+          address_building: string | null
+          address_city: string | null
+          address_flat: string | null
+          address_landmark: string | null
+          address_pincode: string | null
+          address_state: string | null
           age: number | null
           agency_name: string | null
           alt_phone: string | null
@@ -1053,6 +1081,13 @@ export type Database = {
         Insert: {
           aadhaar_number?: string | null
           acquisition_cost?: number | null
+          address_area?: string | null
+          address_building?: string | null
+          address_city?: string | null
+          address_flat?: string | null
+          address_landmark?: string | null
+          address_pincode?: string | null
+          address_state?: string | null
           age?: number | null
           agency_name?: string | null
           alt_phone?: string | null
@@ -1111,6 +1146,13 @@ export type Database = {
         Update: {
           aadhaar_number?: string | null
           acquisition_cost?: number | null
+          address_area?: string | null
+          address_building?: string | null
+          address_city?: string | null
+          address_flat?: string | null
+          address_landmark?: string | null
+          address_pincode?: string | null
+          address_state?: string | null
           age?: number | null
           agency_name?: string | null
           alt_phone?: string | null
