@@ -47,7 +47,7 @@ export default function Register() {
   const canNext = () => {
     switch (step) {
       case 0: return formData.name?.trim() && formData.phone && isValidPhone(formData.phone);
-      case 1: return (formData.work_areas?.length > 0 || formData.work_area_other) && formData.current_address;
+      case 1: return (formData.address_area || formData.work_areas?.length > 0 || formData.work_area_other) && (formData.address_area || formData.address_city || formData.current_address);
       case 2: return selectedServices.length > 0;
       case 3: {
         if (!formData.work_type || !formData.work_hours) return false;
@@ -65,8 +65,8 @@ export default function Register() {
         if (!isValidPhone(formData.phone)) return "Phone must be 10 digits";
         return null;
       case 1:
-        if (!(formData.work_areas?.length > 0 || formData.work_area_other)) return "Please select at least one work area";
-        if (!formData.current_address) return "Please enter current address";
+        if (!formData.address_area && !(formData.work_areas?.length > 0 || formData.work_area_other)) return "Please enter Area / Locality";
+        if (!formData.address_city && !formData.current_address) return "Please enter City";
         return null;
       case 2:
         if (selectedServices.length === 0) return "Please select at least one service";
@@ -206,6 +206,19 @@ export default function Register() {
         community: formData.community || null,
         pet_friendly: formData.pet_friendly || false,
         pet_types_handled: formData.pet_types_handled || [],
+        marital_status: formData.marital_status || null,
+        divorce_notes: formData.divorce_notes || null,
+        salary_min: formData.salary_min ? parseInt(formData.salary_min) : null,
+        salary_max: formData.salary_max ? parseInt(formData.salary_max) : null,
+        lead_source_detail: formData.lead_source_detail || null,
+        // Structured address (additive)
+        address_flat: formData.address_flat || null,
+        address_building: formData.address_building || null,
+        address_landmark: formData.address_landmark || null,
+        address_area: formData.address_area || null,
+        address_city: formData.address_city || null,
+        address_state: formData.address_state || null,
+        address_pincode: formData.address_pincode || null,
       } as any);
 
       if (error) {

@@ -12,6 +12,7 @@ import DOBAgeInput from "@/components/shared/DOBAgeInput";
 import MaritalStatusSelector from "@/components/shared/MaritalStatusSelector";
 import SalaryRangeSelector from "@/components/shared/SalaryRangeSelector";
 import LeadSourceSelector from "@/components/shared/LeadSourceSelector";
+import AddressBlock from "@/components/shared/AddressBlock";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -34,7 +35,7 @@ export default function EditMaidDialog({ maid, open, onClose, onSaved }: Props) 
 
   const getChanges = (): { field: string; old: string; new: string }[] => {
     const changes: { field: string; old: string; new: string }[] = [];
-    const fields = ["name", "phone", "alt_phone", "age", "date_of_birth", "gender", "religion", "community", "work_area", "current_address", "native_place", "work_type", "work_hours", "salary_expectation", "salary_min", "salary_max", "experience_years", "status", "caller_notes", "lead_source", "lead_source_detail", "marital_status", "marriage_anniversary", "divorce_notes"] as const;
+    const fields = ["name", "phone", "alt_phone", "age", "date_of_birth", "gender", "religion", "community", "work_area", "current_address", "native_place", "work_type", "work_hours", "salary_expectation", "salary_min", "salary_max", "experience_years", "status", "caller_notes", "lead_source", "lead_source_detail", "marital_status", "marriage_anniversary", "divorce_notes", "address_flat", "address_building", "address_landmark", "address_area", "address_city", "address_state", "address_pincode"] as const;
     fields.forEach((f) => {
       if (String((form as any)[f] ?? "") !== String((maid as any)[f] ?? "")) {
         changes.push({ field: f, old: String((maid as any)[f] ?? ""), new: String((form as any)[f] ?? "") });
@@ -79,6 +80,13 @@ export default function EditMaidDialog({ maid, open, onClose, onSaved }: Props) 
       marital_status: (form as any).marital_status || null,
       marriage_anniversary: (form as any).marriage_anniversary || null,
       divorce_notes: (form as any).divorce_notes || null,
+      address_flat: (form as any).address_flat || null,
+      address_building: (form as any).address_building || null,
+      address_landmark: (form as any).address_landmark || null,
+      address_area: (form as any).address_area || null,
+      address_city: (form as any).address_city || null,
+      address_state: (form as any).address_state || null,
+      address_pincode: (form as any).address_pincode || null,
     } as any).eq("id", maid.id);
 
     if (error) {
@@ -216,8 +224,15 @@ export default function EditMaidDialog({ maid, open, onClose, onSaved }: Props) 
               <Input type="number" value={form.experience_years || ""} onChange={(e) => u("experience_years", parseInt(e.target.value) || null)} />
             </div>
             <div className="space-y-1.5 sm:col-span-2">
-              <Label>Current Address</Label>
+              <Label>Current Address (legacy)</Label>
               <Input value={form.current_address} onChange={(e) => u("current_address", e.target.value)} />
+              <p className="text-[10px] text-muted-foreground">Auto-composed below — edit only for free-form override.</p>
+            </div>
+            <div className="sm:col-span-2">
+              <AddressBlock
+                data={form as any}
+                onChange={(k, v) => setForm((p: any) => ({ ...p, [k]: v }))}
+              />
             </div>
             <div className="space-y-1.5">
               <Label>Native Place</Label>

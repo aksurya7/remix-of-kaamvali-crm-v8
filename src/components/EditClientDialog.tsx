@@ -16,6 +16,8 @@ import MaidPreferencesForm from "@/components/shared/MaidPreferencesForm";
 import ClientRequirementsManager from "@/components/shared/ClientRequirementsManager";
 import AssignmentManager from "@/components/shared/AssignmentManager";
 import SharePipelineView from "@/components/shared/SharePipelineView";
+import AddressBlock from "@/components/shared/AddressBlock";
+import LeadSourceSelector from "@/components/shared/LeadSourceSelector";
 
 interface Props {
   client: any;
@@ -49,7 +51,7 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
 
   const getChanges = (): { field: string; old: string; new: string }[] => {
     const changes: { field: string; old: string; new: string }[] = [];
-    const fields = ["client_name", "phone", "email", "status", "lead_type", "ready_to_pay", "contract_offer_amount", "lead_score", "score_note", "pipeline_stage", "lost_reason", "hold_reason", "enrolled_status", "contract_start_date", "contract_end_date", "payment_details", "payment_mode", "contract_document_url", "payment_screenshot_url", "pref_age_min", "pref_age_max", "pref_religion", "pref_caste", "pref_experience", "pref_experience_years", "special_requirements", "ready_to_pay_status", "date_of_birth", "marriage_anniversary"];
+    const fields = ["client_name", "phone", "email", "status", "lead_type", "ready_to_pay", "contract_offer_amount", "lead_score", "score_note", "pipeline_stage", "lost_reason", "hold_reason", "enrolled_status", "contract_start_date", "contract_end_date", "payment_details", "payment_mode", "contract_document_url", "payment_screenshot_url", "pref_age_min", "pref_age_max", "pref_religion", "pref_caste", "pref_experience", "pref_experience_years", "special_requirements", "ready_to_pay_status", "date_of_birth", "marriage_anniversary", "marital_status", "lead_source", "lead_source_detail", "address_flat", "address_building", "address_landmark", "address_area", "address_city", "address_state", "address_pincode"];
     fields.forEach((f) => {
       if (String(form[f] ?? "") !== String(client[f] ?? "")) {
         changes.push({ field: f, old: String(client[f] ?? ""), new: String(form[f] ?? "") });
@@ -98,6 +100,16 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
       pref_notes: form.pref_notes || null,
       date_of_birth: form.date_of_birth || null,
       marriage_anniversary: form.marriage_anniversary || null,
+      marital_status: form.marital_status || null,
+      lead_source: form.lead_source || null,
+      lead_source_detail: form.lead_source_detail || null,
+      address_flat: form.address_flat || null,
+      address_building: form.address_building || null,
+      address_landmark: form.address_landmark || null,
+      address_area: form.address_area || null,
+      address_city: form.address_city || null,
+      address_state: form.address_state || null,
+      address_pincode: form.address_pincode || null,
     } as any).eq("id", client.id);
 
     if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
@@ -162,6 +174,20 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                   <Label>Marriage Anniversary</Label>
                   <Input type="date" value={form.marriage_anniversary || ""} onChange={(e) => u("marriage_anniversary", e.target.value)} />
                 </div>
+              </div>
+              <div className="mt-3">
+                <LeadSourceSelector
+                  category="client"
+                  value={form.lead_source}
+                  detail={form.lead_source_detail}
+                  onChange={(patch) => setForm((p: any) => ({ ...p, ...patch }))}
+                />
+              </div>
+              <div className="mt-3">
+                <AddressBlock
+                  data={form}
+                  onChange={(k, v) => setForm((p: any) => ({ ...p, [k]: v }))}
+                />
               </div>
             </CardContent>
           </Card>
