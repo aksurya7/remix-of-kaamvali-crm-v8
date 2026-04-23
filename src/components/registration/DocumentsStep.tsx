@@ -148,41 +148,16 @@ export default function DocumentsStep({ data, onChange, existingReferrers = [] }
         </div>
       </div>
 
-      {/* Referral & Source — Revamped */}
+      {/* Referral & Source — sub-details (lead source itself was captured in Step 1) */}
       <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
-        <Label className="text-sm font-semibold">Referral & Source</Label>
-        <div className="space-y-1.5">
-          <Label>Lead Source *</Label>
-          <Select value={data.lead_source || ""} onValueChange={(v) => {
-            onChange("lead_source", v);
-            onChange("referral_source_type", "");
-            onChange("referral_entity_id", "");
-            onChange("agency_name", "");
-            onChange("lead_source_detail", "");
-            if (v !== "referral") {
-              onChange("referral_type", "free");
-              onChange("acquisition_cost", "0");
-              onChange("referred_by_name", "");
-              onChange("referred_by_phone", "");
-            }
-          }}>
-            <SelectTrigger><SelectValue placeholder="How did she find us?" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="meta_whatsapp">📱 WhatsApp Ad</SelectItem>
-              <SelectItem value="meta_instagram">📸 Instagram Ad</SelectItem>
-              <SelectItem value="meta_facebook">📘 Facebook Ad</SelectItem>
-              <SelectItem value="referral">🤝 Referral</SelectItem>
-              <SelectItem value="walk_in">🚶 Walk-in</SelectItem>
-              <SelectItem value="banner_ads">📋 Banner / Poster / Pamphlet</SelectItem>
-              <SelectItem value="agency_refer">🏢 Agency Refer</SelectItem>
-              <SelectItem value="phone_call">📞 Phone Call</SelectItem>
-              <SelectItem value="other">📝 Other</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <Label className="text-sm font-semibold">Source Details</Label>
+        <p className="text-[11px] text-muted-foreground">
+          Lead Source: <strong className="text-foreground">{data.lead_source || "—"}</strong>
+          {" · "}Set in Step 1 (Basic Info). These extra fields appear only when relevant.
+        </p>
 
-        {/* Referral sub-type */}
-        {data.lead_source === "referral" && (
+        {/* Referral sub-type — triggered by lead source containing "Reference" / "Existing Maid" / "Referral" */}
+        {(data.lead_source === "Reference" || data.lead_source === "Existing Maid" || data.lead_source === "referral") && (
           <div className="space-y-3 mt-2">
             <Label className="text-xs">Referral Source</Label>
             <Select value={data.referral_source_type || ""} onValueChange={(v) => {

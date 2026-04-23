@@ -49,6 +49,22 @@ export function FieldOptionsProvider({ children }: { children: React.ReactNode }
 
   useEffect(() => {
     fetchOptions();
+
+    // Realtime: when admin approves a suggestion, dropdowns update without reload
+    const channel = supabase
+      .channel("field_suggestions_live")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "field_suggestions" },
+        () => {
+          fetchOptions();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [fetchOptions]);
 
   const getOptions = useCallback(

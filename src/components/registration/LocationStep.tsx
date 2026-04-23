@@ -1,6 +1,6 @@
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import SmartCombobox from "@/components/SmartCombobox";
+import AddressBlock, { composeAddress } from "@/components/shared/AddressBlock";
 
 interface LocationStepProps {
   data: Record<string, any>;
@@ -8,41 +8,23 @@ interface LocationStepProps {
 }
 
 export default function LocationStep({ data, onChange }: LocationStepProps) {
-  const selectedAreas: string[] = data.work_areas || [];
-
-  const toggleArea = (area: string) => {
-    const updated = selectedAreas.includes(area)
-      ? selectedAreas.filter((a) => a !== area)
-      : [...selectedAreas, area];
-    onChange("work_areas", updated);
-  };
-
   return (
     <div className="space-y-5">
-      <div className="space-y-2">
-        <Label>Where she wants to work * (select or type to add)</Label>
-        <SmartCombobox
-          fieldName="location"
-          selected={selectedAreas}
-          onToggle={toggleArea}
-          placeholder="Search area or type new..."
-          allowCustom
-        />
+      {/* Structured current address */}
+      <div className="space-y-1">
+        <Label className="text-sm font-semibold">Current Residence *</Label>
+        <p className="text-xs text-muted-foreground">Where she currently lives</p>
       </div>
+      <AddressBlock
+        data={data}
+        onChange={onChange}
+        required
+        legacyField="current_address"
+      />
 
+      {/* Native place (kept simple) */}
       <div className="space-y-1.5">
-        <Label htmlFor="current_address">Current Address *</Label>
-        <Textarea
-          id="current_address"
-          placeholder="Where she currently stays"
-          value={data.current_address || ""}
-          onChange={(e) => onChange("current_address", e.target.value)}
-          rows={2}
-        />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="native_place">Native Place</Label>
+        <Label htmlFor="native_place" className="text-xs">Native Place</Label>
         <SmartCombobox
           fieldName="native_place"
           selected={data.native_place ? [data.native_place] : []}
@@ -51,6 +33,13 @@ export default function LocationStep({ data, onChange }: LocationStepProps) {
           allowCustom
         />
       </div>
+
+      {/* Preview compact */}
+      {composeAddress(data) && (
+        <p className="text-[11px] text-muted-foreground italic">
+          📌 {composeAddress(data)}
+        </p>
+      )}
     </div>
   );
 }
