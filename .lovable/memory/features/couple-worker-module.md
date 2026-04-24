@@ -1,48 +1,52 @@
 ---
 name: couple-worker-module
-description: Couple flow delegates to the SAME single Step components via a Worker-B key proxy (zero duplicated form code)
+description: Couple flow uses same 5-step single wizard with A/B tabs; A/B fully independent for services + skills + cook + docs; shared work/salary/area/lead source/availability
 type: feature
 ---
-# Couple Worker Module — true delegation to single-step components
+# Couple Worker Module
 
-When `worker_type=couple`, `Register.tsx` swaps the single Step components for `CoupleWizard`, which renders the **exact same `Step1Identity`, `Step2ServiceSalary`, `Step3Availability`, `Step4MoreDetails`, `Step5Documents` components** — once for Worker A directly, once for Worker B through a key-mapping `Proxy` that rewrites field names to `partner_*` columns.
+When `worker_type=couple`, `Register.tsx` swaps the single Step components for `CoupleWizard`, which renders Worker A and Worker B in A/B tabs and a shared block for couple-level fields.
 
-## Why this matters
-- ✅ **Zero duplicated form code** — both workers use the same production modules.
-- ✅ **Phone + Aadhaar dedup checks work for BOTH workers** (Step1Identity reads `data.phone` / `data.aadhaar_number`; the proxy maps those to `partner_phone` / `partner_aadhaar_number` for Worker B).
-- ✅ **Identical validation, identical UI, identical UX** between Worker A and Worker B.
-- ✅ Adding a new field to single registration automatically appears for both Couple workers.
+## Per-worker (FULLY INDEPENDENT)
+Worker A and Worker B each have their own:
+- **Identity**: name, phone, aadhaar_number, age, gender, photo
+- **Services + primary service** (Step 2): A → main `services` + `primary_service` columns; B → stored in `partner_skills_detailed.__meta.services` and `.primary_service`
+- **Skills per service** (Step 2): A → `skills` JSONB; B → `partner_skills_detailed[serviceKey]`
+- **Cook details** (cuisines/dishes): A → `cook_details`; B → `partner_skills_detailed.__meta.cook_details`
+- **Personal** (Step 4): alt_phone, email, date_of_birth, religion, community, native_place, marital_status, marriage_anniversary, divorce_notes, caller_notes
+- **Documents** (Step 5): aadhaar front/back, photo, extra_documents, languages, languages_detailed, experience_years, experience_notes
+Worker B writes via a key-mapping `Proxy` (A_TO_B in CoupleWizard) that rewrites field names to `partner_*` columns on read+write so the same Step components are reused.
 
-## Key map (`A_TO_B`)
-Anything in this map is per-worker; everything else is shared.
-- Identity: `name, phone, aadhaar_number, age, gender`
-- Personal: `alt_phone, email, date_of_birth, religion, community, native_place, marital_status, marriage_anniversary, divorce_notes, caller_notes`
-- Documents: `aadhaar_front_*, aadhaar_back_*, photo_*, maid_photo_*, extra_documents, languages, languages_detailed, experience_years, experience_notes`
+## Shared (couple-level — rendered ONCE)
+work_type, work_hours, start_time, end_time (Step 2 via `WorkTypeHoursSelector`), salary_min, salary_max, work_areas, lead_source, lead_source_detail, address_*, current_address, available_now, available_from, joining_urgency, already_working, current_salary, salary_negotiable, pet_friendly, pet_types_handled, both_live_in.
 
-## Shared (couple-level — written once)
-`services, primary_service, skills_*` (A only — B uses `partner_skills_detailed`), `work_type, work_hours, salary_min/max, salary_negotiable, work_areas, address_*, current_address, lead_source, lead_source_detail, available_now, available_from, joining_urgency, already_working, current_salary, pet_friendly, pet_types_handled, both_live_in`
+## Work type/hours logic (shared `WorkTypeHoursSelector`)
+- **Part Time** → hides hours dropdown; shows Start/End time; auto-derives `work_hours` from time diff.
+- **Full Time** → hours dropdown with 6/7/.../15 presets; optional start/end time.
+- **Live In** → auto-locks `work_hours = "24"`; hides hours dropdown; suppresses time pickers.
 
 ## Step layout
 | Step | Layout |
 |---|---|
-| 1 Identity | Tabs A/B — both render `<Step1Identity/>` (Worker B via proxy) |
-| 2 Service & Salary | Tabs A/B — both render `<Step2ServiceSalary/>`. Worker B's tab edits skills only (mapped to `partner_skills_detailed[svc]`); shared fields fill once on A's tab |
-| 3 Availability | Shared — single `<Step3Availability/>` |
-| 4 More Details | Tabs A/B — both render `<Step4MoreDetails/>` (Worker B via proxy). Address stays shared (not in proxy map) |
-| 5 Documents | Tabs A/B — both render `<Step5Documents/>` (Worker B via proxy with `worker_type` masked so the inner couple block doesn't double-render). Pet-friendly stays shared |
+| 1 Identity | Tabs A/B — both render `<Step1Identity/>` (B via proxy). Phone+Aadhaar dedup live for both. |
+| 2 Service & Salary | Tabs A/B with INDEPENDENT services + primary + skills per worker. Below tabs: SHARED `WorkTypeHoursSelector` + `SalaryRangeSelector` + work area + `LeadSourceSelector`. |
+| 3 Availability | Shared `<Step3Availability/>` (couple-level). |
+| 4 More Details | Tabs A/B — both render `<Step4MoreDetails/>` (B via proxy). Address stays shared. |
+| 5 Documents | Tabs A/B — both render `<Step5Documents/>` (B via proxy with `worker_type` masked). Pet-friendly stays shared. |
 
-## Reused production modules (no duplication)
-`Step1Identity, Step2ServiceSalary, Step3Availability, Step4MoreDetails, Step5Documents, ServiceSelector, PrimaryServiceSelector, SalaryRangeSelector, LeadSourceSelector, AddressBlock, DOBAgeInput, MaritalStatusSelector, CommunitySelect, SmartCombobox, WorkTypeHoursSelector` (via Step2), hooks `useSkills, useServiceCategories, useReligions, useLeadSources, useSalaryPresets`.
+## Reused shared modules (single source of truth)
+`Step1Identity, Step2ServiceSalary, Step3Availability, Step4MoreDetails, Step5Documents, ServiceSelector, PrimaryServiceSelector, WorkTypeHoursSelector, SalaryRangeSelector, LeadSourceSelector, AddressBlock, DOBAgeInput, MaritalStatusSelector, CommunitySelect, SmartCombobox, SmartSelect`. Hooks: `useSkills, useServiceCategories, useReligions, useLeadSources, useSalaryPresets, useWorkTypes`.
 
 ## Validation (`coupleStepError`)
-Step 1: requires both A & B name + valid 10-digit phone (errors prefixed `Worker A:` / `Worker B:`).
-Step 2: shared services + work_type + work_hours + work_areas, AND ≥1 skill per service for both workers.
-Steps 3-5: optional.
+- Step 1: both A & B require name + valid 10-digit phone (errors prefixed `Worker A:` / `Worker B:`).
+- Step 2: A requires ≥1 service + ≥1 skill per service; B requires ≥1 service + ≥1 skill per service (independent); shared requires work_type, work_hours (unless live_in), and work_areas.
 
 ## Dedup on submit (`Register.tsx → handleSubmit`)
-- Worker A: `phone` + `aadhaar_number` checked against `phone` and `aadhaar_number` columns.
-- Worker B: `partner_phone` + `partner_aadhaar_number` checked against BOTH `phone` and `partner_phone` (via `.or()`), same for aadhaar — so a B clash with any existing single OR couple is caught.
+- Worker A: `phone` + `aadhaar_number` checked against `phone`/`aadhaar_number` columns.
+- Worker B: `partner_phone` + `partner_aadhaar_number` checked against BOTH `phone`/`partner_phone` and `aadhaar_number`/`partner_aadhaar_number` via `.or()` — catches clashes with any existing single OR couple.
 
 ## Files
-- `src/components/registration/CoupleWizard.tsx` — proxy + 5 thin step wrappers
-- `src/pages/Register.tsx` — passes `step` + `phoneError` to CoupleWizard, uses `COUPLE_STEPS`, runs B-side dedup
+- `src/components/registration/CoupleWizard.tsx` — A/B tabs + independent Step 2 + shared block + proxy for steps 1/4/5
+- `src/components/shared/WorkTypeHoursSelector.tsx` — shared work-type/hours module with PT/FT/Live-In logic + auto duration
+- `src/components/registration/Step2ServiceSalary.tsx` — single-mode Step 2; uses `WorkTypeHoursSelector`
+- `src/pages/Register.tsx` — branches single vs couple, runs B-side dedup, persists `partner_skills_detailed.__meta.{services, primary_service, cook_details}`
