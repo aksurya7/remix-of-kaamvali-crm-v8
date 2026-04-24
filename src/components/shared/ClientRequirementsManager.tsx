@@ -179,9 +179,24 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     }
   };
 
+  const budgetMinNum = parseInt(form.budget_min) || 0;
+  const budgetMaxNum = parseInt(form.budget_max) || 0;
+  const budgetInvalid = budgetMinNum > 0 && budgetMaxNum > 0 && budgetMinNum > budgetMaxNum;
+  const ageMinNum = parseInt(form.pref_age_min) || 0;
+  const ageMaxNum = parseInt(form.pref_age_max) || 0;
+  const ageInvalid = form.has_preferences && ageMinNum > 0 && ageMaxNum > 0 && ageMinNum > ageMaxNum;
+
   const save = async () => {
     if (!form.service_type) {
       toast({ title: "Select a service", variant: "destructive" });
+      return;
+    }
+    if (budgetInvalid) {
+      toast({ title: "Invalid budget", description: "Min budget cannot be greater than max budget", variant: "destructive" });
+      return;
+    }
+    if (ageInvalid) {
+      toast({ title: "Invalid age range", description: "Min age cannot be greater than max age", variant: "destructive" });
       return;
     }
     const petCounts: Record<string, number> = form.pet_counts || {};
