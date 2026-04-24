@@ -142,33 +142,6 @@ export default function WorkTypeHoursSelector({
 
       {showTimePicker && !isLiveIn && workType && (
         <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label>Working Hours *</Label>
-          {isLiveIn ? (
-            <Input value="24 Hours (Live-in)" disabled className="bg-muted" />
-          ) : isPartTime && hideHoursForPartTime ? (
-            <Input
-              value={workHours ? `${workHours} Hour${parseFloat(workHours) !== 1 ? "s" : ""} (auto from times)` : "Set start & end time below"}
-              disabled
-              className="bg-muted"
-            />
-          ) : (
-            <Select value={workHours} onValueChange={onWorkHoursChange} disabled={!workType}>
-              <SelectTrigger><SelectValue placeholder={workType ? "Select hours" : "Select work type first"} /></SelectTrigger>
-              <SelectContent>
-                {hoursOptions.map((h) => (
-                  <SelectItem key={h} value={h}>
-                    {h === "0.5" ? "30 Minutes" : `${h} Hour${parseFloat(h) > 1 ? "s" : ""}`}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
-      </div>
-
-      {showTimePicker && !isLiveIn && workType && (
-        <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label>Start Time{isPartTime && hideHoursForPartTime ? " *" : ""}</Label>
             <Select value={startTime} onValueChange={handleStart}>
