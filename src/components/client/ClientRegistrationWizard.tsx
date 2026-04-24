@@ -49,14 +49,18 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
 
     setSaving(true);
 
-    const { data: dup } = await supabase
-      .from("clients")
-      .select("id, client_name")
-      .eq("phone", phone)
-      .is("deleted_at", null)
-      .limit(1);
-    if (dup && dup.length > 0) {
-      toast({ title: "Duplicate Found", description: `Client "${(dup[0] as any).client_name}" already has this phone`, variant: "destructive" });
+    // Cross-table duplicate check (clients + maids)
+    const [clientDup, maidDup] = await Promise.all([
+      supabase.from("clients").select("id, client_name").eq("phone", phone).is("deleted_at", null).limit(1),
+      supabase.from("maids").select("id, name").eq("phone", phone).is("deleted_at", null).limit(1),
+    ]);
+    if (clientDup.data && clientDup.data.length > 0) {
+      toast({ title: "Duplicate Found", description: `Client "${(clientDup.data[0] as any).client_name}" already has this phone`, variant: "destructive" });
+      setSaving(false);
+      return false;
+    }
+    if (maidDup.data && maidDup.data.length > 0) {
+      toast({ title: "Duplicate Found", description: `Maid "${(maidDup.data[0] as any).name}" already has this phone`, variant: "destructive" });
       setSaving(false);
       return false;
     }
