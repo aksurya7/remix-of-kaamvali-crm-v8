@@ -604,6 +604,19 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 )}
               </div>
 
+              {/* Maid Preferences — collapsible toggle */}
+              <div className="space-y-2 sm:col-span-2 rounded-md border p-3">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-medium">✨ Do you have specific maid preferences?</Label>
+                  <Switch checked={form.has_preferences || false} onCheckedChange={(v) => u("has_preferences", v)} />
+                </div>
+                {form.has_preferences && (
+                  <div className="pt-2">
+                    <MaidPreferencesForm form={form} onChange={u} />
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-1 sm:col-span-2">
                 <Label className="text-xs">Notes</Label>
                 <Textarea className="text-xs" rows={2} value={form.notes || ""} onChange={(e) => u("notes", e.target.value)} placeholder="Any specific details..." />
