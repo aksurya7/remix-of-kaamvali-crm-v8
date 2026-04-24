@@ -667,8 +667,16 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 <Textarea className="text-xs" rows={2} value={form.notes || ""} onChange={(e) => u("notes", e.target.value)} placeholder="Any specific details..." />
               </div>
             </div>
+            {(budgetInvalid || ageInvalid) && (
+              <div className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+                {budgetInvalid && <p>⚠️ Min budget cannot be greater than max budget.</p>}
+                {ageInvalid && <p>⚠️ Min age cannot be greater than max age.</p>}
+              </div>
+            )}
             <div className="flex gap-2">
-              <Button size="sm" onClick={save}><Check className="mr-1 h-3 w-3" /> {editId ? "Update" : "Save"}</Button>
+              <Button size="sm" onClick={save} disabled={budgetInvalid || ageInvalid}>
+                <Check className="mr-1 h-3 w-3" /> {editId ? "Update" : "Save"}
+              </Button>
               <Button size="sm" variant="ghost" onClick={() => { setShowForm(false); setEditId(null); setForm({ ...EMPTY_FORM }); }}>
                 <X className="mr-1 h-3 w-3" /> Cancel
               </Button>
