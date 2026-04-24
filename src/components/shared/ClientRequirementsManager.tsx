@@ -1024,6 +1024,48 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
           entityType="requirement"
         />
       )}
+
+      {/* Contract trigger: popup when pipeline moves to a closed-category stage */}
+      <AlertDialog open={!!contractPrompt} onOpenChange={(o) => !o && setContractPrompt(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>📄 Create Contract Now?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This requirement just moved to a <span className="font-semibold text-foreground">closed</span> stage.
+              {contractPrompt?.assignedMaidId
+                ? " Would you like to create the contract now using the assigned maid?"
+                : " No maid is assigned to this requirement yet — assign one (via Auto Match) before creating a contract."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Later</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={!contractPrompt?.assignedMaidId}
+              onClick={() => {
+                if (!contractPrompt?.assignedMaidId) return;
+                setContractDialog({
+                  requirementId: contractPrompt.requirementId,
+                  maidId: contractPrompt.assignedMaidId,
+                });
+                setContractPrompt(null);
+              }}
+            >
+              <FileText className="mr-1 h-3 w-3" /> Create Contract
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {contractDialog && (
+        <CreateContractDialog
+          open={!!contractDialog}
+          onClose={() => setContractDialog(null)}
+          clientId={clientId}
+          maidId={contractDialog.maidId}
+          requirementId={contractDialog.requirementId}
+          onCreated={() => { setContractDialog(null); fetchReqs(); }}
+        />
+      )}
     </div>
   );
 }
