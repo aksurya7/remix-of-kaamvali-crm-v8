@@ -268,6 +268,7 @@ export default function Register() {
                   setSelectedServices={setSelectedServices}
                   primaryService={primaryService}
                   setPrimaryService={setPrimaryService}
+                  phoneError={phoneError}
                 />
               ) : (
                 <>
