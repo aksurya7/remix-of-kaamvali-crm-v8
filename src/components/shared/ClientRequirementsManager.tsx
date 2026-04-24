@@ -80,6 +80,15 @@ const EMPTY_FORM: Record<string, any> = {
   selected_dishes: [],
   best_dishes: "",
   needs_worker_type: "either",
+  has_preferences: false,
+  pref_age_min: "",
+  pref_age_max: "",
+  pref_religion: "",
+  pref_caste: "",
+  pref_locations: [],
+  pref_experience: "any",
+  pref_experience_years: "",
+  pref_notes: "",
 };
 
 const DIET_OPTIONS = [
