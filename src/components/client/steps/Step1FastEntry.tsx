@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, CheckCircle2, XCircle, ExternalLink } from "lucide-react";
+import PhoneWithCountry from "@/components/shared/PhoneWithCountry";
 
 interface Props {
   form: Record<string, any>;
@@ -10,21 +11,19 @@ interface Props {
   disabled: boolean;
 }
 
-interface DupMatch {
-  id: string;
-  name: string;
-  type: "client" | "maid";
-}
+interface DupMatch { id: string; name: string; type: "client" | "maid" }
 
-function PhoneField({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled: boolean }) {
+function PhoneBlock({ form, onChange, disabled }: Props) {
   const [status, setStatus] = useState<"idle" | "checking" | "valid" | "duplicate" | "invalid">("idle");
   const [matches, setMatches] = useState<DupMatch[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>();
+  const phone = form.phone || "";
+  const dialCode = form.dial_code || "+91";
 
   useEffect(() => {
     clearTimeout(timer.current);
-    if (!value) { setStatus("idle"); setMatches([]); return; }
-    const clean = value.replace(/\s/g, "");
+    if (!phone) { setStatus("idle"); setMatches([]); return; }
+    const clean = phone.replace(/\s/g, "");
     if (!/^\d{10}$/.test(clean)) { setStatus("invalid"); setMatches([]); return; }
     setStatus("checking");
     timer.current = setTimeout(async () => {
@@ -39,27 +38,22 @@ function PhoneField({ value, onChange, disabled }: { value: string; onChange: (v
       setStatus(found.length > 0 ? "duplicate" : "valid");
     }, 400);
     return () => clearTimeout(timer.current);
-  }, [value]);
+  }, [phone]);
 
   return (
     <div className="space-y-1.5">
       <Label>Phone *</Label>
       <div className="relative">
-        <Input
-          type="tel"
-          placeholder="10-digit phone"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
+        <PhoneWithCountry
+          dialCode={dialCode}
+          phone={phone}
           disabled={disabled}
-          className={
-            status === "duplicate" || status === "invalid"
-              ? "border-destructive pr-8"
-              : status === "valid"
-              ? "border-green-500 pr-8"
-              : "pr-8"
-          }
+          onChange={({ dial_code, phone }) => {
+            onChange("dial_code", dial_code);
+            onChange("phone", phone);
+          }}
         />
-        <span className="absolute right-2 top-1/2 -translate-y-1/2">
+        <span className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">
           {status === "checking" && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
           {status === "valid" && <CheckCircle2 className="h-4 w-4 text-green-500" />}
           {(status === "duplicate" || status === "invalid") && <XCircle className="h-4 w-4 text-destructive" />}
@@ -102,7 +96,7 @@ export default function Step1FastEntry({ form, onChange, disabled }: Props) {
             autoFocus
           />
         </div>
-        <PhoneField value={form.phone || ""} onChange={(v) => onChange("phone", v)} disabled={disabled} />
+        <PhoneBlock form={form} onChange={onChange} disabled={disabled} />
       </div>
 
       {disabled && (

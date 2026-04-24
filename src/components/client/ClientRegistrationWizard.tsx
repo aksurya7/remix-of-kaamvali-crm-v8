@@ -8,17 +8,17 @@ import { Badge } from "@/components/ui/badge";
 import { Check, ChevronRight, ChevronLeft, Zap, SkipForward } from "lucide-react";
 import Step1FastEntry from "./steps/Step1FastEntry";
 import Step2Requirements from "./steps/Step2Requirements";
-import Step3Preferences from "./steps/Step3Preferences";
 import Step4Commercial from "./steps/Step4Commercial";
 import Step5Contract from "./steps/Step5Contract";
+import Step6SpecialDates from "./steps/Step6SpecialDates";
 import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 
 const STEPS = [
   { id: 1, label: "Basic Info", icon: "📋" },
   { id: 2, label: "Requirements", icon: "📌" },
-  { id: 3, label: "Preferences", icon: "👤" },
-  { id: 4, label: "Commercial", icon: "💰" },
-  { id: 5, label: "Contract", icon: "📄" },
+  { id: 3, label: "Commercial", icon: "💰" },
+  { id: 4, label: "Contract", icon: "📄" },
+  { id: 5, label: "Special Dates", icon: "💝" },
 ];
 
 interface Props {
@@ -104,18 +104,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
       return;
     }
     if (step === 3) {
-      await updateClient({
-        pref_age_min: parseInt(form.pref_age_min) || null,
-        pref_age_max: parseInt(form.pref_age_max) || null,
-        pref_religion: form.pref_religion || null,
-        pref_caste: form.pref_caste || null,
-        pref_locations: form.pref_locations || [],
-        pref_experience: form.pref_experience || "any",
-        pref_experience_years: parseInt(form.pref_experience_years) || null,
-        pref_notes: form.pref_notes || null,
-      });
-    }
-    if (step === 4) {
+      // Commercial
       await updateClient({
         lead_type: form.lead_type || "unknown",
         ready_to_pay_status: form.ready_to_pay_status || "not_asked",
@@ -127,12 +116,13 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
         lost_reason: form.lost_reason || null,
         hold_reason: form.hold_reason || null,
         special_requirements: form.special_requirements || null,
+        lead_source: form.lead_source || null,
+        lead_source_detail: form.lead_source_detail || null,
       });
     }
-    if (step === 5) {
+    if (step === 4) {
+      // Contract
       await updateClient({
-        date_of_birth: form.date_of_birth || null,
-        marriage_anniversary: form.marriage_anniversary || null,
         enrolled_status: form.enrolled_status || "not_enrolled",
         contract_start_date: form.contract_start_date || null,
         contract_end_date: form.contract_end_date || null,
@@ -140,6 +130,14 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
         payment_details: form.payment_details || null,
         contract_document_url: form.contract_document_url || null,
         payment_screenshot_url: form.payment_screenshot_url || null,
+      });
+    }
+    if (step === 5) {
+      // Special Dates
+      await updateClient({
+        date_of_birth: form.date_of_birth || null,
+        marriage_anniversary: form.marriage_anniversary || null,
+        special_dates: form.special_dates || [],
       });
       toast({ title: "Client profile complete! 🎉" });
       resetForm();
@@ -162,19 +160,19 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
       !!form.client_name,
       !!form.phone,
       !!savedClientId,
-      !!form.pref_religion,
       !!form.lead_type && form.lead_type !== "unknown",
       (parseInt(form.lead_score) || 0) > 0,
       !!form.ready_to_pay_status && form.ready_to_pay_status !== "not_asked",
+      (form.special_dates || []).length > 0,
     ];
     const filled = fields.filter(Boolean).length;
     const missing: string[] = [];
     if (!form.client_name) missing.push("Name");
     if (!form.phone) missing.push("Phone");
     if (!savedClientId) missing.push("Save Client");
-    if (!form.pref_religion) missing.push("Religion Pref");
     if (!form.lead_type || form.lead_type === "unknown") missing.push("Lead Type");
     if (!(parseInt(form.lead_score) || 0)) missing.push("Lead Score");
+    if (!(form.special_dates || []).length) missing.push("Special Dates");
     return { percentage: Math.round((filled / fields.length) * 100), missing };
   };
 
@@ -246,9 +244,9 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
               </div>
             )
           )}
-          {step === 3 && <Step3Preferences form={form} onChange={u} />}
-          {step === 4 && <Step4Commercial form={form} onChange={u} pipelineStages={pipelineStages} />}
-          {step === 5 && <Step5Contract form={form} onChange={u} clientId={savedClientId} />}
+          {step === 3 && <Step4Commercial form={form} onChange={u} pipelineStages={pipelineStages} />}
+          {step === 4 && <Step5Contract form={form} onChange={u} clientId={savedClientId} />}
+          {step === 5 && <Step6SpecialDates form={form} onChange={u} />}
         </CardContent>
       </Card>
 
