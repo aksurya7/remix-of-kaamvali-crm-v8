@@ -266,7 +266,14 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
               <SkipForward className="mr-1 h-3 w-3" /> Skip
             </Button>
           )}
-          <Button size="sm" onClick={handleNext} disabled={saving}>
+          <Button
+            size="sm"
+            onClick={handleNext}
+            disabled={
+              saving ||
+              (step === 1 && !savedClientId && (phoneStatus === "duplicate" || phoneStatus === "invalid" || phoneStatus === "checking"))
+            }
+          >
             {saving ? "Saving..." : step === 1 && !savedClientId ? (
               <><Zap className="mr-1 h-3 w-3" /> Save & Continue</>
             ) : step === 5 ? (
