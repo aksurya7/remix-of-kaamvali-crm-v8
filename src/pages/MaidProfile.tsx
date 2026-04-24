@@ -238,20 +238,7 @@ export default function MaidProfile() {
               {(maid as any).aadhaar_number && <Detail label="Aadhaar" value={(maid as any).aadhaar_number} />}
             </div>
 
-            {documents.length > 0 && (
-              <div className="mt-3">
-                <p className="text-xs font-semibold text-muted-foreground mb-1">Documents</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {documents.map((doc: any, i: number) => (
-                    <a key={i} href={doc.url} target="_blank" rel="noopener noreferrer">
-                      <Badge variant="outline" className="text-[10px] gap-1 cursor-pointer hover:bg-muted">
-                        <CheckCircle2 className="h-3 w-3 text-green-500" /> {doc.name || doc.type}
-                      </Badge>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* Documents are now shown in their own role-gated card below */}
           </CardContent>
         </Card>
 
