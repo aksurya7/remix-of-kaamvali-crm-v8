@@ -16,6 +16,7 @@ import { ArrowLeft, ArrowRight, Save, Loader2 } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { logActivity } from "@/lib/activityLogger";
+import CoupleWizard, { COUPLE_STEPS, coupleStepError } from "@/components/registration/CoupleWizard";
 
 const STEPS = ["Identity", "Service & Salary", "Availability", "More Details", "Documents"];
 
@@ -39,7 +40,11 @@ export default function Register() {
     if (key === "phone") setPhoneError(value && !isValidPhone(value) ? "Enter valid 10-digit number" : "");
   };
 
+  const isCouple = (formData.worker_type || "single_female") === "couple";
+  const activeSteps = isCouple ? COUPLE_STEPS : STEPS;
+
   const stepError = (): string | null => {
+    if (isCouple) return coupleStepError(step, formData, selectedServices);
     switch (step) {
       case 0:
         if (!formData.name?.trim()) return "Enter the maid's name";
@@ -136,9 +141,11 @@ export default function Register() {
         }
       }
 
-      // Auto-derive gender from worker_type (gender removed from UI)
+      // Derive gender: couple → use Worker A's selected gender (default female); singles → from worker_type
       const wt = formData.worker_type || "single_female";
-      const derivedGender = wt === "single_male" ? "male" : wt === "couple" ? "mixed" : "female";
+      const derivedGender = wt === "couple"
+        ? (formData.gender || "female")
+        : wt === "single_male" ? "male" : "female";
 
       const { error } = await supabase.from("maids").insert({
         name: formData.name.trim(),
@@ -228,16 +235,49 @@ export default function Register() {
           onConfirm={() => { setShowReadiness(false); setStarted(true); }}
           onCancel={() => { setShowReadiness(false); navigate("/"); }}
         />
-        <div className="mx-auto max-w-2xl">
-          <h2 className="mb-3 text-xl font-bold text-foreground">Register New Maid</h2>
-          <StepIndicator steps={STEPS} currentStep={step} />
+        <div className="mx-auto max-w-3xl">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-bold text-foreground">{isCouple ? "Register Couple Workers" : "Register New Maid"}</h2>
+            {/* Worker Type quick switch — visible always so caller can flip into Couple mode */}
+            <div className="flex gap-1 rounded-md border bg-muted/40 p-0.5">
+              {[
+                { v: "single_female", l: "👩 Single F" },
+                { v: "single_male", l: "👨 Single M" },
+                { v: "couple", l: "👫 Couple" },
+              ].map((wt) => {
+                const active = (formData.worker_type || "single_female") === wt.v;
+                return (
+                  <button key={wt.v} type="button"
+                    onClick={() => { update("worker_type", wt.v); setStep(0); }}
+                    className={`rounded px-2.5 py-1 text-[11px] transition ${active ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground hover:bg-muted"}`}>
+                    {wt.l}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <StepIndicator steps={activeSteps} currentStep={step} />
           <Card>
             <CardContent className="p-3 sm:p-4">
-              {step === 0 && <Step1Identity data={formData} onChange={update} phoneError={phoneError} selectedServices={selectedServices} />}
-              {step === 1 && <Step2ServiceSalary data={formData} onChange={update} selectedServices={selectedServices} setSelectedServices={setSelectedServices} primaryService={primaryService} setPrimaryService={setPrimaryService} />}
-              {step === 2 && <Step3Availability data={formData} onChange={update} />}
-              {step === 3 && <Step4MoreDetails data={formData} onChange={update} />}
-              {step === 4 && <Step5Documents data={formData} onChange={update} />}
+              {isCouple ? (
+                <CoupleWizard
+                  step={step}
+                  data={formData}
+                  onChange={update}
+                  selectedServices={selectedServices}
+                  setSelectedServices={setSelectedServices}
+                  primaryService={primaryService}
+                  setPrimaryService={setPrimaryService}
+                />
+              ) : (
+                <>
+                  {step === 0 && <Step1Identity data={formData} onChange={update} phoneError={phoneError} selectedServices={selectedServices} />}
+                  {step === 1 && <Step2ServiceSalary data={formData} onChange={update} selectedServices={selectedServices} setSelectedServices={setSelectedServices} primaryService={primaryService} setPrimaryService={setPrimaryService} />}
+                  {step === 2 && <Step3Availability data={formData} onChange={update} />}
+                  {step === 3 && <Step4MoreDetails data={formData} onChange={update} />}
+                  {step === 4 && <Step5Documents data={formData} onChange={update} />}
+                </>
+              )}
 
               <div className="mt-4 flex gap-2">
                 {step > 0 && (
@@ -245,14 +285,14 @@ export default function Register() {
                     <ArrowLeft className="mr-1 h-4 w-4" /> Back
                   </Button>
                 )}
-                {step < STEPS.length - 1 ? (
+                {step < activeSteps.length - 1 ? (
                   <Button onClick={handleNext} className="flex-1">
                     Next <ArrowRight className="ml-1 h-4 w-4" />
                   </Button>
                 ) : (
                   <Button onClick={handleSubmit} className="flex-1" disabled={saving}>
                     {saving ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}
-                    {saving ? "Saving…" : "Save Maid"}
+                    {saving ? "Saving…" : isCouple ? "Save Couple" : "Save Maid"}
                   </Button>
                 )}
               </div>

@@ -1,25 +1,25 @@
 ---
 name: couple-worker-module
-description: Couple registration v2 with full partner profile (skills/exp/languages/license), gender auto-derived, exact worker-type matching
+description: Couple v3 — dedicated 4-step CoupleWizard with equal Worker A/B split (no partner-addon UI)
 type: feature
 ---
-# Couple Worker Module v2
+# Couple Worker Module v3
 
-## Maid side (registration Step 1)
-`WorkerTypeBlock.tsx`: Worker Type chips = `single_female | single_male | couple`. Replaces gender field (gender removed from UI; auto-derived: female/male/mixed).
-When `couple`: Partner block shows partner_name, age, phone (optional), experience_years, partner_skills_detailed (per-service via same skills engine + custom additions), partner_languages, partner_driving_license, both_live_in.
+## Architecture
+- **Storage**: A → main columns (name, phone, gender, age, aadhaar_number, skills, languages, documents). B → partner_* columns (partner_name, partner_phone, partner_gender, partner_age, partner_aadhaar_number, partner_skills_detailed, partner_languages, partner_documents). No data migration — old records auto-map.
+- **Flow**: Dedicated `CoupleWizard.tsx` (4 steps: Names → Worker Details → Work & Skills → Documents) replaces standard 5-step flow when `worker_type = couple`. Caller can flip via worker-type chip switcher at top of Register page; step resets to 0.
+- **Equality**: Both workers shown as side-by-side `WorkerCard`s (rose=A, blue=B) with identical fields. No "partner addon" framing.
 
-## DB columns (additive)
-- maids: `worker_type`, `partner_name`, `partner_age`, `partner_phone`, `partner_skills` (legacy), `partner_skills_detailed jsonb`, `partner_experience_years`, `partner_languages text[]`, `partner_driving_license bool`, `both_live_in`
-- client_requirements: `needs_worker_type` ('single_female' | 'single_male' | 'couple' | 'either')
-
-## Client requirement
-"Need Worker Type" select: Single Female / Single Male / Couple / Any. When `couple`, salary range = combined package for both workers (relabeled, no schema change).
+## Display
+- `coupleDisplay.ts` helper provides `displayName`, `hasCoupleSkill`, `topSkillsPerWorker`.
+- MaidList / SuggestedMaids / PublicMaidProfile show "Shilpa + Aman" + COUPLE badge + per-worker skill lines + "combined" salary label.
 
 ## Match scoring (`workerTypeBoost`)
-- Exact match (need == maidType): +15
-- "single" generic vs single_*: +10
-- "couple" vs couple: +15; "couple" vs single: -10
-- specific single_* vs couple: -8
-- "either"/unset: 0
-Wired into `useSuggestedMatches` and `MatchEngine`.
+Exact match +15, generic single +10, couple↔couple +15, mismatches −5 to −10. `either` = 0.
+
+## Files
+- `src/components/registration/CoupleWizard.tsx` (new)
+- `src/lib/coupleDisplay.ts`
+- `src/pages/Register.tsx` (swaps wizard when couple)
+- `src/components/registration/WorkerTypeBlock.tsx` (legacy single-flow couple block, still used)
+- `src/lib/matchScoring.ts`
