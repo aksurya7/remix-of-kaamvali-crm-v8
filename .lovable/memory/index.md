@@ -34,6 +34,7 @@ DEV_BYPASS_AUTH = true in ProtectedRoute.tsx and Login.tsx for development.
 - [Genie AI system](mem://features/genie-system) — AI assistant with tool calling, NLU, action proposals
 - [Analytics dashboard](mem://features/analytics-dashboard) — Multi-tab dashboard, stat cards
 - [Registration flow](mem://features/registration-flow) — Wizard steps, DB-driven modules
+- [Maid registration 5-step](mem://features/maid-registration-5-step) — Caller-first 5-step maid wizard with availability + current salary
 - [Global explorer](mem://features/global-explorer) — Master data hub with condition builder
 - [Filtering system](mem://features/filtering-system) — Advanced condition builder
 - [Assignment tracking](mem://features/assignment-tracking) — Profile share pipeline
