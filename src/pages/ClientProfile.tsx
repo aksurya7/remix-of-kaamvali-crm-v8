@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X, Copy, RefreshCw, ShieldBan } from "lucide-react";
+import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X, Copy, RefreshCw, ShieldBan, FileText } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import { format, differenceInDays } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,6 +27,7 @@ import ContractsList from "@/components/shared/ContractsList";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import BlacklistDialog from "@/components/shared/BlacklistDialog";
 import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
+import ContractTriggerPicker from "@/components/shared/ContractTriggerPicker";
 
 export default function ClientProfile() {
   const { id } = useParams();
@@ -38,6 +39,7 @@ export default function ClientProfile() {
   const [editOpen, setEditOpen] = useState(false);
   const [blacklistOpen, setBlacklistOpen] = useState(false);
   const [blacklistWarningOpen, setBlacklistWarningOpen] = useState(false);
+  const [contractPickerOpen, setContractPickerOpen] = useState(false);
   const [pipelineStages, setPipelineStages] = useState<any[]>([]);
   const [editingServices, setEditingServices] = useState(false);
   const [tempServices, setTempServices] = useState<string[]>([]);
@@ -136,6 +138,9 @@ export default function ClientProfile() {
           </Button>
           <Button size="sm" className="h-7 px-2 text-xs" onClick={() => window.open(`https://wa.me/91${client.phone.replace(/\D/g, "")}`, "_blank")}>
             <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp
+          </Button>
+          <Button size="sm" className="h-7 px-2 text-xs" variant="default" onClick={() => setContractPickerOpen(true)}>
+            <FileText className="mr-1 h-3 w-3" /> Create Contract
           </Button>
           <Button size="sm" className="h-7 px-2 text-xs" variant={!client.is_blacklisted ? "outline" : "destructive"} onClick={() => setBlacklistOpen(true)}>
             <ShieldBan className="mr-1 h-3 w-3" /> {client.is_blacklisted ? "Blacklisted" : "Blacklist"}
@@ -390,6 +395,22 @@ export default function ClientProfile() {
         blacklistedAt={client.blacklisted_at}
         blacklistedBy={client.blacklisted_by}
       />
+      {contractPickerOpen && (
+        <ContractTriggerPicker
+          open={contractPickerOpen}
+          onClose={() => setContractPickerOpen(false)}
+          clientId={client.id}
+          onCreated={() => {
+            // Refresh contracts list
+            supabase
+              .from("contracts")
+              .select("id, maid_id, status, replacements_used, replacements_allowed, start_date, end_date")
+              .eq("client_id", client.id)
+              .then(({ data }) => setClientContracts(data || []));
+            toast({ title: "Contract created ✅" });
+          }}
+        />
+      )}
     </AppLayout>
   );
 }
