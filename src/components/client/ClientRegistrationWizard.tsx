@@ -105,18 +105,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
       return;
     }
     if (step === 3) {
-      await updateClient({
-        pref_age_min: parseInt(form.pref_age_min) || null,
-        pref_age_max: parseInt(form.pref_age_max) || null,
-        pref_religion: form.pref_religion || null,
-        pref_caste: form.pref_caste || null,
-        pref_locations: form.pref_locations || [],
-        pref_experience: form.pref_experience || "any",
-        pref_experience_years: parseInt(form.pref_experience_years) || null,
-        pref_notes: form.pref_notes || null,
-      });
-    }
-    if (step === 4) {
+      // Commercial
       await updateClient({
         lead_type: form.lead_type || "unknown",
         ready_to_pay_status: form.ready_to_pay_status || "not_asked",
@@ -128,12 +117,13 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
         lost_reason: form.lost_reason || null,
         hold_reason: form.hold_reason || null,
         special_requirements: form.special_requirements || null,
+        lead_source: form.lead_source || null,
+        lead_source_detail: form.lead_source_detail || null,
       });
     }
-    if (step === 5) {
+    if (step === 4) {
+      // Contract
       await updateClient({
-        date_of_birth: form.date_of_birth || null,
-        marriage_anniversary: form.marriage_anniversary || null,
         enrolled_status: form.enrolled_status || "not_enrolled",
         contract_start_date: form.contract_start_date || null,
         contract_end_date: form.contract_end_date || null,
@@ -141,6 +131,14 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
         payment_details: form.payment_details || null,
         contract_document_url: form.contract_document_url || null,
         payment_screenshot_url: form.payment_screenshot_url || null,
+      });
+    }
+    if (step === 5) {
+      // Special Dates
+      await updateClient({
+        date_of_birth: form.date_of_birth || null,
+        marriage_anniversary: form.marriage_anniversary || null,
+        special_dates: form.special_dates || [],
       });
       toast({ title: "Client profile complete! 🎉" });
       resetForm();
