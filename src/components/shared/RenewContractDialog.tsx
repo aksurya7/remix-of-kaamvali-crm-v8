@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { logActivity } from "@/lib/activityLogger";
+import { createContract, updateContractStatus } from "@/lib/contractService";
 
 interface Props {
   open: boolean;
@@ -47,7 +47,11 @@ export default function RenewContractDialog({ open, onClose, contract, onCreated
     if (!maidId) { toast({ title: "Select a maid", variant: "destructive" }); return; }
 
     setSaving(true);
-    const { error } = await supabase.from("contracts").insert({
+    // Mark old contract as replaced/completed so the unique-active-per-requirement rule allows the new one.
+    if (contract.status === "active") {
+      await updateContractStatus(contract.id, renewType === "replace" ? "replaced" : "completed");
+    }
+    const result = await createContract({
       client_id: contract.client_id,
       maid_id: maidId,
       requirement_id: contract.requirement_id,
@@ -56,16 +60,16 @@ export default function RenewContractDialog({ open, onClose, contract, onCreated
       start_date: startDate,
       end_date: endDate || null,
       trial_days: contract.trial_days || 2,
+      trial_completed: true,
       fee_type: contract.fee_type,
       total_fee: contract.total_fee || 0,
       replacements_allowed: contract.replacements_allowed || 3,
       custom_terms: contract.custom_terms,
       template_type: contract.template_type || "custom",
-    } as any);
+    });
 
     setSaving(false);
-    if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
-    logActivity("client_edited", `Contract renewed (${renewType})`, "client", contract.client_id, { old_contract: contract.id });
+    if (!result.ok) { toast({ title: "Error", description: result.error, variant: "destructive" }); return; }
     toast({ title: "Contract renewed ✅" });
     onCreated();
     onClose();
