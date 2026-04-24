@@ -665,6 +665,15 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
           {requirements.map((req) => {
             const petCounts = (req as any).pet_counts || {};
             const petSummary = Object.entries(petCounts).map(([type, count]) => `${count} ${type}`).join(", ");
+            const reqAllSkills = (req as any).skills || {};
+            const savedPrefs = reqAllSkills._preferences || null;
+            const workerTypeLabel: Record<string, string> = {
+              single_female: "Single Female",
+              single_male: "Single Male",
+              couple: "Couple",
+              either: "Any",
+            };
+            const needsWT = (req as any).needs_worker_type || "either";
 
             return (
               <AccordionItem key={req.id} value={req.id} className="border rounded-lg overflow-hidden">
@@ -675,6 +684,8 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       <Badge className={`text-[10px] ${statusColor(req.status)}`}>{req.status}</Badge>
                       {req.location && <span className="text-[10px] text-muted-foreground flex items-center gap-0.5"><MapPin className="h-3 w-3" />{req.location}</span>}
                       <span className="text-[10px] text-muted-foreground">₹{req.budget_min / 1000}-{req.budget_max / 1000}K</span>
+                      {needsWT !== "either" && <Badge variant="outline" className="text-[9px]">👤 {workerTypeLabel[needsWT]}</Badge>}
+                      {savedPrefs?.enabled && <Badge variant="outline" className="text-[9px]">✨ Preferences</Badge>}
                     </div>
                   </AccordionTrigger>
                   <div className="flex gap-1 shrink-0 ml-2 items-center" onClick={(e) => e.stopPropagation()}>
