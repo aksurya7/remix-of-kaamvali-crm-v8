@@ -85,7 +85,7 @@ function PhoneBlock({ form, onChange, disabled, onPhoneStatusChange }: Props) {
   );
 }
 
-export default function Step1FastEntry({ form, onChange, disabled }: Props) {
+export default function Step1FastEntry({ form, onChange, disabled, onPhoneStatusChange }: Props) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -99,7 +99,7 @@ export default function Step1FastEntry({ form, onChange, disabled }: Props) {
             autoFocus
           />
         </div>
-        <PhoneBlock form={form} onChange={onChange} disabled={disabled} />
+        <PhoneBlock form={form} onChange={onChange} disabled={disabled} onPhoneStatusChange={onPhoneStatusChange} />
       </div>
 
       {disabled && (
