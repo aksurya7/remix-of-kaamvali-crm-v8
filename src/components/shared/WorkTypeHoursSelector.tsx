@@ -23,6 +23,8 @@ interface WorkTypeHoursSelectorProps {
   onStartTimeChange?: (v: string) => void;
   onEndTimeChange?: (v: string) => void;
   showTimePicker?: boolean;
+  /** When true: Part Time hides the hours dropdown (start/end time drive duration). Default false (legacy). */
+  hideHoursForPartTime?: boolean;
 }
 
 export default function WorkTypeHoursSelector({
@@ -35,10 +37,13 @@ export default function WorkTypeHoursSelector({
   onStartTimeChange,
   onEndTimeChange,
   showTimePicker = true,
+  hideHoursForPartTime = true,
 }: WorkTypeHoursSelectorProps) {
   const { workTypes } = useWorkTypes();
   const isLiveIn = workType === "live_in";
+  const isPartTime = workType === "part_time";
   const hoursOptions = getHoursForType(workType);
+  const hideHoursDropdown = isLiveIn || (isPartTime && hideHoursForPartTime);
 
   const handleWorkTypeChange = (v: string) => {
     onWorkTypeChange(v);
