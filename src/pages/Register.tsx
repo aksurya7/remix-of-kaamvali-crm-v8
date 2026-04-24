@@ -16,6 +16,7 @@ import { ArrowLeft, ArrowRight, Save, Loader2 } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { logActivity } from "@/lib/activityLogger";
+import CoupleWizard, { COUPLE_STEPS, coupleStepError } from "@/components/registration/CoupleWizard";
 
 const STEPS = ["Identity", "Service & Salary", "Availability", "More Details", "Documents"];
 
