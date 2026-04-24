@@ -177,62 +177,162 @@ function CoupleStep1({ data, onChange, phoneError, selectedServices }: Props) {
 }
 
 /* ============================================================================
- * STEP 2 — Reuses <Step2ServiceSalary/> as the SHARED couple form
- * (services + skills_<svc> for Worker A + work_type/hours/salary/lead_source/areas).
- * Then a second <Step2ServiceSalary/> via Worker-B proxy ONLY for skills, hidden
- * shared fields (work_type, salary, etc.) — caller fills them once on the A tab.
- *
- * We wrap with a Tabs strip so caller knows which worker's skills they're editing.
- * Note: skills are stored as `skills_<svc>` (A) and as `partner_skills_detailed[svc]` (B).
- * To keep B isolated to skills only and reuse the SAME Step2 module, we use a
- * dedicated B proxy that maps skills_<svc> → partner_skills_detailed[<svc>].
+ * STEP 2 — Service & Salary
+ * Worker A and Worker B each pick their OWN services + primary + skills.
+ * Shared (rendered ONCE below the tabs): work_type/hours/start/end, salary,
+ * work area, lead source. Cook details (cuisines/dishes) live per-worker
+ * and are stored on cook_details (A) and partner_cook_details (B).
  * ============================================================================ */
 function CoupleStep2(props: Props) {
-  const { data, onChange, selectedServices } = props;
+  const { data, onChange, selectedServices, setSelectedServices, primaryService, setPrimaryService } = props;
+  const { getSkillsForService } = useSkills();
+  const { labelMap } = useServiceCategories();
+  const [customA, setCustomA] = useState<Record<string, string>>({});
+  const [customB, setCustomB] = useState<Record<string, string>>({});
 
-  // Worker B skills proxy — maps skills_<svc> ↔ partner_skills_detailed[<svc>]
-  const partnerMap = data.partner_skills_detailed || {};
-  const bData = useMemo(
-    () =>
-      new Proxy(data, {
-        get(target, prop: string) {
-          if (typeof prop === "string" && prop.startsWith("skills_")) {
-            const svc = prop.slice("skills_".length);
-            return (target.partner_skills_detailed || {})[svc] || [];
-          }
-          return target[prop];
-        },
-      }) as Record<string, any>,
-    [data]
-  );
-  const bOnChange = (key: string, value: any) => {
-    if (key.startsWith("skills_")) {
-      const svc = key.slice("skills_".length);
-      onChange("partner_skills_detailed", { ...(data.partner_skills_detailed || {}), [svc]: value });
-      return;
-    }
-    onChange(key, value); // shared writes pass through
+  // ---- Worker B independent services / primary / skills state
+  const bServices: ServiceType[] = (data.partner_services || []) as ServiceType[];
+  const bPrimary: string = data.partner_primary_service || "";
+  const setBServices = (s: ServiceType[]) => onChange("partner_services", s);
+  const setBPrimary = (s: string) => onChange("partner_primary_service", s);
+
+  const toggleSkillA = (svc: string, sk: string) => {
+    const key = `skills_${svc}`;
+    const cur: string[] = data[key] || [];
+    onChange(key, cur.includes(sk) ? cur.filter((x) => x !== sk) : [...cur, sk]);
+  };
+  const addCustomA = (svc: string) => {
+    const v = customA[svc]?.trim(); if (!v) return;
+    const key = `skills_${svc}`;
+    const cur: string[] = data[key] || [];
+    if (!cur.includes(v)) onChange(key, [...cur, v]);
+    setCustomA((p) => ({ ...p, [svc]: "" }));
+  };
+  const toggleSkillB = (svc: string, sk: string) => {
+    const map = data.partner_skills_detailed || {};
+    const cur: string[] = map[svc] || [];
+    const next = cur.includes(sk) ? cur.filter((x) => x !== sk) : [...cur, sk];
+    onChange("partner_skills_detailed", { ...map, [svc]: next });
+  };
+  const addCustomB = (svc: string) => {
+    const v = customB[svc]?.trim(); if (!v) return;
+    const map = data.partner_skills_detailed || {};
+    const cur: string[] = map[svc] || [];
+    if (!cur.includes(v)) onChange("partner_skills_detailed", { ...map, [svc]: [...cur, v] });
+    setCustomB((p) => ({ ...p, [svc]: "" }));
+  };
+
+  const renderSkills = (
+    svcs: ServiceType[],
+    getSelected: (svc: string) => string[],
+    onToggle: (svc: string, sk: string) => void,
+    custom: Record<string, string>,
+    setCustom: (fn: (p: Record<string, string>) => Record<string, string>) => void,
+    addCustom: (svc: string) => void
+  ) => {
+    if (svcs.length === 0) return <p className="text-[11px] italic text-muted-foreground">Pick at least one service to assign skills.</p>;
+    return svcs.map((svc) => {
+      const dbSkills = getSkillsForService(svc as any);
+      const selected = getSelected(svc);
+      const customs = selected.filter((s) => !dbSkills.includes(s));
+      const all = [...dbSkills, ...customs];
+      return (
+        <div key={svc} className="space-y-1.5">
+          <p className="text-[11px] font-medium text-muted-foreground">{labelMap[svc] || svc}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {all.length === 0 && <span className="text-[10px] italic text-muted-foreground">No skills configured. Add custom →</span>}
+            {all.map((sk) => (
+              <Badge key={sk} variant={selected.includes(sk) ? "default" : "outline"} className="cursor-pointer text-[11px]" onClick={() => onToggle(svc, sk)}>{sk}</Badge>
+            ))}
+          </div>
+          <div className="flex gap-1">
+            <Input className="h-7 text-xs" placeholder="+ custom skill" value={custom[svc] || ""} onChange={(e) => setCustom((p) => ({ ...p, [svc]: e.target.value }))} />
+            {custom[svc]?.trim() && <button type="button" className="text-[11px] font-medium text-primary" onClick={() => addCustom(svc)}>Add</button>}
+          </div>
+        </div>
+      );
+    });
+  };
+
+  const workAreas: string[] = data.work_areas || [];
+  const toggleArea = (a: string) => {
+    onChange("work_areas", workAreas.includes(a) ? workAreas.filter((x) => x !== a) : [...workAreas, a]);
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <ABTabs aLabel={data.name} bLabel={data.partner_name}>
-        {/* Worker A — full Step 2 (services + skills + work + salary + lead source + areas) */}
-        <Step2ServiceSalary {...props} />
-        {/* Worker B — same module; user only edits skills here. Shared fields will simply
-            mirror what was set on the A tab (because they read from the same data object). */}
-        <Step2ServiceSalary
-          data={bData}
-          onChange={bOnChange}
-          selectedServices={props.selectedServices}
-          setSelectedServices={props.setSelectedServices}
-          primaryService={props.primaryService}
-          setPrimaryService={props.setPrimaryService}
-        />
+        {/* ----- Worker A: own services + primary + skills ----- */}
+        <div className="space-y-3">
+          <div className="rounded-lg border border-border bg-card p-3">
+            <ServiceSelector selected={selectedServices} onChange={setSelectedServices} variant="cards" label="👩 Worker A — Services *" />
+            {selectedServices.length > 1 && (
+              <div className="mt-3">
+                <PrimaryServiceSelector services={selectedServices} primaryService={primaryService} onPrimaryChange={setPrimaryService} />
+              </div>
+            )}
+          </div>
+          <div className="rounded-lg border border-border bg-card p-3 space-y-3">
+            <Label className="text-xs font-semibold">Worker A Skills *</Label>
+            {renderSkills(selectedServices, (svc) => data[`skills_${svc}`] || [], toggleSkillA, customA, setCustomA, addCustomA)}
+          </div>
+        </div>
+
+        {/* ----- Worker B: own services + primary + skills (FULLY INDEPENDENT) ----- */}
+        <div className="space-y-3">
+          <div className="rounded-lg border border-border bg-card p-3">
+            <ServiceSelector selected={bServices} onChange={setBServices} variant="cards" label="👨 Worker B — Services *" />
+            {bServices.length > 1 && (
+              <div className="mt-3">
+                <PrimaryServiceSelector services={bServices} primaryService={bPrimary} onPrimaryChange={setBPrimary} />
+              </div>
+            )}
+          </div>
+          <div className="rounded-lg border border-border bg-card p-3 space-y-3">
+            <Label className="text-xs font-semibold">Worker B Skills *</Label>
+            {renderSkills(bServices, (svc) => (data.partner_skills_detailed || {})[svc] || [], toggleSkillB, customB, setCustomB, addCustomB)}
+          </div>
+        </div>
       </ABTabs>
-      <p className="text-[11px] italic text-muted-foreground">
-        Tip: Services, work type, hours, salary, area & lead source are shared — set them once on Worker A's tab.
-      </p>
+
+      {/* ===== SHARED couple-level block (rendered once, below tabs) ===== */}
+      <div className="rounded-lg border-2 border-primary/20 bg-primary/5 p-3 space-y-4">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">Shared (couple)</p>
+
+        <WorkTypeHoursSelector
+          workType={data.work_type || ""}
+          workHours={data.work_hours || ""}
+          startTime={data.start_time || ""}
+          endTime={data.end_time || ""}
+          onWorkTypeChange={(v) => onChange("work_type", v)}
+          onWorkHoursChange={(v) => onChange("work_hours", v)}
+          onStartTimeChange={(v) => onChange("start_time", v)}
+          onEndTimeChange={(v) => onChange("end_time", v)}
+        />
+
+        <SalaryRangeSelector
+          workType={data.work_type || "full_time"}
+          min={data.salary_min}
+          max={data.salary_max}
+          onChange={(min, max) => {
+            onChange("salary_min", min);
+            onChange("salary_max", max);
+            if (max != null) onChange("salary_expectation", max);
+          }}
+        />
+
+        <div className="space-y-1.5">
+          <Label className="text-xs">Main Work Area *</Label>
+          <SmartCombobox fieldName="location" selected={workAreas} onToggle={toggleArea} placeholder="Search or type area…" allowCustom />
+        </div>
+
+        <LeadSourceSelector
+          category="maid"
+          value={data.lead_source}
+          detail={data.lead_source_detail}
+          onChange={(patch) => Object.entries(patch).forEach(([k, v]) => onChange(k, v))}
+        />
+      </div>
     </div>
   );
 }
