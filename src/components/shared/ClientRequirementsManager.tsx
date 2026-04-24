@@ -256,6 +256,14 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       skills: skillsObj,
       cook_details: cookDetails,
       needs_worker_type: form.needs_worker_type || "either",
+      hiring_address_type: form.hiring_address_type || "current",
+      hiring_address_flat: form.hiring_address_flat || null,
+      hiring_address_building: form.hiring_address_building || null,
+      hiring_address_landmark: form.hiring_address_landmark || null,
+      hiring_address_area: form.hiring_address_area || null,
+      hiring_address_city: form.hiring_address_city || null,
+      hiring_address_state: form.hiring_address_state || null,
+      hiring_address_pincode: form.hiring_address_pincode || null,
     };
 
     if (editId) {
