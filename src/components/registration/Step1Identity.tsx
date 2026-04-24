@@ -106,8 +106,8 @@ export default function Step1Identity({ data, onChange, phoneError, selectedServ
             {phoneError && <p className="text-xs text-destructive">{phoneError}</p>}
             {phoneStatus === "duplicate" && phoneDup && (
               <div className="rounded-md border border-destructive/50 bg-destructive/5 p-2 text-xs">
-                <p className="font-medium text-destructive">⚠️ Already exists: {phoneDup.name}</p>
-                <a href={`/maid/${phoneDup.id}`} target="_blank" rel="noreferrer" className="text-primary underline">View Profile →</a>
+                <p className="font-medium text-destructive">⚠️ Phone already used by {phoneDup.type === "maid" ? "🧹 Maid" : "👤 Client"}: {phoneDup.name}</p>
+                <a href={phoneDup.type === "maid" ? `/maid/${phoneDup.id}` : `/clients`} target="_blank" rel="noreferrer" className="text-primary underline">View Profile →</a>
               </div>
             )}
             {phoneStatus === "invalid" && <p className="text-xs text-destructive">Enter valid 10-digit number</p>}
