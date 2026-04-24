@@ -1063,9 +1063,13 @@ export type Database = {
           name: string
           native_place: string | null
           partner_age: number | null
+          partner_driving_license: boolean | null
+          partner_experience_years: number | null
+          partner_languages: string[] | null
           partner_name: string | null
           partner_phone: string | null
           partner_skills: string[] | null
+          partner_skills_detailed: Json | null
           pet_friendly: boolean | null
           pet_types_handled: string[] | null
           phone: string
@@ -1140,9 +1144,13 @@ export type Database = {
           name: string
           native_place?: string | null
           partner_age?: number | null
+          partner_driving_license?: boolean | null
+          partner_experience_years?: number | null
+          partner_languages?: string[] | null
           partner_name?: string | null
           partner_phone?: string | null
           partner_skills?: string[] | null
+          partner_skills_detailed?: Json | null
           pet_friendly?: boolean | null
           pet_types_handled?: string[] | null
           phone: string
@@ -1217,9 +1225,13 @@ export type Database = {
           name?: string
           native_place?: string | null
           partner_age?: number | null
+          partner_driving_license?: boolean | null
+          partner_experience_years?: number | null
+          partner_languages?: string[] | null
           partner_name?: string | null
           partner_phone?: string | null
           partner_skills?: string[] | null
+          partner_skills_detailed?: Json | null
           pet_friendly?: boolean | null
           pet_types_handled?: string[] | null
           phone?: string
