@@ -49,15 +49,6 @@ export default function Step4MoreDetails({ data, onChange }: Props) {
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-xs">Gender</Label>
-          <Select value={data.gender || ""} onValueChange={(v) => onChange("gender", v)}>
-            <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-            <SelectContent>
-              {genders.map((g) => <SelectItem key={g.id} value={g.name.toLowerCase()}>{g.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
           <Label className="text-xs">Religion</Label>
           <Select value={data.religion || ""} onValueChange={(v) => onChange("religion", v)}>
             <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
