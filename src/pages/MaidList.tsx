@@ -177,7 +177,24 @@ export default function MaidList() {
       const blVal = getConditionValue("blacklisted");
       const matchBL = !blVal || (blVal === "yes" ? (m as any).is_blacklisted : !(m as any).is_blacklisted);
 
-      return matchSearch && matchService && matchLoc && matchWT && matchSalMin && matchSalMax && matchExp && matchStatus && matchGender && matchHours && matchRel && matchAgeMin && matchAgeMax && matchBL;
+      const wtypeVal = getConditionValue("worker_type");
+      const matchWType = !wtypeVal || ((m as any).worker_type || "single_female") === wtypeVal;
+
+      const cskVal = getConditionValue("couple_skill") as string | undefined;
+      let matchCSk = true;
+      if (cskVal) {
+        const all = [
+          ...Object.values((m as any).skills || {}).flat(),
+          ...Object.values((m as any).partner_skills_detailed || {}).flat(),
+          ...((m as any).partner_skills || []),
+        ].map((s: any) => String(s).toLowerCase());
+        matchCSk = (m as any).worker_type === "couple" && all.some((s) => s.includes(cskVal));
+      }
+
+      const cliVal = getConditionValue("couple_live_in");
+      const matchCLI = !cliVal || ((m as any).worker_type === "couple" && (m as any).both_live_in);
+
+      return matchSearch && matchService && matchLoc && matchWT && matchSalMin && matchSalMax && matchExp && matchStatus && matchGender && matchHours && matchRel && matchAgeMin && matchAgeMax && matchBL && matchWType && matchCSk && matchCLI;
     });
   }, [maids, search, filterServices, filterConditions]);
 
