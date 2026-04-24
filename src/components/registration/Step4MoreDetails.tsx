@@ -7,7 +7,7 @@ import DOBAgeInput from "@/components/shared/DOBAgeInput";
 import MaritalStatusSelector from "@/components/shared/MaritalStatusSelector";
 import SmartCombobox from "@/components/SmartCombobox";
 import AddressBlock, { composeAddress } from "@/components/shared/AddressBlock";
-import { useGenders, useReligions } from "@/hooks/useGlobalData";
+import { useReligions } from "@/hooks/useGlobalData";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -19,7 +19,6 @@ interface Props {
 }
 
 export default function Step4MoreDetails({ data, onChange }: Props) {
-  const { genders } = useGenders();
   const { religions } = useReligions();
   const [addressOpen, setAddressOpen] = useState(false);
 
