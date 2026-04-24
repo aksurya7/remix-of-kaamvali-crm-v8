@@ -337,12 +337,7 @@ function CoupleStep2(props: Props) {
  * STEP 3 — Availability (shared at couple level — reuse single component)
  * ============================================================================ */
 function CoupleStep3({ data, onChange }: Props) {
-  return (
-    <div className="space-y-3">
-      <p className="text-[11px] italic text-muted-foreground">Availability is shared at couple level.</p>
-      <Step3Availability data={data} onChange={onChange} />
-    </div>
-  );
+  return <Step3Availability data={data} onChange={onChange} />;
 }
 
 /* ============================================================================
