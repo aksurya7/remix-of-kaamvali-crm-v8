@@ -125,6 +125,18 @@ export default function Step2ServiceSalary({ data, onChange, selectedServices, s
         }}
       />
 
+      {/* Current Location — abhi kaha pe ho? */}
+      <div className="space-y-1.5">
+        <Label className="text-xs">Current Location <span className="text-muted-foreground font-normal">(abhi kaha pe ho?)</span></Label>
+        <SmartCombobox
+          fieldName="location"
+          selected={data.address_area ? [data.address_area] : []}
+          onToggle={(p) => onChange("address_area", data.address_area === p ? "" : p)}
+          placeholder="Where are you right now…"
+          allowCustom
+        />
+      </div>
+
       {/* Work area */}
       <div className="space-y-1.5">
         <Label className="text-xs">Main Work Area *</Label>
