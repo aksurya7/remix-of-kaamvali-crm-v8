@@ -161,19 +161,19 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
       !!form.client_name,
       !!form.phone,
       !!savedClientId,
-      !!form.pref_religion,
       !!form.lead_type && form.lead_type !== "unknown",
       (parseInt(form.lead_score) || 0) > 0,
       !!form.ready_to_pay_status && form.ready_to_pay_status !== "not_asked",
+      (form.special_dates || []).length > 0,
     ];
     const filled = fields.filter(Boolean).length;
     const missing: string[] = [];
     if (!form.client_name) missing.push("Name");
     if (!form.phone) missing.push("Phone");
     if (!savedClientId) missing.push("Save Client");
-    if (!form.pref_religion) missing.push("Religion Pref");
     if (!form.lead_type || form.lead_type === "unknown") missing.push("Lead Type");
     if (!(parseInt(form.lead_score) || 0)) missing.push("Lead Score");
+    if (!(form.special_dates || []).length) missing.push("Special Dates");
     return { percentage: Math.round((filled / fields.length) * 100), missing };
   };
 
