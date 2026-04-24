@@ -40,7 +40,11 @@ export default function Register() {
     if (key === "phone") setPhoneError(value && !isValidPhone(value) ? "Enter valid 10-digit number" : "");
   };
 
+  const isCouple = (formData.worker_type || "single_female") === "couple";
+  const activeSteps = isCouple ? COUPLE_STEPS : STEPS;
+
   const stepError = (): string | null => {
+    if (isCouple) return coupleStepError(step, formData, selectedServices);
     switch (step) {
       case 0:
         if (!formData.name?.trim()) return "Enter the maid's name";
