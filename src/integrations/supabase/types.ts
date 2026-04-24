@@ -209,6 +209,7 @@ export type Database = {
           house_type: string | null
           id: string
           location: string
+          needs_worker_type: string | null
           notes: string | null
           pet_count: number | null
           pet_counts: Json | null
@@ -238,6 +239,7 @@ export type Database = {
           house_type?: string | null
           id?: string
           location?: string
+          needs_worker_type?: string | null
           notes?: string | null
           pet_count?: number | null
           pet_counts?: Json | null
@@ -267,6 +269,7 @@ export type Database = {
           house_type?: string | null
           id?: string
           location?: string
+          needs_worker_type?: string | null
           notes?: string | null
           pet_count?: number | null
           pet_counts?: Json | null
@@ -1033,6 +1036,7 @@ export type Database = {
           blacklist_reason: string | null
           blacklisted_at: string | null
           blacklisted_by: string | null
+          both_live_in: boolean | null
           caller_notes: string | null
           community: string | null
           cook_details: Json | null
@@ -1058,6 +1062,10 @@ export type Database = {
           marriage_anniversary: string | null
           name: string
           native_place: string | null
+          partner_age: number | null
+          partner_name: string | null
+          partner_phone: string | null
+          partner_skills: string[] | null
           pet_friendly: boolean | null
           pet_types_handled: string[] | null
           phone: string
@@ -1083,6 +1091,7 @@ export type Database = {
           work_area: string
           work_hours: string
           work_type: string
+          worker_type: string | null
         }
         Insert: {
           aadhaar_number?: string | null
@@ -1104,6 +1113,7 @@ export type Database = {
           blacklist_reason?: string | null
           blacklisted_at?: string | null
           blacklisted_by?: string | null
+          both_live_in?: boolean | null
           caller_notes?: string | null
           community?: string | null
           cook_details?: Json | null
@@ -1129,6 +1139,10 @@ export type Database = {
           marriage_anniversary?: string | null
           name: string
           native_place?: string | null
+          partner_age?: number | null
+          partner_name?: string | null
+          partner_phone?: string | null
+          partner_skills?: string[] | null
           pet_friendly?: boolean | null
           pet_types_handled?: string[] | null
           phone: string
@@ -1154,6 +1168,7 @@ export type Database = {
           work_area: string
           work_hours?: string
           work_type?: string
+          worker_type?: string | null
         }
         Update: {
           aadhaar_number?: string | null
@@ -1175,6 +1190,7 @@ export type Database = {
           blacklist_reason?: string | null
           blacklisted_at?: string | null
           blacklisted_by?: string | null
+          both_live_in?: boolean | null
           caller_notes?: string | null
           community?: string | null
           cook_details?: Json | null
@@ -1200,6 +1216,10 @@ export type Database = {
           marriage_anniversary?: string | null
           name?: string
           native_place?: string | null
+          partner_age?: number | null
+          partner_name?: string | null
+          partner_phone?: string | null
+          partner_skills?: string[] | null
           pet_friendly?: boolean | null
           pet_types_handled?: string[] | null
           phone?: string
@@ -1225,6 +1245,7 @@ export type Database = {
           work_area?: string
           work_hours?: string
           work_type?: string
+          worker_type?: string | null
         }
         Relationships: []
       }
