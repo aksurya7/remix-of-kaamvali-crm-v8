@@ -77,6 +77,7 @@ const EMPTY_FORM: Record<string, any> = {
   cuisines: [],
   selected_dishes: [],
   best_dishes: "",
+  needs_worker_type: "either",
 };
 
 const DIET_OPTIONS = [
@@ -211,6 +212,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       baby_age: form.baby_age || null,
       skills: skillsObj,
       cook_details: cookDetails,
+      needs_worker_type: form.needs_worker_type || "either",
     };
 
     if (editId) {
@@ -281,6 +283,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       cuisines: cookD?.cuisines || [],
       selected_dishes: cookD?.selected_dishes || [],
       best_dishes: cookD?.best_dishes || "",
+      needs_worker_type: (r as any).needs_worker_type || "either",
     });
     setEditId(r.id);
     setShowForm(true);
