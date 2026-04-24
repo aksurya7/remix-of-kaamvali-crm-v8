@@ -141,9 +141,11 @@ export default function Register() {
         }
       }
 
-      // Auto-derive gender from worker_type (gender removed from UI)
+      // Derive gender: couple → use Worker A's selected gender (default female); singles → from worker_type
       const wt = formData.worker_type || "single_female";
-      const derivedGender = wt === "single_male" ? "male" : wt === "couple" ? "mixed" : "female";
+      const derivedGender = wt === "couple"
+        ? (formData.gender || "female")
+        : wt === "single_male" ? "male" : "female";
 
       const { error } = await supabase.from("maids").insert({
         name: formData.name.trim(),
