@@ -117,7 +117,10 @@ export default function PublicMaidProfile() {
               )}
               <div className="flex-1 min-w-0">
                 {pf.name && (
-                  <h1 className="text-lg font-bold text-foreground leading-tight truncate">{maid.name}</h1>
+                  <h1 className="text-lg font-bold text-foreground leading-tight truncate">
+                    {maid.worker_type === "couple" && maid.partner_name ? `${maid.name} + ${maid.partner_name}` : maid.name}
+                    {maid.worker_type === "couple" && <Badge className="ml-1.5 text-[9px] align-middle">COUPLE</Badge>}
+                  </h1>
                 )}
                 {maidDisplayId && (
                   <span className="text-[10px] font-mono text-muted-foreground">{maidDisplayId}</span>
