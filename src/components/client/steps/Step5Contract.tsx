@@ -33,11 +33,6 @@ export default function Step5Contract({ form, onChange, clientId }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 mb-2">
-        <span className="text-lg">📄</span>
-        <h3 className="text-sm font-semibold text-foreground">Contract & Personal Dates</h3>
-      </div>
-
       {/* Personal Dates - DOB & Anniversary */}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">

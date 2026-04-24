@@ -91,11 +91,6 @@ function PhoneField({ value, onChange, disabled }: { value: string; onChange: (v
 export default function Step1FastEntry({ form, onChange, disabled }: Props) {
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 mb-2">
-        <span className="text-lg">📋</span>
-        <h3 className="text-sm font-semibold text-foreground">Quick Entry — Client Name & Phone</h3>
-      </div>
-
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label>Client Name *</Label>
