@@ -484,8 +484,70 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
             )}
 
             <div className="grid gap-3 sm:grid-cols-2">
+              {/* Hiring Address Autofill */}
+              <div className="sm:col-span-2 space-y-2 rounded-md border p-3">
+                <Label className="text-xs font-medium">📍 Hiring Address</Label>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={form.hiring_address_type === "current" || !form.hiring_address_type ? "default" : "outline"}
+                    className="h-7 text-[11px]"
+                    onClick={() => {
+                      u("hiring_address_type", "current");
+                      if (clientAddress) {
+                        u("hiring_address_flat", clientAddress.address_flat || "");
+                        u("hiring_address_building", clientAddress.address_building || "");
+                        u("hiring_address_landmark", clientAddress.address_landmark || "");
+                        u("hiring_address_area", clientAddress.address_area || "");
+                        u("hiring_address_city", clientAddress.address_city || "");
+                        u("hiring_address_state", clientAddress.address_state || "");
+                        u("hiring_address_pincode", clientAddress.address_pincode || "");
+                        u("location", clientAddress.address_area || clientAddress.location || "");
+                      }
+                    }}
+                  >
+                    Use Client Saved Address
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={form.hiring_address_type === "different" ? "default" : "outline"}
+                    className="h-7 text-[11px]"
+                    onClick={() => {
+                      u("hiring_address_type", "different");
+                      u("hiring_address_flat", "");
+                      u("hiring_address_building", "");
+                      u("hiring_address_landmark", "");
+                      u("hiring_address_area", "");
+                      u("hiring_address_city", "");
+                      u("hiring_address_state", "");
+                      u("hiring_address_pincode", "");
+                    }}
+                  >
+                    Different Hiring Address
+                  </Button>
+                </div>
+                {form.hiring_address_type === "current" && clientAddress && (
+                  <p className="text-[10px] text-muted-foreground">
+                    Auto-filled: {[clientAddress.address_flat, clientAddress.address_building, clientAddress.address_area, clientAddress.address_city].filter(Boolean).join(", ") || "(no saved address — please update client profile)"}
+                  </p>
+                )}
+                {form.hiring_address_type === "different" && (
+                  <div className="grid gap-2 sm:grid-cols-2 pt-1">
+                    <Input className="h-8 text-xs" placeholder="Flat / Room" value={form.hiring_address_flat || ""} onChange={(e) => u("hiring_address_flat", e.target.value)} />
+                    <Input className="h-8 text-xs" placeholder="Building / Street" value={form.hiring_address_building || ""} onChange={(e) => u("hiring_address_building", e.target.value)} />
+                    <Input className="h-8 text-xs" placeholder="Landmark" value={form.hiring_address_landmark || ""} onChange={(e) => u("hiring_address_landmark", e.target.value)} />
+                    <Input className="h-8 text-xs" placeholder="Area / Locality" value={form.hiring_address_area || ""} onChange={(e) => { u("hiring_address_area", e.target.value); u("location", e.target.value); }} />
+                    <Input className="h-8 text-xs" placeholder="City" value={form.hiring_address_city || ""} onChange={(e) => u("hiring_address_city", e.target.value)} />
+                    <Input className="h-8 text-xs" placeholder="State" value={form.hiring_address_state || ""} onChange={(e) => u("hiring_address_state", e.target.value)} />
+                    <Input className="h-8 text-xs" placeholder="Pincode" value={form.hiring_address_pincode || ""} onChange={(e) => u("hiring_address_pincode", e.target.value)} />
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-1">
-                <Label className="text-xs">Location</Label>
+                <Label className="text-xs">Location (short)</Label>
                 <SmartSelect fieldName="location" value={form.location || ""} onChange={(v) => u("location", v)} placeholder="Area" />
               </div>
 
