@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import SmartSelect from "@/components/SmartSelect";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
+import SalaryRangeSelector from "@/components/shared/SalaryRangeSelector";
 import MaidPreferencesForm from "@/components/shared/MaidPreferencesForm";
 import PipelineStageBadge from "@/components/shared/PipelineStageBadge";
 import SuggestedMaids from "@/components/shared/SuggestedMaids";
