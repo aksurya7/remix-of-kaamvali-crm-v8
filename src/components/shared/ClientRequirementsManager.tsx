@@ -346,6 +346,14 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       pref_experience: savedPrefs?.experience || "any",
       pref_experience_years: savedPrefs?.experience_years?.toString() || "",
       pref_notes: savedPrefs?.notes || "",
+      hiring_address_type: (r as any).hiring_address_type || "current",
+      hiring_address_flat: (r as any).hiring_address_flat || "",
+      hiring_address_building: (r as any).hiring_address_building || "",
+      hiring_address_landmark: (r as any).hiring_address_landmark || "",
+      hiring_address_area: (r as any).hiring_address_area || "",
+      hiring_address_city: (r as any).hiring_address_city || "",
+      hiring_address_state: (r as any).hiring_address_state || "",
+      hiring_address_pincode: (r as any).hiring_address_pincode || "",
     });
     setEditId(r.id);
     setShowForm(true);
