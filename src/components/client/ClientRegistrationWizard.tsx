@@ -32,6 +32,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
   const [savedClientId, setSavedClientId] = useState<string | null>(null);
   const [savedClientName, setSavedClientName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [phoneStatus, setPhoneStatus] = useState<"idle" | "checking" | "valid" | "duplicate" | "invalid">("idle");
   const { toast } = useToast();
 
   const u = useCallback((k: string, v: any) => setForm((p) => ({ ...p, [k]: v })), []);
