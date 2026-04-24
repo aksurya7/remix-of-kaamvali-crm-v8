@@ -1025,7 +1025,10 @@ export type Database = {
           address_state: string | null
           age: number | null
           agency_name: string | null
+          already_working: boolean | null
           alt_phone: string | null
+          available_from: string | null
+          available_now: boolean | null
           blacklist_notes: string | null
           blacklist_reason: string | null
           blacklisted_at: string | null
@@ -1035,6 +1038,7 @@ export type Database = {
           cook_details: Json | null
           created_at: string
           current_address: string
+          current_salary: number | null
           date_of_birth: string | null
           deleted_at: string | null
           divorce_notes: string | null
@@ -1045,6 +1049,7 @@ export type Database = {
           gender: string
           id: string
           is_blacklisted: boolean
+          joining_urgency: string | null
           languages: string[]
           lead_source: string
           lead_source_detail: string | null
@@ -1066,6 +1071,7 @@ export type Database = {
           salary_expectation: number | null
           salary_max: number | null
           salary_min: number | null
+          salary_negotiable: boolean | null
           services: string[]
           skills: Json
           start_time: string | null
@@ -1090,7 +1096,10 @@ export type Database = {
           address_state?: string | null
           age?: number | null
           agency_name?: string | null
+          already_working?: boolean | null
           alt_phone?: string | null
+          available_from?: string | null
+          available_now?: boolean | null
           blacklist_notes?: string | null
           blacklist_reason?: string | null
           blacklisted_at?: string | null
@@ -1100,6 +1109,7 @@ export type Database = {
           cook_details?: Json | null
           created_at?: string
           current_address: string
+          current_salary?: number | null
           date_of_birth?: string | null
           deleted_at?: string | null
           divorce_notes?: string | null
@@ -1110,6 +1120,7 @@ export type Database = {
           gender?: string
           id?: string
           is_blacklisted?: boolean
+          joining_urgency?: string | null
           languages?: string[]
           lead_source?: string
           lead_source_detail?: string | null
@@ -1131,6 +1142,7 @@ export type Database = {
           salary_expectation?: number | null
           salary_max?: number | null
           salary_min?: number | null
+          salary_negotiable?: boolean | null
           services?: string[]
           skills?: Json
           start_time?: string | null
@@ -1155,7 +1167,10 @@ export type Database = {
           address_state?: string | null
           age?: number | null
           agency_name?: string | null
+          already_working?: boolean | null
           alt_phone?: string | null
+          available_from?: string | null
+          available_now?: boolean | null
           blacklist_notes?: string | null
           blacklist_reason?: string | null
           blacklisted_at?: string | null
@@ -1165,6 +1180,7 @@ export type Database = {
           cook_details?: Json | null
           created_at?: string
           current_address?: string
+          current_salary?: number | null
           date_of_birth?: string | null
           deleted_at?: string | null
           divorce_notes?: string | null
@@ -1175,6 +1191,7 @@ export type Database = {
           gender?: string
           id?: string
           is_blacklisted?: boolean
+          joining_urgency?: string | null
           languages?: string[]
           lead_source?: string
           lead_source_detail?: string | null
@@ -1196,6 +1213,7 @@ export type Database = {
           salary_expectation?: number | null
           salary_max?: number | null
           salary_min?: number | null
+          salary_negotiable?: boolean | null
           services?: string[]
           skills?: Json
           start_time?: string | null
