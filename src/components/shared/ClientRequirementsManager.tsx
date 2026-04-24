@@ -118,6 +118,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [pipelineStages, setPipelineStages] = useState<any[]>([]);
   const [clientAddress, setClientAddress] = useState<Record<string, any> | null>(null);
+  const [contractPrompt, setContractPrompt] = useState<{ requirementId: string; maidId: string | null } | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
   const { categories, labelMap, iconMap } = useServiceCategories();
