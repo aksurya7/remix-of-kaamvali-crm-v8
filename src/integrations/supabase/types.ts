@@ -47,6 +47,44 @@ export type Database = {
         }
         Relationships: []
       }
+      areas: {
+        Row: {
+          city_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          pincode: string | null
+          sort_order: number
+        }
+        Insert: {
+          city_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          pincode?: string | null
+          sort_order?: number
+        }
+        Update: {
+          city_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          pincode?: string | null
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "areas_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       change_logs: {
         Row: {
           changed_by: string
@@ -82,6 +120,41 @@ export type Database = {
           reason?: string
         }
         Relationships: []
+      }
+      cities: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          sort_order: number
+          state_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          sort_order?: number
+          state_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          sort_order?: number
+          state_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cities_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "states"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       client_maid_assignments: {
         Row: {
@@ -204,6 +277,15 @@ export type Database = {
           created_at: string
           family_members: number | null
           has_pets: boolean | null
+          hiring_address_area: string | null
+          hiring_address_building: string | null
+          hiring_address_city: string | null
+          hiring_address_country: string | null
+          hiring_address_flat: string | null
+          hiring_address_landmark: string | null
+          hiring_address_pincode: string | null
+          hiring_address_state: string | null
+          hiring_address_type: string | null
           hiring_timeline: string | null
           hours_needed: string
           house_type: string | null
@@ -234,6 +316,15 @@ export type Database = {
           created_at?: string
           family_members?: number | null
           has_pets?: boolean | null
+          hiring_address_area?: string | null
+          hiring_address_building?: string | null
+          hiring_address_city?: string | null
+          hiring_address_country?: string | null
+          hiring_address_flat?: string | null
+          hiring_address_landmark?: string | null
+          hiring_address_pincode?: string | null
+          hiring_address_state?: string | null
+          hiring_address_type?: string | null
           hiring_timeline?: string | null
           hours_needed?: string
           house_type?: string | null
@@ -264,6 +355,15 @@ export type Database = {
           created_at?: string
           family_members?: number | null
           has_pets?: boolean | null
+          hiring_address_area?: string | null
+          hiring_address_building?: string | null
+          hiring_address_city?: string | null
+          hiring_address_country?: string | null
+          hiring_address_flat?: string | null
+          hiring_address_landmark?: string | null
+          hiring_address_pincode?: string | null
+          hiring_address_state?: string | null
+          hiring_address_type?: string | null
           hiring_timeline?: string | null
           hours_needed?: string
           house_type?: string | null
@@ -357,6 +457,7 @@ export type Database = {
           replacements_used: number | null
           score_note: string | null
           services_needed: string[]
+          special_dates: Json
           special_requirements: string | null
           status: string
           timing: string | null
@@ -425,6 +526,7 @@ export type Database = {
           replacements_used?: number | null
           score_note?: string | null
           services_needed?: string[]
+          special_dates?: Json
           special_requirements?: string | null
           status?: string
           timing?: string | null
@@ -493,6 +595,7 @@ export type Database = {
           replacements_used?: number | null
           score_note?: string | null
           services_needed?: string[]
+          special_dates?: Json
           special_requirements?: string | null
           status?: string
           timing?: string | null
@@ -761,6 +864,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      countries: {
+        Row: {
+          created_at: string
+          dial_code: string
+          id: string
+          is_active: boolean
+          iso_code: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          dial_code: string
+          id?: string
+          is_active?: boolean
+          iso_code: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          dial_code?: string
+          id?: string
+          is_active?: boolean
+          iso_code?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
       }
       cuisines: {
         Row: {
@@ -1776,6 +1909,44 @@ export type Database = {
           sort_order?: number
         }
         Relationships: []
+      }
+      states: {
+        Row: {
+          code: string | null
+          country_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          code?: string | null
+          country_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          code?: string | null
+          country_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "states_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       suggested_matches: {
         Row: {
