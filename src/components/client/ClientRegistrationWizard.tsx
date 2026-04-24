@@ -127,19 +127,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
       });
     }
     if (step === 4) {
-      // Contract
-      await updateClient({
-        enrolled_status: form.enrolled_status || "not_enrolled",
-        contract_start_date: form.contract_start_date || null,
-        contract_end_date: form.contract_end_date || null,
-        payment_mode: form.payment_mode || null,
-        payment_details: form.payment_details || null,
-        contract_document_url: form.contract_document_url || null,
-        payment_screenshot_url: form.payment_screenshot_url || null,
-      });
-    }
-    if (step === 5) {
-      // Special Dates
+      // Special Dates (now the final step)
       await updateClient({
         date_of_birth: form.date_of_birth || null,
         marriage_anniversary: form.marriage_anniversary || null,
@@ -149,10 +137,10 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
       resetForm();
       return;
     }
-    setStep((s) => Math.min(s + 1, 5));
+    setStep((s) => Math.min(s + 1, 4));
   };
 
-  const handleSkip = () => setStep((s) => Math.min(s + 1, 5));
+  const handleSkip = () => setStep((s) => Math.min(s + 1, 4));
 
   const resetForm = () => {
     setStep(1);
@@ -252,8 +240,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
             )
           )}
           {step === 3 && <Step4Commercial form={form} onChange={u} pipelineStages={pipelineStages} />}
-          {step === 4 && <Step5Contract form={form} onChange={u} clientId={savedClientId} />}
-          {step === 5 && <Step6SpecialDates form={form} onChange={u} />}
+          {step === 4 && <Step6SpecialDates form={form} onChange={u} />}
         </CardContent>
       </Card>
 
@@ -262,7 +249,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
           <ChevronLeft className="mr-1 h-3 w-3" /> Back
         </Button>
         <div className="flex items-center gap-2">
-          {step > 1 && step < 5 && (
+          {step > 1 && step < 4 && (
             <Button variant="ghost" size="sm" onClick={handleSkip}>
               <SkipForward className="mr-1 h-3 w-3" /> Skip
             </Button>
@@ -277,7 +264,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
           >
             {saving ? "Saving..." : step === 1 && !savedClientId ? (
               <><Zap className="mr-1 h-3 w-3" /> Save & Continue</>
-            ) : step === 5 ? (
+            ) : step === 4 ? (
               <><Check className="mr-1 h-3 w-3" /> Finish</>
             ) : (
               <>Next <ChevronRight className="ml-1 h-3 w-3" /></>
