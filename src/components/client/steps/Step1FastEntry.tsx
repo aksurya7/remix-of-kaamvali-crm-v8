@@ -9,6 +9,7 @@ interface Props {
   form: Record<string, any>;
   onChange: (k: string, v: any) => void;
   disabled: boolean;
+  onPhoneStatusChange?: (status: "idle" | "checking" | "valid" | "duplicate" | "invalid") => void;
 }
 
 interface DupMatch { id: string; name: string; type: "client" | "maid" }
