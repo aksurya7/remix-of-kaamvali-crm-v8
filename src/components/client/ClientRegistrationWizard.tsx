@@ -11,14 +11,15 @@ import Step2Requirements from "./steps/Step2Requirements";
 import Step3Preferences from "./steps/Step3Preferences";
 import Step4Commercial from "./steps/Step4Commercial";
 import Step5Contract from "./steps/Step5Contract";
+import Step6SpecialDates from "./steps/Step6SpecialDates";
 import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 
 const STEPS = [
   { id: 1, label: "Basic Info", icon: "📋" },
   { id: 2, label: "Requirements", icon: "📌" },
-  { id: 3, label: "Preferences", icon: "👤" },
-  { id: 4, label: "Commercial", icon: "💰" },
-  { id: 5, label: "Contract", icon: "📄" },
+  { id: 3, label: "Commercial", icon: "💰" },
+  { id: 4, label: "Contract", icon: "📄" },
+  { id: 5, label: "Special Dates", icon: "💝" },
 ];
 
 interface Props {
