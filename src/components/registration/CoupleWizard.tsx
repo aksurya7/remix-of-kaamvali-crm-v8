@@ -410,15 +410,20 @@ export function coupleStepError(
       if (!isValidPhone(data.partner_phone)) return "Worker B: phone must be 10 digits";
       return null;
     case 1: {
-      if (selectedServices.length === 0) return "Shared: select at least one service";
-      if (!data.work_type) return "Shared: select work type";
-      if (!data.work_hours) return "Shared: select work hours";
-      if (!(data.work_areas?.length > 0)) return "Shared: enter main work area";
+      // Worker A validations
+      if (selectedServices.length === 0) return "Worker A: select at least one service";
       const aMissing = selectedServices.filter((s) => !(data[`skills_${s}`]?.length > 0));
       if (aMissing.length > 0) return "Worker A: pick at least 1 skill per service";
+      // Worker B validations (independent services)
+      const bServices: string[] = data.partner_services || [];
+      if (bServices.length === 0) return "Worker B: select at least one service";
       const partnerMap = data.partner_skills_detailed || {};
-      const bMissing = selectedServices.filter((s) => !(partnerMap[s]?.length > 0));
+      const bMissing = bServices.filter((s) => !(partnerMap[s]?.length > 0));
       if (bMissing.length > 0) return "Worker B: pick at least 1 skill per service";
+      // Shared
+      if (!data.work_type) return "Shared: select work type";
+      if (data.work_type !== "live_in" && !data.work_hours) return "Shared: select work hours";
+      if (!(data.work_areas?.length > 0)) return "Shared: enter main work area";
       return null;
     }
     case 2:
