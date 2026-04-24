@@ -15,11 +15,14 @@ import { generateContractPdf, shareContractWhatsApp } from "@/lib/contractPdf";
 import ContractTimeline from "./ContractTimeline";
 import RenewContractDialog from "./RenewContractDialog";
 import ContractPayments from "./ContractPayments";
+import { updateContractStatus } from "@/lib/contractService";
 
 const STATUS_COLORS: Record<string, string> = {
+  draft: "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400",
   active: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
   completed: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
   cancelled: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+  replaced: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
 };
 
 interface Props {
@@ -107,6 +110,7 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
   const { toast } = useToast();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
+  const [reopenChoice, setReopenChoice] = useState<"reopen" | "keep" | "lost">("reopen");
   const [saving, setSaving] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [renewOpen, setRenewOpen] = useState(false);
@@ -125,8 +129,8 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
 
   const updateStatus = async (status: string) => {
     if (status === "cancelled") { setCancelOpen(true); return; }
-    await supabase.from("contracts").update({ status } as any).eq("id", c.id);
-    logActivity("client_edited", `Contract status changed to ${status}`, "client", c.client_id, { contract_id: c.id, new_status: status });
+    const r = await updateContractStatus(c.id, status as any);
+    if (!r.ok) { toast({ title: "Error", description: r.error, variant: "destructive" }); return; }
     toast({ title: `Contract ${status}` });
     onRefresh();
   };
@@ -134,11 +138,16 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
   const confirmCancel = async () => {
     if (!cancelReason.trim()) { toast({ title: "Reason is required", variant: "destructive" }); return; }
     setSaving(true);
-    await supabase.from("contracts").update({
-      status: "cancelled", cancel_reason: cancelReason.trim(), cancelled_at: new Date().toISOString(),
-    } as any).eq("id", c.id);
-    logActivity("client_edited", `Contract cancelled: ${cancelReason.trim()}`, "client", c.client_id, { contract_id: c.id });
-    setSaving(false); setCancelOpen(false); setCancelReason("");
+    const r = await updateContractStatus(c.id, "cancelled", {
+      cancel_reason: cancelReason.trim(),
+      reopenRequirement: reopenChoice === "reopen",
+    });
+    // If user chose 'lost', mark requirement closed/lost
+    if (r.ok && reopenChoice === "lost" && c.requirement_id) {
+      await supabase.from("client_requirements").update({ status: "closed", pipeline_stage: "Lost" } as any).eq("id", c.requirement_id);
+    }
+    setSaving(false); setCancelOpen(false); setCancelReason(""); setReopenChoice("reopen");
+    if (!r.ok) { toast({ title: "Error", description: r.error, variant: "destructive" }); return; }
     toast({ title: "Contract cancelled" }); onRefresh();
   };
 
@@ -317,9 +326,24 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader><DialogTitle className="text-sm">Cancel Contract</DialogTitle></DialogHeader>
-          <div className="space-y-2">
-            <p className="text-xs text-muted-foreground">Please provide a reason for cancellation:</p>
-            <Input className="h-8 text-xs" placeholder="Reason..." value={cancelReason} onChange={e => setCancelReason(e.target.value)} />
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <Label className="text-xs">Reason for cancellation *</Label>
+              <Input className="h-8 text-xs" placeholder="Reason..." value={cancelReason} onChange={e => setCancelReason(e.target.value)} />
+            </div>
+            {c.requirement_id && (
+              <div className="space-y-1">
+                <Label className="text-xs">What about the requirement?</Label>
+                <Select value={reopenChoice} onValueChange={(v: any) => setReopenChoice(v)}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="reopen">🔄 Reopen — search for another maid</SelectItem>
+                    <SelectItem value="keep">⏸️ Keep closed (do nothing)</SelectItem>
+                    <SelectItem value="lost">❌ Mark as Lost</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="ghost" size="sm" onClick={() => setCancelOpen(false)}>Back</Button>

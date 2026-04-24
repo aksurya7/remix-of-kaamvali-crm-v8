@@ -8,9 +8,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { logActivity } from "@/lib/activityLogger";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { CONTRACT_TEMPLATES } from "@/data/contractTemplates";
+import { createContract } from "@/lib/contractService";
 
 interface Props {
   open: boolean;
@@ -111,7 +111,7 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
       return;
     }
     setSaving(true);
-    const { error } = await supabase.from("contracts").insert({
+    const result = await createContract({
       client_id: clientId,
       maid_id: maidId,
       requirement_id: selectedReqId,
@@ -126,22 +126,25 @@ export default function CreateContractDialog({ open, onClose, clientId, maidId, 
       total_fee: form.total_fee,
       fee_received: form.fee_received,
       advance_taken: form.advance_taken,
-      advance_amount: form.advance_taken ? form.advance_amount : 0,
-      advance_reason: form.advance_taken ? form.advance_reason : null,
+      advance_amount: form.advance_amount,
+      advance_reason: form.advance_reason,
       replacements_allowed: form.replacements_allowed,
       custom_terms: form.custom_terms || null,
       notes: form.notes || null,
       payment_mode: form.payment_mode || null,
       transaction_id: form.transaction_id || null,
       template_type: selectedTemplate,
-    } as any);
+    });
 
     setSaving(false);
-    if (error) {
-      toast({ title: "Error creating contract", description: error.message, variant: "destructive" });
+    if (!result.ok) {
+      toast({
+        title: result.duplicate ? "Active contract already exists" : "Error creating contract",
+        description: result.error,
+        variant: "destructive",
+      });
       return;
     }
-    logActivity("client_edited", "Contract created", "client", clientId, { maid_id: maidId, requirement_id: selectedReqId });
     toast({ title: "Contract created ✅" });
     onCreated?.();
     onClose();
