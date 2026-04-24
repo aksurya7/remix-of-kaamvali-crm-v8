@@ -12,11 +12,23 @@
 
 import { useMemo } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import Step1Identity from "@/components/registration/Step1Identity";
 import Step2ServiceSalary from "@/components/registration/Step2ServiceSalary";
 import Step3Availability from "@/components/registration/Step3Availability";
 import Step4MoreDetails from "@/components/registration/Step4MoreDetails";
 import Step5Documents from "@/components/registration/Step5Documents";
+import ServiceSelector from "@/components/shared/ServiceSelector";
+import PrimaryServiceSelector from "@/components/shared/PrimaryServiceSelector";
+import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
+import SalaryRangeSelector from "@/components/shared/SalaryRangeSelector";
+import LeadSourceSelector from "@/components/shared/LeadSourceSelector";
+import SmartCombobox from "@/components/SmartCombobox";
+import { useSkills } from "@/hooks/useSkills";
+import { useServiceCategories } from "@/hooks/useServiceCategories";
+import { useState } from "react";
 import { ServiceType } from "@/types/maid";
 
 // Couple uses the SAME 5-step labels as single
