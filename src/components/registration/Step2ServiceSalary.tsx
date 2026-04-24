@@ -1,9 +1,9 @@
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import PrimaryServiceSelector from "@/components/shared/PrimaryServiceSelector";
 import SalaryRangeSelector from "@/components/shared/SalaryRangeSelector";
 import LeadSourceSelector from "@/components/shared/LeadSourceSelector";
+import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import SmartCombobox from "@/components/SmartCombobox";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -87,31 +87,17 @@ export default function Step2ServiceSalary({ data, onChange, selectedServices, s
         </div>
       )}
 
-      {/* Work type + hours */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label className="text-xs">Preferred Work Type *</Label>
-          <Select value={data.work_type || ""} onValueChange={(v) => onChange("work_type", v)}>
-            <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="full_time">Full Time</SelectItem>
-              <SelectItem value="part_time">Part Time</SelectItem>
-              <SelectItem value="live_in">Live In</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs">Work Hours *</Label>
-          <Select value={data.work_hours || ""} onValueChange={(v) => onChange("work_hours", v)}>
-            <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-            <SelectContent>
-              {["1","2","3","4","5","6","7","8","10","12","24"].map((h) => (
-                <SelectItem key={h} value={h}>{h === "24" ? "24 Hrs (Live-in)" : `${h} Hrs`}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
+      {/* Work type + hours — uses shared WorkTypeHoursSelector (PT hides hours, FT shows 6-15h, Live-In auto 24h) */}
+      <WorkTypeHoursSelector
+        workType={data.work_type || ""}
+        workHours={data.work_hours || ""}
+        startTime={data.start_time || ""}
+        endTime={data.end_time || ""}
+        onWorkTypeChange={(v) => onChange("work_type", v)}
+        onWorkHoursChange={(v) => onChange("work_hours", v)}
+        onStartTimeChange={(v) => onChange("start_time", v)}
+        onEndTimeChange={(v) => onChange("end_time", v)}
+      />
 
       {/* Salary range — expectation min/max */}
       <SalaryRangeSelector

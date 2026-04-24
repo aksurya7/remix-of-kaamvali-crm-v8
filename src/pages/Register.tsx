@@ -224,7 +224,14 @@ export default function Register() {
         partner_age: wt === "couple" && formData.partner_age ? parseInt(formData.partner_age) : null,
         partner_phone: wt === "couple" ? (formData.partner_phone || null) : null,
         partner_skills: wt === "couple" ? (formData.partner_skills || []) : [], // legacy flat list (kept for compat)
-        partner_skills_detailed: wt === "couple" ? (formData.partner_skills_detailed || {}) : {},
+        partner_skills_detailed: wt === "couple" ? {
+          ...(formData.partner_skills_detailed || {}),
+          __meta: {
+            services: formData.partner_services || [],
+            primary_service: formData.partner_primary_service || null,
+            cook_details: formData.partner_cook_details || null,
+          },
+        } : {},
         partner_experience_years: wt === "couple" && formData.partner_experience_years ? parseInt(formData.partner_experience_years) : null,
         partner_languages: wt === "couple" ? (formData.partner_languages || []) : [],
         partner_driving_license: wt === "couple" ? !!formData.partner_driving_license : false,
