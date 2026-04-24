@@ -5,7 +5,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SmartSelect from "@/components/SmartSelect";
 import CommunitySelect from "@/components/shared/CommunitySelect";
-import { Card, CardContent } from "@/components/ui/card";
 
 interface Props {
   form: Record<string, any>;
@@ -14,10 +13,8 @@ interface Props {
 
 export default function MaidPreferencesForm({ form, onChange }: Props) {
   return (
-    <Card>
-      <CardContent className="p-4 space-y-4">
-        <h3 className="text-sm font-semibold text-primary">👤 Maid Preferences</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label className="text-xs">Age Min</Label>
             <Input type="number" value={form.pref_age_min || ""} onChange={(e) => onChange("pref_age_min", e.target.value)} placeholder="e.g. 25" />
@@ -71,8 +68,7 @@ export default function MaidPreferencesForm({ form, onChange }: Props) {
             <Label className="text-xs">Preference Notes</Label>
             <Textarea value={form.pref_notes || ""} onChange={(e) => onChange("pref_notes", e.target.value)} rows={2} placeholder="Any extra preferences or notes..." />
           </div>
-        </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
