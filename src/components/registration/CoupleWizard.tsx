@@ -138,10 +138,6 @@ export default function CoupleWizard(props: Props) {
   const { step } = props;
   return (
     <div className="space-y-3">
-      <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 text-[11px] text-primary">
-        👫 Couple Registration — same 5-step flow as Single. Each step uses the SAME modules; Worker A writes to main columns, Worker B writes to partner_* columns.
-      </div>
-
       {step === 0 && <CoupleStep1 {...props} />}
       {step === 1 && <CoupleStep2 {...props} />}
       {step === 2 && <CoupleStep3 {...props} />}
@@ -265,7 +261,7 @@ function CoupleStep2(props: Props) {
         {/* ----- Worker A: own services + primary + skills ----- */}
         <div className="space-y-3">
           <div className="rounded-lg border border-border bg-card p-3">
-            <ServiceSelector selected={selectedServices} onChange={setSelectedServices} variant="cards" label="👩 Worker A — Services *" />
+            <ServiceSelector selected={selectedServices} onChange={setSelectedServices} variant="cards" label="Services *" />
             {selectedServices.length > 1 && (
               <div className="mt-3">
                 <PrimaryServiceSelector services={selectedServices} primaryService={primaryService} onPrimaryChange={setPrimaryService} />
@@ -273,7 +269,7 @@ function CoupleStep2(props: Props) {
             )}
           </div>
           <div className="rounded-lg border border-border bg-card p-3 space-y-3">
-            <Label className="text-xs font-semibold">Worker A Skills *</Label>
+            <Label className="text-xs font-semibold">Skills *</Label>
             {renderSkills(selectedServices, (svc) => data[`skills_${svc}`] || [], toggleSkillA, customA, setCustomA, addCustomA)}
           </div>
         </div>
@@ -281,7 +277,7 @@ function CoupleStep2(props: Props) {
         {/* ----- Worker B: own services + primary + skills (FULLY INDEPENDENT) ----- */}
         <div className="space-y-3">
           <div className="rounded-lg border border-border bg-card p-3">
-            <ServiceSelector selected={bServices} onChange={setBServices} variant="cards" label="👨 Worker B — Services *" />
+            <ServiceSelector selected={bServices} onChange={setBServices} variant="cards" label="Services *" />
             {bServices.length > 1 && (
               <div className="mt-3">
                 <PrimaryServiceSelector services={bServices} primaryService={bPrimary} onPrimaryChange={setBPrimary} />
@@ -289,7 +285,7 @@ function CoupleStep2(props: Props) {
             )}
           </div>
           <div className="rounded-lg border border-border bg-card p-3 space-y-3">
-            <Label className="text-xs font-semibold">Worker B Skills *</Label>
+            <Label className="text-xs font-semibold">Skills *</Label>
             {renderSkills(bServices, (svc) => (data.partner_skills_detailed || {})[svc] || [], toggleSkillB, customB, setCustomB, addCustomB)}
           </div>
         </div>
@@ -341,12 +337,7 @@ function CoupleStep2(props: Props) {
  * STEP 3 — Availability (shared at couple level — reuse single component)
  * ============================================================================ */
 function CoupleStep3({ data, onChange }: Props) {
-  return (
-    <div className="space-y-3">
-      <p className="text-[11px] italic text-muted-foreground">Availability is shared at couple level.</p>
-      <Step3Availability data={data} onChange={onChange} />
-    </div>
-  );
+  return <Step3Availability data={data} onChange={onChange} />;
 }
 
 /* ============================================================================
