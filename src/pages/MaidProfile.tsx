@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
-import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History, RefreshCw, ShieldBan } from "lucide-react";
+import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History, RefreshCw, ShieldBan, Eye, Download, Image as ImageIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
@@ -27,6 +27,7 @@ import BlacklistDialog from "@/components/shared/BlacklistDialog";
 import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 
 import { useTheme } from "@/components/ThemeProvider";
+import { useUserRole } from "@/hooks/useUserRole";
 
 export default function MaidProfile() {
   const { id } = useParams();
@@ -42,6 +43,7 @@ export default function MaidProfile() {
   const [clientNames, setClientNames] = useState<Record<string, string>>({});
   const { toast } = useToast();
   const { companyPhone } = useTheme();
+  const { role, isAdmin, canDownloadDocs } = useUserRole();
 
   useEffect(() => {
     const fetchMaid = async () => {
