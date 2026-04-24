@@ -18,6 +18,7 @@ export interface MatchRequirementInput {
   hours_needed: string;
   work_type: string;
   skills?: Record<string, string[]>;
+  needs_worker_type?: string; // "single" | "couple" | "either"
 }
 
 export function scoreLocation(maid: any, req: MatchRequirementInput): number {
@@ -82,14 +83,26 @@ export function scoreLanguage(maid: any, clientLanguages: string[]): number {
   return Math.round((matched.length / clientLanguages.length) * 100);
 }
 
-export function computeTotalScore(breakdown: MatchBreakdown): number {
-  return Math.round(
+export function computeTotalScore(breakdown: MatchBreakdown, opts?: { workerBoost?: number }): number {
+  const base = Math.round(
     breakdown.location * WEIGHTS.location +
     breakdown.skills * WEIGHTS.skills +
     breakdown.salary * WEIGHTS.salary +
     breakdown.experience * WEIGHTS.experience +
     breakdown.language * WEIGHTS.language
   );
+  return Math.min(100, base + (opts?.workerBoost || 0));
+}
+
+// Returns a bonus (0–15) when the maid's worker_type matches the client need.
+// Couple match → +15, single-when-single requested → +5, else 0.
+export function workerTypeBoost(maid: any, req: MatchRequirementInput): number {
+  const need = (req.needs_worker_type || "either").toLowerCase();
+  const maidType = (maid.worker_type || "single_female").toLowerCase();
+  const isCouple = maidType === "couple";
+  if (need === "couple") return isCouple ? 15 : -10; // strongly prefer couples
+  if (need === "single") return !isCouple ? 5 : 0;
+  return 0;
 }
 
 export function getScoreLabel(score: number): { label: string; color: string } {
