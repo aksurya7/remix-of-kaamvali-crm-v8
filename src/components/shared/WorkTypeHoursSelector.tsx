@@ -37,7 +37,7 @@ export default function WorkTypeHoursSelector({
   onStartTimeChange,
   onEndTimeChange,
   showTimePicker = true,
-  hideHoursForPartTime = true,
+  hideHoursForPartTime = false,
 }: WorkTypeHoursSelectorProps) {
   const { workTypes } = useWorkTypes();
   const isLiveIn = workType === "live_in";
