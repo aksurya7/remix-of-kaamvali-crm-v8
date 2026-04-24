@@ -94,15 +94,22 @@ export function computeTotalScore(breakdown: MatchBreakdown, opts?: { workerBoos
   return Math.min(100, base + (opts?.workerBoost || 0));
 }
 
-// Returns a bonus (0–15) when the maid's worker_type matches the client need.
-// Couple match → +15, single-when-single requested → +5, else 0.
+// Returns a bonus when the maid's worker_type matches the client need.
+// Exact match (single_female / single_male / couple) → +15
+// "single" generic vs any single_* → +10
+// Couple requested but maid is single → -10 (strong de-prioritization)
+// "either" → 0
 export function workerTypeBoost(maid: any, req: MatchRequirementInput): number {
   const need = (req.needs_worker_type || "either").toLowerCase();
   const maidType = (maid.worker_type || "single_female").toLowerCase();
+  if (need === "either" || !need) return 0;
+  if (need === maidType) return 15; // exact match
   const isCouple = maidType === "couple";
-  if (need === "couple") return isCouple ? 15 : -10; // strongly prefer couples
-  if (need === "single") return !isCouple ? 5 : 0;
-  return 0;
+  if (need === "couple") return isCouple ? 15 : -10;
+  if (need === "single") return !isCouple ? 10 : -5;
+  // Specific single_* requested but maid is the other gender or couple
+  if ((need === "single_female" || need === "single_male") && isCouple) return -8;
+  return -5;
 }
 
 export function getScoreLabel(score: number): { label: string; color: string } {
