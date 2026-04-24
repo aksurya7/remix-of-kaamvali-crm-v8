@@ -200,6 +200,9 @@ export default function Register() {
         partner_experience_years: wt === "couple" && formData.partner_experience_years ? parseInt(formData.partner_experience_years) : null,
         partner_languages: wt === "couple" ? (formData.partner_languages || []) : [],
         partner_driving_license: wt === "couple" ? !!formData.partner_driving_license : false,
+        partner_gender: wt === "couple" ? (formData.partner_gender || null) : null,
+        partner_aadhaar_number: wt === "couple" ? (formData.partner_aadhaar_number || null) : null,
+        partner_documents: wt === "couple" ? partner_documents : [],
         both_live_in: wt === "couple" ? !!formData.both_live_in : false,
       } as any);
 
