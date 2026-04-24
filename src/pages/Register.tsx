@@ -75,9 +75,16 @@ export default function Register() {
     setSaving(true);
     try {
       const phone = formData.phone.trim();
-      const { data: phoneDup } = await supabase.from("maids").select("id, name").eq("phone", phone).is("deleted_at", null).limit(1);
-      if (phoneDup && phoneDup.length > 0) {
-        setDuplicate({ name: (phoneDup[0] as any).name, id: (phoneDup[0] as any).id });
+      const [phoneDup, clientPhoneDup] = await Promise.all([
+        supabase.from("maids").select("id, name").eq("phone", phone).is("deleted_at", null).limit(1),
+        supabase.from("clients").select("id, client_name").eq("phone", phone).is("deleted_at", null).limit(1),
+      ]);
+      if (phoneDup.data && phoneDup.data.length > 0) {
+        setDuplicate({ name: (phoneDup.data[0] as any).name, id: (phoneDup.data[0] as any).id });
+        setSaving(false); return;
+      }
+      if (clientPhoneDup.data && clientPhoneDup.data.length > 0) {
+        setDuplicate({ name: `Client "${(clientPhoneDup.data[0] as any).client_name}" already uses this phone`, id: (clientPhoneDup.data[0] as any).id });
         setSaving(false); return;
       }
       if (formData.aadhaar_number?.length === 12) {
@@ -89,9 +96,16 @@ export default function Register() {
       if (formData.worker_type === "couple") {
         if (formData.partner_phone?.trim()) {
           const pp = formData.partner_phone.trim();
-          const { data: bPhoneDup } = await supabase.from("maids").select("id, name").or(`phone.eq.${pp},partner_phone.eq.${pp}`).is("deleted_at", null).limit(1);
-          if (bPhoneDup && bPhoneDup.length > 0) {
-            setDuplicate({ name: `Worker B phone clash with ${(bPhoneDup[0] as any).name}`, id: (bPhoneDup[0] as any).id });
+          const [bPhoneDup, bClientPhoneDup] = await Promise.all([
+            supabase.from("maids").select("id, name").or(`phone.eq.${pp},partner_phone.eq.${pp}`).is("deleted_at", null).limit(1),
+            supabase.from("clients").select("id, client_name").eq("phone", pp).is("deleted_at", null).limit(1),
+          ]);
+          if (bPhoneDup.data && bPhoneDup.data.length > 0) {
+            setDuplicate({ name: `Worker B phone clash with ${(bPhoneDup.data[0] as any).name}`, id: (bPhoneDup.data[0] as any).id });
+            setSaving(false); return;
+          }
+          if (bClientPhoneDup.data && bClientPhoneDup.data.length > 0) {
+            setDuplicate({ name: `Worker B phone is already a client: ${(bClientPhoneDup.data[0] as any).client_name}`, id: (bClientPhoneDup.data[0] as any).id });
             setSaving(false); return;
           }
         }

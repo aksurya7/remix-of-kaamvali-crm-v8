@@ -9,16 +9,19 @@ interface Props {
   form: Record<string, any>;
   onChange: (k: string, v: any) => void;
   disabled: boolean;
+  onPhoneStatusChange?: (status: "idle" | "checking" | "valid" | "duplicate" | "invalid") => void;
 }
 
 interface DupMatch { id: string; name: string; type: "client" | "maid" }
 
-function PhoneBlock({ form, onChange, disabled }: Props) {
+function PhoneBlock({ form, onChange, disabled, onPhoneStatusChange }: Props) {
   const [status, setStatus] = useState<"idle" | "checking" | "valid" | "duplicate" | "invalid">("idle");
   const [matches, setMatches] = useState<DupMatch[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const phone = form.phone || "";
   const dialCode = form.dial_code || "+91";
+
+  useEffect(() => { onPhoneStatusChange?.(status); }, [status, onPhoneStatusChange]);
 
   useEffect(() => {
     clearTimeout(timer.current);
@@ -82,7 +85,7 @@ function PhoneBlock({ form, onChange, disabled }: Props) {
   );
 }
 
-export default function Step1FastEntry({ form, onChange, disabled }: Props) {
+export default function Step1FastEntry({ form, onChange, disabled, onPhoneStatusChange }: Props) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -96,7 +99,7 @@ export default function Step1FastEntry({ form, onChange, disabled }: Props) {
             autoFocus
           />
         </div>
-        <PhoneBlock form={form} onChange={onChange} disabled={disabled} />
+        <PhoneBlock form={form} onChange={onChange} disabled={disabled} onPhoneStatusChange={onPhoneStatusChange} />
       </div>
 
       {disabled && (

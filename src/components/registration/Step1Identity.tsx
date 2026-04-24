@@ -24,7 +24,7 @@ function Icon({ status }: { status: Status }) {
 
 export default function Step1Identity({ data, onChange, phoneError, selectedServices = [] }: Props) {
   const [phoneStatus, setPhoneStatus] = useState<Status>("idle");
-  const [phoneDup, setPhoneDup] = useState<{ name: string; id: string } | null>(null);
+  const [phoneDup, setPhoneDup] = useState<{ name: string; id: string; type: "maid" | "client" } | null>(null);
   const [aadhaarStatus, setAadhaarStatus] = useState<Status>("idle");
   const [aadhaarDup, setAadhaarDup] = useState<{ name: string; id: string } | null>(null);
 
@@ -38,15 +38,27 @@ export default function Step1Identity({ data, onChange, phoneError, selectedServ
       setPhoneStatus(clean.length > 0 ? "invalid" : "idle"); setPhoneDup(null); return;
     }
     setPhoneStatus("checking");
-    const { data: dups } = await supabase.from("maids").select("id, name").eq("phone", clean).is("deleted_at", null).limit(1);
-    if (dups && dups.length > 0) { setPhoneStatus("duplicate"); setPhoneDup({ name: (dups[0] as any).name, id: (dups[0] as any).id }); }
-    else { setPhoneStatus("valid"); setPhoneDup(null); }
+    // Cross-table check: maids + clients
+    const [maidRes, clientRes] = await Promise.all([
+      supabase.from("maids").select("id, name").eq("phone", clean).is("deleted_at", null).limit(1),
+      supabase.from("clients").select("id, client_name").eq("phone", clean).is("deleted_at", null).limit(1),
+    ]);
+    if (maidRes.data && maidRes.data.length > 0) {
+      setPhoneStatus("duplicate"); setPhoneDup({ name: (maidRes.data[0] as any).name, id: (maidRes.data[0] as any).id, type: "maid" });
+    } else if (clientRes.data && clientRes.data.length > 0) {
+      setPhoneStatus("duplicate"); setPhoneDup({ name: (clientRes.data[0] as any).client_name, id: (clientRes.data[0] as any).id, type: "client" });
+    } else {
+      setPhoneStatus("valid"); setPhoneDup(null);
+    }
   }, []);
 
   const checkAadhaar = useCallback(async (a: string) => {
     if (a.length !== 12) { setAadhaarStatus(a.length > 0 ? "invalid" : "idle"); setAadhaarDup(null); return; }
     setAadhaarStatus("checking");
-    const { data: dups } = await supabase.from("maids").select("id, name").eq("aadhaar_number", a).is("deleted_at", null).limit(1);
+    // Aadhaar can clash with primary OR partner aadhaar of any maid
+    const { data: dups } = await supabase.from("maids").select("id, name")
+      .or(`aadhaar_number.eq.${a},partner_aadhaar_number.eq.${a}`)
+      .is("deleted_at", null).limit(1);
     if (dups && dups.length > 0) { setAadhaarStatus("duplicate"); setAadhaarDup({ name: (dups[0] as any).name, id: (dups[0] as any).id }); }
     else { setAadhaarStatus("valid"); setAadhaarDup(null); }
   }, []);
@@ -94,8 +106,8 @@ export default function Step1Identity({ data, onChange, phoneError, selectedServ
             {phoneError && <p className="text-xs text-destructive">{phoneError}</p>}
             {phoneStatus === "duplicate" && phoneDup && (
               <div className="rounded-md border border-destructive/50 bg-destructive/5 p-2 text-xs">
-                <p className="font-medium text-destructive">⚠️ Already exists: {phoneDup.name}</p>
-                <a href={`/maid/${phoneDup.id}`} target="_blank" rel="noreferrer" className="text-primary underline">View Profile →</a>
+                <p className="font-medium text-destructive">⚠️ Phone already used by {phoneDup.type === "maid" ? "🧹 Maid" : "👤 Client"}: {phoneDup.name}</p>
+                <a href={phoneDup.type === "maid" ? `/maid/${phoneDup.id}` : `/clients`} target="_blank" rel="noreferrer" className="text-primary underline">View Profile →</a>
               </div>
             )}
             {phoneStatus === "invalid" && <p className="text-xs text-destructive">Enter valid 10-digit number</p>}

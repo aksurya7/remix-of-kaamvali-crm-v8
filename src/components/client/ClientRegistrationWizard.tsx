@@ -32,6 +32,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
   const [savedClientId, setSavedClientId] = useState<string | null>(null);
   const [savedClientName, setSavedClientName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [phoneStatus, setPhoneStatus] = useState<"idle" | "checking" | "valid" | "duplicate" | "invalid">("idle");
   const { toast } = useToast();
 
   const u = useCallback((k: string, v: any) => setForm((p) => ({ ...p, [k]: v })), []);
@@ -49,14 +50,18 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
 
     setSaving(true);
 
-    const { data: dup } = await supabase
-      .from("clients")
-      .select("id, client_name")
-      .eq("phone", phone)
-      .is("deleted_at", null)
-      .limit(1);
-    if (dup && dup.length > 0) {
-      toast({ title: "Duplicate Found", description: `Client "${(dup[0] as any).client_name}" already has this phone`, variant: "destructive" });
+    // Cross-table duplicate check (clients + maids)
+    const [clientDup, maidDup] = await Promise.all([
+      supabase.from("clients").select("id, client_name").eq("phone", phone).is("deleted_at", null).limit(1),
+      supabase.from("maids").select("id, name").eq("phone", phone).is("deleted_at", null).limit(1),
+    ]);
+    if (clientDup.data && clientDup.data.length > 0) {
+      toast({ title: "Duplicate Found", description: `Client "${(clientDup.data[0] as any).client_name}" already has this phone`, variant: "destructive" });
+      setSaving(false);
+      return false;
+    }
+    if (maidDup.data && maidDup.data.length > 0) {
+      toast({ title: "Duplicate Found", description: `Maid "${(maidDup.data[0] as any).name}" already has this phone`, variant: "destructive" });
       setSaving(false);
       return false;
     }
@@ -233,6 +238,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
               form={form}
               onChange={u}
               disabled={!!savedClientId}
+              onPhoneStatusChange={setPhoneStatus}
             />
           )}
           {step === 2 && (
@@ -260,7 +266,14 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
               <SkipForward className="mr-1 h-3 w-3" /> Skip
             </Button>
           )}
-          <Button size="sm" onClick={handleNext} disabled={saving}>
+          <Button
+            size="sm"
+            onClick={handleNext}
+            disabled={
+              saving ||
+              (step === 1 && !savedClientId && (phoneStatus === "duplicate" || phoneStatus === "invalid" || phoneStatus === "checking"))
+            }
+          >
             {saving ? "Saving..." : step === 1 && !savedClientId ? (
               <><Zap className="mr-1 h-3 w-3" /> Save & Continue</>
             ) : step === 5 ? (
