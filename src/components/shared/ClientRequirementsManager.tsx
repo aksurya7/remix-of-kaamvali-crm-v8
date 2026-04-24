@@ -186,10 +186,23 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     const petCounts: Record<string, number> = form.pet_counts || {};
     const totalPets = Object.values(petCounts).reduce((a: number, b: number) => a + b, 0);
 
-    // Build skills object
-    const skillsObj: Record<string, string[]> = {};
+    // Build skills object (also embeds maid preferences under reserved _preferences key)
+    const skillsObj: Record<string, any> = {};
     if (form.service_type && (form.skills?.[form.service_type]?.length > 0)) {
       skillsObj[form.service_type] = form.skills[form.service_type];
+    }
+    if (form.has_preferences) {
+      skillsObj._preferences = {
+        enabled: true,
+        age_min: form.pref_age_min ? parseInt(form.pref_age_min) : null,
+        age_max: form.pref_age_max ? parseInt(form.pref_age_max) : null,
+        religion: form.pref_religion || null,
+        community: form.pref_caste || null,
+        locations: form.pref_locations || [],
+        experience: form.pref_experience || "any",
+        experience_years: form.pref_experience_years ? parseInt(form.pref_experience_years) : null,
+        notes: form.pref_notes || null,
+      };
     }
 
     // Build cook_details if cook service
