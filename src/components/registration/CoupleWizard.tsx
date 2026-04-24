@@ -141,7 +141,7 @@ function StepWorkAndSkills({
         </div>
         {selectedServices.length > 1 && (
           <div className="mt-2">
-            <PrimaryServiceSelector services={selectedServices as any} value={primaryService} onChange={setPrimaryService} />
+            <PrimaryServiceSelector services={selectedServices as any} primaryService={primaryService} onPrimaryChange={setPrimaryService} />
           </div>
         )}
       </Card>
@@ -246,17 +246,7 @@ function StepWorkAndSkills({
 
         <div className="space-y-1">
           <Label className="text-[11px]">Main Work Areas (couple) *</Label>
-          <SmartCombobox value="" onChange={(v) => v && toggleArea(v)} fieldName="work_area" placeholder="Add area…" />
-          {workAreas.length > 0 && (
-            <div className="flex flex-wrap gap-1 pt-1">
-              {workAreas.map((a) => (
-                <Badge key={a} variant="default" className="text-[10px]">
-                  {a}
-                  <button type="button" onClick={() => toggleArea(a)} className="ml-1"><X className="h-2.5 w-2.5" /></button>
-                </Badge>
-              ))}
-            </div>
-          )}
+          <SmartCombobox fieldName="work_area" selected={workAreas} onToggle={toggleArea} placeholder="Add area…" />
         </div>
 
         <div className="space-y-1">
@@ -266,8 +256,11 @@ function StepWorkAndSkills({
           <p className="text-[10px] text-muted-foreground">Combined package for both workers</p>
         </div>
 
-        <LeadSourceSelector value={data.lead_source || ""} detail={data.lead_source_detail || ""}
-          onChange={(s, d) => { onChange("lead_source", s); onChange("lead_source_detail", d); }} />
+        <LeadSourceSelector category="maid" value={data.lead_source || ""} detail={data.lead_source_detail || ""}
+          onChange={(patch) => {
+            if (patch.lead_source !== undefined) onChange("lead_source", patch.lead_source);
+            if (patch.lead_source_detail !== undefined) onChange("lead_source_detail", patch.lead_source_detail);
+          }} />
       </Card>
     </div>
   );
