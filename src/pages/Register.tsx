@@ -172,6 +172,13 @@ export default function Register() {
         address_city: formData.address_city || null,
         address_state: formData.address_state || null,
         address_pincode: formData.address_pincode || null,
+        // Worker type / partner (couple support)
+        worker_type: formData.worker_type || "single_female",
+        partner_name: formData.worker_type === "couple" ? (formData.partner_name || null) : null,
+        partner_age: formData.worker_type === "couple" && formData.partner_age ? parseInt(formData.partner_age) : null,
+        partner_phone: formData.worker_type === "couple" ? (formData.partner_phone || null) : null,
+        partner_skills: formData.worker_type === "couple" ? (formData.partner_skills || []) : [],
+        both_live_in: formData.worker_type === "couple" ? !!formData.both_live_in : false,
       } as any);
 
       if (error) {

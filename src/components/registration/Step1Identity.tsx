@@ -3,6 +3,7 @@ import { Label } from "@/components/ui/label";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import WorkerTypeBlock from "./WorkerTypeBlock";
 
 interface Props {
   data: Record<string, any>;
@@ -110,7 +111,10 @@ export default function Step1Identity({ data, onChange, phoneError }: Props) {
           </div>
         </div>
       </div>
-      <p className="text-[11px] text-muted-foreground">Just 3 fields. Rest comes in next steps.</p>
+
+      <WorkerTypeBlock data={data} onChange={onChange} />
+
+      <p className="text-[11px] text-muted-foreground">Identity + worker type. Rest comes in next steps.</p>
     </div>
   );
 }
