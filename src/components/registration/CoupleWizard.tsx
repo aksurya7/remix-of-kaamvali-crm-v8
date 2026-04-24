@@ -138,10 +138,6 @@ export default function CoupleWizard(props: Props) {
   const { step } = props;
   return (
     <div className="space-y-3">
-      <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 text-[11px] text-primary">
-        👫 Couple Registration — same 5-step flow as Single. Each step uses the SAME modules; Worker A writes to main columns, Worker B writes to partner_* columns.
-      </div>
-
       {step === 0 && <CoupleStep1 {...props} />}
       {step === 1 && <CoupleStep2 {...props} />}
       {step === 2 && <CoupleStep3 {...props} />}
