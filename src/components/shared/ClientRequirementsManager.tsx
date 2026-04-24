@@ -766,6 +766,10 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                         <p className="font-medium">{req.baby_age.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</p>
                       </div>
                     )}
+                    <div>
+                      <p className="text-[10px] text-muted-foreground">Need Worker Type</p>
+                      <p className="font-medium">{workerTypeLabel[needsWT]}</p>
+                    </div>
                   </div>
 
                   {/* Skills checklist */}
