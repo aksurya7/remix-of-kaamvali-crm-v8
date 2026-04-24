@@ -284,6 +284,8 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     } else {
       parsedHouseType = storedHouse;
     }
+    const allSkills = (r as any).skills || {};
+    const savedPrefs = allSkills._preferences || null;
     setForm({
       service_type: r.service_type,
       location: r.location,
@@ -301,13 +303,22 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       pet_types: r.pet_types || [],
       pet_counts: counts,
       baby_age: r.baby_age || "",
-      skills: (r as any).skills || {},
+      skills: allSkills,
       cook_details: cookD,
       diet_type_list: cookD?.diet_type_list || [],
       cuisines: cookD?.cuisines || [],
       selected_dishes: cookD?.selected_dishes || [],
       best_dishes: cookD?.best_dishes || "",
       needs_worker_type: (r as any).needs_worker_type || "either",
+      has_preferences: !!savedPrefs?.enabled,
+      pref_age_min: savedPrefs?.age_min?.toString() || "",
+      pref_age_max: savedPrefs?.age_max?.toString() || "",
+      pref_religion: savedPrefs?.religion || "",
+      pref_caste: savedPrefs?.community || "",
+      pref_locations: savedPrefs?.locations || [],
+      pref_experience: savedPrefs?.experience || "any",
+      pref_experience_years: savedPrefs?.experience_years?.toString() || "",
+      pref_notes: savedPrefs?.notes || "",
     });
     setEditId(r.id);
     setShowForm(true);
