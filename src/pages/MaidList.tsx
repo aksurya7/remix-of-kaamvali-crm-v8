@@ -116,6 +116,22 @@ export default function MaidList() {
     { type: "gender", label: "Gender", icon: "👤", render: "select", options: [
       { value: "female", label: "Female" }, { value: "male", label: "Male" },
     ]},
+    { type: "worker_type", label: "Worker Type", icon: "👫", render: "select", options: [
+      { value: "single_female", label: "Single Female" },
+      { value: "single_male", label: "Single Male" },
+      { value: "couple", label: "Couple" },
+    ]},
+    { type: "couple_skill", label: "Couple Has Skill", icon: "🛠️", render: "select", options: [
+      { value: "driver", label: "Driver" },
+      { value: "cook", label: "Cook" },
+      { value: "gardening", label: "Gardening" },
+      { value: "watchman", label: "Watchman" },
+      { value: "cleaning", label: "Cleaning" },
+      { value: "caretaker", label: "Caretaker" },
+    ]},
+    { type: "couple_live_in", label: "Couple Live-in", icon: "🏠", render: "select", options: [
+      { value: "yes", label: "Both Live-in Only" },
+    ]},
     { type: "hours", label: "Work Hours", icon: "🕐", render: "select", options: [
       { value: "8", label: "8 Hours" }, { value: "10", label: "10 Hours" }, { value: "12", label: "12 Hours" }, { value: "24", label: "24 Hours" },
     ]},
@@ -161,7 +177,24 @@ export default function MaidList() {
       const blVal = getConditionValue("blacklisted");
       const matchBL = !blVal || (blVal === "yes" ? (m as any).is_blacklisted : !(m as any).is_blacklisted);
 
-      return matchSearch && matchService && matchLoc && matchWT && matchSalMin && matchSalMax && matchExp && matchStatus && matchGender && matchHours && matchRel && matchAgeMin && matchAgeMax && matchBL;
+      const wtypeVal = getConditionValue("worker_type");
+      const matchWType = !wtypeVal || ((m as any).worker_type || "single_female") === wtypeVal;
+
+      const cskVal = getConditionValue("couple_skill") as string | undefined;
+      let matchCSk = true;
+      if (cskVal) {
+        const all = [
+          ...Object.values((m as any).skills || {}).flat(),
+          ...Object.values((m as any).partner_skills_detailed || {}).flat(),
+          ...((m as any).partner_skills || []),
+        ].map((s: any) => String(s).toLowerCase());
+        matchCSk = (m as any).worker_type === "couple" && all.some((s) => s.includes(cskVal));
+      }
+
+      const cliVal = getConditionValue("couple_live_in");
+      const matchCLI = !cliVal || ((m as any).worker_type === "couple" && (m as any).both_live_in);
+
+      return matchSearch && matchService && matchLoc && matchWT && matchSalMin && matchSalMax && matchExp && matchStatus && matchGender && matchHours && matchRel && matchAgeMin && matchAgeMax && matchBL && matchWType && matchCSk && matchCLI;
     });
   }, [maids, search, filterServices, filterConditions]);
 
@@ -273,6 +306,13 @@ export default function MaidList() {
           <div className="space-y-1.5">
             {filtered.map((maid) => {
               const completion = getMaidCompletion(maid);
+              const isCouple = (maid as any).worker_type === "couple";
+              const partnerName = (maid as any).partner_name as string | undefined;
+              const cardName = isCouple && partnerName ? `${maid.name} + ${partnerName}` : maid.name;
+              const aSkills: string[] = Object.values((maid as any).skills || {}).flat() as string[];
+              const bSkills: string[] = isCouple
+                ? ([...(Object.values((maid as any).partner_skills_detailed || {}).flat() as string[]), ...((maid as any).partner_skills || [])])
+                : [];
               return (
                 <div key={maid.id} className="flex items-center gap-2">
                   {selectionMode && (
@@ -284,11 +324,12 @@ export default function MaidList() {
                      <Card className="transition-shadow hover:shadow-sm cursor-pointer">
                        <CardContent className="flex items-center gap-2.5 p-2.5 sm:gap-3 sm:p-3">
                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-                           {maid.name.charAt(0)}
+                           {isCouple ? "👫" : maid.name.charAt(0)}
                          </div>
                          <div className="min-w-0 flex-1">
-                           <div className="flex items-center gap-1.5">
-                             <p className="text-sm font-medium text-foreground truncate">{maid.name}</p>
+                           <div className="flex items-center gap-1.5 flex-wrap">
+                             <p className="text-sm font-medium text-foreground truncate">{cardName}</p>
+                             {isCouple && <Badge variant="secondary" className="text-[9px]">COUPLE</Badge>}
                               <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium ${
                                 maid.status === "active" ? "bg-success-muted text-success-muted-foreground" : "bg-muted text-muted-foreground"
                               }`}>{maid.status}</span>
@@ -307,12 +348,18 @@ export default function MaidList() {
                               <span key={s} className="text-[10px] text-muted-foreground">{iconMap[s] || "🔧"} {labelMap[s] || s}</span>
                             ))}
                           </div>
+                          {isCouple && (aSkills.length > 0 || bSkills.length > 0) && (
+                            <div className="mt-1 grid gap-0.5 rounded border border-dashed border-border bg-muted/20 px-1.5 py-1 text-[10px]">
+                              <div className="truncate"><span className="font-medium text-foreground">{maid.name}:</span> <span className="text-muted-foreground">{aSkills.slice(0, 4).join(", ") || "—"}</span></div>
+                              <div className="truncate"><span className="font-medium text-foreground">{partnerName || "Partner"}:</span> <span className="text-muted-foreground">{bSkills.slice(0, 4).join(", ") || "—"}</span></div>
+                            </div>
+                          )}
                           <div className="mt-1.5">
                             <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
                           </div>
                         </div>
                         <div className="flex flex-col items-end gap-1 shrink-0">
-                          <p className="text-sm font-bold text-foreground">₹{maid.salary_expectation?.toLocaleString() || "—"}</p>
+                          <p className="text-sm font-bold text-foreground">₹{maid.salary_expectation?.toLocaleString() || "—"}{isCouple && <span className="text-[9px] font-normal text-muted-foreground"> combined</span>}</p>
                           <p className="text-[10px] text-muted-foreground">{maid.experience_years || 0}y exp</p>
                           <div className="flex gap-2" onClick={(e) => e.preventDefault()}>
                             <a href={`tel:${maid.phone}`} className="inline-flex items-center gap-1 text-xs text-primary">

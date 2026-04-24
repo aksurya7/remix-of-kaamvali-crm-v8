@@ -128,6 +128,20 @@ export default function Step5Documents({ data, onChange }: Props) {
         </div>
       </div>
 
+      {/* Couple → Worker B documents */}
+      {(data.worker_type === "couple") && (
+        <div className="rounded-lg border-2 border-primary/40 bg-card p-3 space-y-3">
+          <Label className="text-xs font-bold uppercase tracking-wide text-primary">
+            👨 Worker B — {data.partner_name?.trim() || "Partner"} Documents
+          </Label>
+          <div className="grid gap-2 sm:grid-cols-3">
+            <DocBtn docKey="partner_aadhaar_front" label="Aadhaar Front" data={data} onChange={onChange} />
+            <DocBtn docKey="partner_aadhaar_back" label="Aadhaar Back" data={data} onChange={onChange} />
+            <DocBtn docKey="partner_photo" label="ID Photo" data={data} onChange={onChange} />
+          </div>
+        </div>
+      )}
+
       {/* Experience */}
       <div className="rounded-lg border border-border bg-card p-3 space-y-2">
         <div className="grid gap-3 sm:grid-cols-2">

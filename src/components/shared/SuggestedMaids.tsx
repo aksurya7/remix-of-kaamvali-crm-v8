@@ -325,8 +325,11 @@ function SuggestionCard({
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
           <Link to={`/maid/${maid.id}`} className="text-xs font-medium hover:underline text-foreground truncate">
-            {maid.name}
+            {(maid as any).worker_type === "couple" && (maid as any).partner_name
+              ? `${maid.name} + ${(maid as any).partner_name}`
+              : maid.name}
           </Link>
+          {(maid as any).worker_type === "couple" && <Badge variant="secondary" className="text-[8px] px-1 py-0">COUPLE</Badge>}
           {maid.maid_id && <span className="text-[9px] text-muted-foreground">{maid.maid_id}</span>}
           {isShared && (
             <Badge className="text-[8px] px-1 py-0 bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">Shared</Badge>

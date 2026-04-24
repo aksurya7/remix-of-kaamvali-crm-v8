@@ -65,10 +65,14 @@ export default function Step1Identity({ data, onChange, phoneError, selectedServ
     return () => clearTimeout(aadhaarTimer.current);
   }, [data.aadhaar_number, checkAadhaar]);
 
+  const isCouple = (data.worker_type || "single_female") === "couple";
+
   return (
     <div className="space-y-3">
       <div className="rounded-lg border-2 border-primary/20 bg-primary/5 p-3">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-primary">Identity — start here</p>
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-primary">
+          {isCouple ? "👩 Worker A — Identity" : "Identity — start here"}
+        </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="name" className="text-xs">Full Name *</Label>

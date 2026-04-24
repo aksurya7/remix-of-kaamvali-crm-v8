@@ -1062,9 +1062,12 @@ export type Database = {
           marriage_anniversary: string | null
           name: string
           native_place: string | null
+          partner_aadhaar_number: string | null
           partner_age: number | null
+          partner_documents: Json | null
           partner_driving_license: boolean | null
           partner_experience_years: number | null
+          partner_gender: string | null
           partner_languages: string[] | null
           partner_name: string | null
           partner_phone: string | null
@@ -1143,9 +1146,12 @@ export type Database = {
           marriage_anniversary?: string | null
           name: string
           native_place?: string | null
+          partner_aadhaar_number?: string | null
           partner_age?: number | null
+          partner_documents?: Json | null
           partner_driving_license?: boolean | null
           partner_experience_years?: number | null
+          partner_gender?: string | null
           partner_languages?: string[] | null
           partner_name?: string | null
           partner_phone?: string | null
@@ -1224,9 +1230,12 @@ export type Database = {
           marriage_anniversary?: string | null
           name?: string
           native_place?: string | null
+          partner_aadhaar_number?: string | null
           partner_age?: number | null
+          partner_documents?: Json | null
           partner_driving_license?: boolean | null
           partner_experience_years?: number | null
+          partner_gender?: string | null
           partner_languages?: string[] | null
           partner_name?: string | null
           partner_phone?: string | null
