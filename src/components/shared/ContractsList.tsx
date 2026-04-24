@@ -326,9 +326,24 @@ function ContractCard({ contract: c, onRefresh, labelMap }: { contract: any; onR
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader><DialogTitle className="text-sm">Cancel Contract</DialogTitle></DialogHeader>
-          <div className="space-y-2">
-            <p className="text-xs text-muted-foreground">Please provide a reason for cancellation:</p>
-            <Input className="h-8 text-xs" placeholder="Reason..." value={cancelReason} onChange={e => setCancelReason(e.target.value)} />
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <Label className="text-xs">Reason for cancellation *</Label>
+              <Input className="h-8 text-xs" placeholder="Reason..." value={cancelReason} onChange={e => setCancelReason(e.target.value)} />
+            </div>
+            {c.requirement_id && (
+              <div className="space-y-1">
+                <Label className="text-xs">What about the requirement?</Label>
+                <Select value={reopenChoice} onValueChange={(v: any) => setReopenChoice(v)}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="reopen">🔄 Reopen — search for another maid</SelectItem>
+                    <SelectItem value="keep">⏸️ Keep closed (do nothing)</SelectItem>
+                    <SelectItem value="lost">❌ Mark as Lost</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="ghost" size="sm" onClick={() => setCancelOpen(false)}>Back</Button>
