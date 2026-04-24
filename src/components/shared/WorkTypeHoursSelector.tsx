@@ -119,6 +119,12 @@ export default function WorkTypeHoursSelector({
           <Label>Working Hours *</Label>
           {isLiveIn ? (
             <Input value="24 Hours (Live-in)" disabled className="bg-muted" />
+          ) : isPartTime && hideHoursForPartTime ? (
+            <Input
+              value={workHours ? `${workHours} Hour${parseFloat(workHours) !== 1 ? "s" : ""} (auto from times)` : "Set start & end time below"}
+              disabled
+              className="bg-muted"
+            />
           ) : (
             <Select value={workHours} onValueChange={onWorkHoursChange} disabled={!workType}>
               <SelectTrigger><SelectValue placeholder={workType ? "Select hours" : "Select work type first"} /></SelectTrigger>
