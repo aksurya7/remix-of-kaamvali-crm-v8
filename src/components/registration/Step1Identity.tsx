@@ -4,11 +4,13 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
 import WorkerTypeBlock from "./WorkerTypeBlock";
+import { ServiceType } from "@/types/maid";
 
 interface Props {
   data: Record<string, any>;
   onChange: (key: string, value: any) => void;
   phoneError?: string;
+  selectedServices?: ServiceType[];
 }
 
 type Status = "idle" | "checking" | "valid" | "duplicate" | "invalid";
@@ -20,7 +22,7 @@ function Icon({ status }: { status: Status }) {
   return null;
 }
 
-export default function Step1Identity({ data, onChange, phoneError }: Props) {
+export default function Step1Identity({ data, onChange, phoneError, selectedServices = [] }: Props) {
   const [phoneStatus, setPhoneStatus] = useState<Status>("idle");
   const [phoneDup, setPhoneDup] = useState<{ name: string; id: string } | null>(null);
   const [aadhaarStatus, setAadhaarStatus] = useState<Status>("idle");
@@ -112,9 +114,9 @@ export default function Step1Identity({ data, onChange, phoneError }: Props) {
         </div>
       </div>
 
-      <WorkerTypeBlock data={data} onChange={onChange} />
+      <WorkerTypeBlock data={data} onChange={onChange} selectedServices={selectedServices} />
 
-      <p className="text-[11px] text-muted-foreground">Identity + worker type. Rest comes in next steps.</p>
+      <p className="text-[11px] text-muted-foreground">Worker type replaces gender. Partner skills appear after Step 2 services.</p>
     </div>
   );
 }

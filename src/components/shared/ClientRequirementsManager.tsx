@@ -450,17 +450,21 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 </Select>
               </div>
 
-              {/* Need Worker Type — Single / Couple / Either */}
+              {/* Need Worker Type — exact match preferred */}
               <div className="space-y-1">
                 <Label className="text-xs">Need Worker Type</Label>
                 <Select value={form.needs_worker_type || "either"} onValueChange={(v) => u("needs_worker_type", v)}>
-                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Either" /></SelectTrigger>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Any" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="single">Single Worker</SelectItem>
-                    <SelectItem value="couple">Couple</SelectItem>
-                    <SelectItem value="either">Either</SelectItem>
+                    <SelectItem value="single_female">Single Female</SelectItem>
+                    <SelectItem value="single_male">Single Male</SelectItem>
+                    <SelectItem value="couple">Couple (combined package salary)</SelectItem>
+                    <SelectItem value="either">Any</SelectItem>
                   </SelectContent>
                 </Select>
+                {form.needs_worker_type === "couple" && (
+                  <p className="text-[10px] italic text-muted-foreground">Budget min/max = combined package for both workers.</p>
+                )}
               </div>
 
               {/* Working Hours */}

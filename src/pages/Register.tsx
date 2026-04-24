@@ -122,6 +122,10 @@ export default function Register() {
         }
       }
 
+      // Auto-derive gender from worker_type (gender removed from UI)
+      const wt = formData.worker_type || "single_female";
+      const derivedGender = wt === "single_male" ? "male" : wt === "couple" ? "mixed" : "female";
+
       const { error } = await supabase.from("maids").insert({
         name: formData.name.trim(),
         phone: phone,
@@ -129,7 +133,7 @@ export default function Register() {
         email: formData.email || null,
         aadhaar_number: formData.aadhaar_number || null,
         age: formData.age ? parseInt(formData.age) : null,
-        gender: formData.gender || "female",
+        gender: derivedGender,
         religion: formData.religion || null,
         photo_url,
         work_area,
@@ -173,12 +177,16 @@ export default function Register() {
         address_state: formData.address_state || null,
         address_pincode: formData.address_pincode || null,
         // Worker type / partner (couple support)
-        worker_type: formData.worker_type || "single_female",
-        partner_name: formData.worker_type === "couple" ? (formData.partner_name || null) : null,
-        partner_age: formData.worker_type === "couple" && formData.partner_age ? parseInt(formData.partner_age) : null,
-        partner_phone: formData.worker_type === "couple" ? (formData.partner_phone || null) : null,
-        partner_skills: formData.worker_type === "couple" ? (formData.partner_skills || []) : [],
-        both_live_in: formData.worker_type === "couple" ? !!formData.both_live_in : false,
+        worker_type: wt,
+        partner_name: wt === "couple" ? (formData.partner_name || null) : null,
+        partner_age: wt === "couple" && formData.partner_age ? parseInt(formData.partner_age) : null,
+        partner_phone: wt === "couple" ? (formData.partner_phone || null) : null,
+        partner_skills: wt === "couple" ? (formData.partner_skills || []) : [], // legacy flat list (kept for compat)
+        partner_skills_detailed: wt === "couple" ? (formData.partner_skills_detailed || {}) : {},
+        partner_experience_years: wt === "couple" && formData.partner_experience_years ? parseInt(formData.partner_experience_years) : null,
+        partner_languages: wt === "couple" ? (formData.partner_languages || []) : [],
+        partner_driving_license: wt === "couple" ? !!formData.partner_driving_license : false,
+        both_live_in: wt === "couple" ? !!formData.both_live_in : false,
       } as any);
 
       if (error) {
@@ -208,7 +216,7 @@ export default function Register() {
           <StepIndicator steps={STEPS} currentStep={step} />
           <Card>
             <CardContent className="p-3 sm:p-4">
-              {step === 0 && <Step1Identity data={formData} onChange={update} phoneError={phoneError} />}
+              {step === 0 && <Step1Identity data={formData} onChange={update} phoneError={phoneError} selectedServices={selectedServices} />}
               {step === 1 && <Step2ServiceSalary data={formData} onChange={update} selectedServices={selectedServices} setSelectedServices={setSelectedServices} primaryService={primaryService} setPrimaryService={setPrimaryService} />}
               {step === 2 && <Step3Availability data={formData} onChange={update} />}
               {step === 3 && <Step4MoreDetails data={formData} onChange={update} />}

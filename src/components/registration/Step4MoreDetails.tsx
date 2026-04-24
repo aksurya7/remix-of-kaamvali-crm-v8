@@ -7,7 +7,7 @@ import DOBAgeInput from "@/components/shared/DOBAgeInput";
 import MaritalStatusSelector from "@/components/shared/MaritalStatusSelector";
 import SmartCombobox from "@/components/SmartCombobox";
 import AddressBlock, { composeAddress } from "@/components/shared/AddressBlock";
-import { useGenders, useReligions } from "@/hooks/useGlobalData";
+import { useReligions } from "@/hooks/useGlobalData";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -19,7 +19,6 @@ interface Props {
 }
 
 export default function Step4MoreDetails({ data, onChange }: Props) {
-  const { genders } = useGenders();
   const { religions } = useReligions();
   const [addressOpen, setAddressOpen] = useState(false);
 
@@ -48,15 +47,6 @@ export default function Step4MoreDetails({ data, onChange }: Props) {
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs">Gender</Label>
-          <Select value={data.gender || ""} onValueChange={(v) => onChange("gender", v)}>
-            <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-            <SelectContent>
-              {genders.map((g) => <SelectItem key={g.id} value={g.name.toLowerCase()}>{g.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
         <div className="space-y-1.5">
           <Label className="text-xs">Religion</Label>
           <Select value={data.religion || ""} onValueChange={(v) => onChange("religion", v)}>
