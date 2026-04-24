@@ -96,9 +96,16 @@ export default function Register() {
       if (formData.worker_type === "couple") {
         if (formData.partner_phone?.trim()) {
           const pp = formData.partner_phone.trim();
-          const { data: bPhoneDup } = await supabase.from("maids").select("id, name").or(`phone.eq.${pp},partner_phone.eq.${pp}`).is("deleted_at", null).limit(1);
-          if (bPhoneDup && bPhoneDup.length > 0) {
-            setDuplicate({ name: `Worker B phone clash with ${(bPhoneDup[0] as any).name}`, id: (bPhoneDup[0] as any).id });
+          const [bPhoneDup, bClientPhoneDup] = await Promise.all([
+            supabase.from("maids").select("id, name").or(`phone.eq.${pp},partner_phone.eq.${pp}`).is("deleted_at", null).limit(1),
+            supabase.from("clients").select("id, client_name").eq("phone", pp).is("deleted_at", null).limit(1),
+          ]);
+          if (bPhoneDup.data && bPhoneDup.data.length > 0) {
+            setDuplicate({ name: `Worker B phone clash with ${(bPhoneDup.data[0] as any).name}`, id: (bPhoneDup.data[0] as any).id });
+            setSaving(false); return;
+          }
+          if (bClientPhoneDup.data && bClientPhoneDup.data.length > 0) {
+            setDuplicate({ name: `Worker B phone is already a client: ${(bClientPhoneDup.data[0] as any).client_name}`, id: (bClientPhoneDup.data[0] as any).id });
             setSaving(false); return;
           }
         }
