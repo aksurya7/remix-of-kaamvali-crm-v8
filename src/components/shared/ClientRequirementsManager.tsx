@@ -514,14 +514,19 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 )}
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs">Budget Min (₹)</Label>
-                <Input type="number" className="h-9 text-xs" value={form.budget_min || ""} onChange={(e) => u("budget_min", e.target.value)} />
+              {/* Budget — uses shared SalaryRangeSelector with admin-managed presets + min<=max validation */}
+              <div className="sm:col-span-2">
+                <SalaryRangeSelector
+                  workType={form.work_type || "full_time"}
+                  min={budgetMinNum || null}
+                  max={budgetMaxNum || null}
+                  onChange={(min, max) => {
+                    u("budget_min", min != null ? String(min) : "");
+                    u("budget_max", max != null ? String(max) : "");
+                  }}
+                />
               </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Budget Max (₹)</Label>
-                <Input type="number" className="h-9 text-xs" value={form.budget_max || ""} onChange={(e) => u("budget_max", e.target.value)} />
-              </div>
+
 
               <div className="space-y-1">
                 <Label className="text-xs">Family Members</Label>
