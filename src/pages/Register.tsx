@@ -261,7 +261,6 @@ export default function Register() {
             <CardContent className="p-3 sm:p-4">
               {isCouple ? (
                 <CoupleWizard
-                  step={step}
                   data={formData}
                   onChange={update}
                   selectedServices={selectedServices}
