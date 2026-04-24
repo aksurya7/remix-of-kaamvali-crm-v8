@@ -57,5 +57,6 @@ DEV_BYPASS_AUTH = true in ProtectedRoute.tsx and Login.tsx for development.
 - [Performance tracking](mem://features/performance-tracking) — Maid registrations by caller
 - [Notifications](mem://features/notifications) — Multi-channel alerts
 - [Bulk data import](mem://features/bulk-data-import) — CSV import with validation
+- [Couple worker module](mem://features/couple-worker-module) — Worker type (single/couple), partner details, match priority
 - [Form Pack Phase 1](mem://features/form-pack-phase-1) — DB-driven salary presets, lead sources, marital status, DOB+age, section-edit dialogs
 - [Blacklist system](mem://features/blacklist-system) — Admin-only blacklist with warnings, match exclusion, list filters
