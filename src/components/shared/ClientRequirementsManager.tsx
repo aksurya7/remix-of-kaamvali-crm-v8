@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import SmartSelect from "@/components/SmartSelect";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
+import MaidPreferencesForm from "@/components/shared/MaidPreferencesForm";
 import PipelineStageBadge from "@/components/shared/PipelineStageBadge";
 import SuggestedMaids from "@/components/shared/SuggestedMaids";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -79,6 +80,15 @@ const EMPTY_FORM: Record<string, any> = {
   selected_dishes: [],
   best_dishes: "",
   needs_worker_type: "either",
+  has_preferences: false,
+  pref_age_min: "",
+  pref_age_max: "",
+  pref_religion: "",
+  pref_caste: "",
+  pref_locations: [],
+  pref_experience: "any",
+  pref_experience_years: "",
+  pref_notes: "",
 };
 
 const DIET_OPTIONS = [
@@ -590,6 +600,19 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                         ))}
                       </div>
                     )}
+                  </div>
+                )}
+              </div>
+
+              {/* Maid Preferences — collapsible toggle */}
+              <div className="space-y-2 sm:col-span-2 rounded-md border p-3">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-medium">✨ Do you have specific maid preferences?</Label>
+                  <Switch checked={form.has_preferences || false} onCheckedChange={(v) => u("has_preferences", v)} />
+                </div>
+                {form.has_preferences && (
+                  <div className="pt-2">
+                    <MaidPreferencesForm form={form} onChange={u} />
                   </div>
                 )}
               </div>
