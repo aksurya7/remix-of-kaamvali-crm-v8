@@ -837,6 +837,31 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                     );
                   })()}
 
+                  {/* Maid Preferences Summary */}
+                  {savedPrefs?.enabled && (
+                    <div className="mt-2 pt-2 border-t">
+                      <p className="text-[10px] text-muted-foreground font-semibold mb-1">✨ Maid Preferences</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(savedPrefs.age_min || savedPrefs.age_max) && (
+                          <Badge variant="outline" className="text-[10px]">Age: {savedPrefs.age_min || "?"}–{savedPrefs.age_max || "?"}</Badge>
+                        )}
+                        {savedPrefs.religion && <Badge variant="outline" className="text-[10px]">Religion: {savedPrefs.religion}</Badge>}
+                        {savedPrefs.community && <Badge variant="outline" className="text-[10px]">Community: {savedPrefs.community}</Badge>}
+                        {savedPrefs.experience && savedPrefs.experience !== "any" && (
+                          <Badge variant="outline" className="text-[10px]">
+                            Exp: {savedPrefs.experience}{savedPrefs.experience_years ? ` (${savedPrefs.experience_years}+ yrs)` : ""}
+                          </Badge>
+                        )}
+                        {(savedPrefs.locations || []).map((loc: string) => (
+                          <Badge key={loc} variant="outline" className="text-[10px]">📍 {loc}</Badge>
+                        ))}
+                      </div>
+                      {savedPrefs.notes && (
+                        <p className="text-[11px] mt-1.5 italic text-muted-foreground">"{savedPrefs.notes}"</p>
+                      )}
+                    </div>
+                  )}
+
                   {req.notes && (
                     <div className="mt-2 pt-2 border-t">
                       <p className="text-[10px] text-muted-foreground">Notes</p>
