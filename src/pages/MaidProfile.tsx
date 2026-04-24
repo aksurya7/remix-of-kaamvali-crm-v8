@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
-import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History, RefreshCw, ShieldBan } from "lucide-react";
+import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History, RefreshCw, ShieldBan, Eye, Download, Image as ImageIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
@@ -27,6 +27,7 @@ import BlacklistDialog from "@/components/shared/BlacklistDialog";
 import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 
 import { useTheme } from "@/components/ThemeProvider";
+import { useUserRole } from "@/hooks/useUserRole";
 
 export default function MaidProfile() {
   const { id } = useParams();
@@ -42,6 +43,7 @@ export default function MaidProfile() {
   const [clientNames, setClientNames] = useState<Record<string, string>>({});
   const { toast } = useToast();
   const { companyPhone } = useTheme();
+  const { role, isAdmin, canDownloadDocs } = useUserRole();
 
   useEffect(() => {
     const fetchMaid = async () => {
@@ -236,20 +238,7 @@ export default function MaidProfile() {
               {(maid as any).aadhaar_number && <Detail label="Aadhaar" value={(maid as any).aadhaar_number} />}
             </div>
 
-            {documents.length > 0 && (
-              <div className="mt-3">
-                <p className="text-xs font-semibold text-muted-foreground mb-1">Documents</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {documents.map((doc: any, i: number) => (
-                    <a key={i} href={doc.url} target="_blank" rel="noopener noreferrer">
-                      <Badge variant="outline" className="text-[10px] gap-1 cursor-pointer hover:bg-muted">
-                        <CheckCircle2 className="h-3 w-3 text-green-500" /> {doc.name || doc.type}
-                      </Badge>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* Documents are now shown in their own role-gated card below */}
           </CardContent>
         </Card>
 

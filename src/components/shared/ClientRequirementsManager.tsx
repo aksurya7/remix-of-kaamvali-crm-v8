@@ -21,8 +21,10 @@ import MaidPreferencesForm from "@/components/shared/MaidPreferencesForm";
 import PipelineStageBadge from "@/components/shared/PipelineStageBadge";
 import SuggestedMaids from "@/components/shared/SuggestedMaids";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import CreateContractDialog from "@/components/shared/CreateContractDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, CheckCircle2, Circle, Search, Sparkles } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, CheckCircle2, Circle, Search, Sparkles, FileText } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 interface Requirement {
@@ -118,7 +120,9 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [pipelineStages, setPipelineStages] = useState<any[]>([]);
   const [clientAddress, setClientAddress] = useState<Record<string, any> | null>(null);
-  const [contractPrompt, setContractPrompt] = useState<{ requirementId: string; maidId: string | null } | null>(null);
+  // Contract trigger popup state
+  const [contractPrompt, setContractPrompt] = useState<{ requirementId: string; assignedMaidId: string | null } | null>(null);
+  const [contractDialog, setContractDialog] = useState<{ requirementId: string; maidId: string } | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
   const { categories, labelMap, iconMap } = useServiceCategories();
@@ -809,6 +813,14 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                         await supabase.from("client_requirements").update(payload).eq("id", req.id);
                         fetchReqs();
                         toast({ title: `Stage → ${stage}` });
+                        // Trigger contract popup when moved into a closed-category stage
+                        const stageObj = pipelineStages.find((s: any) => s.name === stage);
+                        if (stageObj?.category === "closed") {
+                          setContractPrompt({
+                            requirementId: req.id,
+                            assignedMaidId: (req as any).assigned_maid_id || null,
+                          });
+                        }
                       }}
                     />
                     <Button
@@ -1010,6 +1022,48 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
           onConfirm={() => { remove(deleteTarget.id); setDeleteTarget(null); }}
           entityName={deleteTarget.name}
           entityType="requirement"
+        />
+      )}
+
+      {/* Contract trigger: popup when pipeline moves to a closed-category stage */}
+      <AlertDialog open={!!contractPrompt} onOpenChange={(o) => !o && setContractPrompt(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>📄 Create Contract Now?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This requirement just moved to a <span className="font-semibold text-foreground">closed</span> stage.
+              {contractPrompt?.assignedMaidId
+                ? " Would you like to create the contract now using the assigned maid?"
+                : " No maid is assigned to this requirement yet — assign one (via Auto Match) before creating a contract."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Later</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={!contractPrompt?.assignedMaidId}
+              onClick={() => {
+                if (!contractPrompt?.assignedMaidId) return;
+                setContractDialog({
+                  requirementId: contractPrompt.requirementId,
+                  maidId: contractPrompt.assignedMaidId,
+                });
+                setContractPrompt(null);
+              }}
+            >
+              <FileText className="mr-1 h-3 w-3" /> Create Contract
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {contractDialog && (
+        <CreateContractDialog
+          open={!!contractDialog}
+          onClose={() => setContractDialog(null)}
+          clientId={clientId}
+          maidId={contractDialog.maidId}
+          requirementId={contractDialog.requirementId}
+          onCreated={() => { setContractDialog(null); fetchReqs(); }}
         />
       )}
     </div>
