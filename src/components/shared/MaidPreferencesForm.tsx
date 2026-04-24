@@ -12,17 +12,47 @@ interface Props {
 }
 
 export default function MaidPreferencesForm({ form, onChange }: Props) {
+  const ageMin = parseInt(form.pref_age_min) || 0;
+  const ageMax = parseInt(form.pref_age_max) || 0;
+  const ageInvalid = ageMin > 0 && ageMax > 0 && ageMin > ageMax;
+  const ageOutOfRange = (v: number) => v > 0 && (v < 18 || v > 80);
+  const minOOR = ageOutOfRange(ageMin);
+  const maxOOR = ageOutOfRange(ageMax);
+
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label className="text-xs">Age Min</Label>
-            <Input type="number" value={form.pref_age_min || ""} onChange={(e) => onChange("pref_age_min", e.target.value)} placeholder="e.g. 25" />
+            <Input
+              type="number"
+              min={18}
+              max={80}
+              value={form.pref_age_min || ""}
+              onChange={(e) => onChange("pref_age_min", e.target.value)}
+              placeholder="e.g. 25"
+              className={ageInvalid || minOOR ? "border-destructive" : ""}
+            />
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs">Age Max</Label>
-            <Input type="number" value={form.pref_age_max || ""} onChange={(e) => onChange("pref_age_max", e.target.value)} placeholder="e.g. 45" />
+            <Input
+              type="number"
+              min={18}
+              max={80}
+              value={form.pref_age_max || ""}
+              onChange={(e) => onChange("pref_age_max", e.target.value)}
+              placeholder="e.g. 45"
+              className={ageInvalid || maxOOR ? "border-destructive" : ""}
+            />
           </div>
+          {(ageInvalid || minOOR || maxOOR) && (
+            <p className="text-xs text-destructive sm:col-span-2 -mt-2">
+              {ageInvalid
+                ? "Min age cannot be greater than max age"
+                : "Age must be between 18 and 80"}
+            </p>
+          )}
           <div className="space-y-1.5">
             <Label className="text-xs">Preferred Religion</Label>
             <SmartSelect fieldName="religion" value={form.pref_religion || ""} onChange={(v) => onChange("pref_religion", v)} placeholder="Any" />
@@ -61,7 +91,7 @@ export default function MaidPreferencesForm({ form, onChange }: Props) {
           {form.pref_experience === "experienced" && (
             <div className="space-y-1.5">
               <Label className="text-xs">Min Experience (Years)</Label>
-              <Input type="number" value={form.pref_experience_years || ""} onChange={(e) => onChange("pref_experience_years", e.target.value)} placeholder="e.g. 2" />
+              <Input type="number" min={0} max={50} value={form.pref_experience_years || ""} onChange={(e) => onChange("pref_experience_years", e.target.value)} placeholder="e.g. 2" />
             </div>
           )}
           <div className="space-y-1.5 sm:col-span-2">

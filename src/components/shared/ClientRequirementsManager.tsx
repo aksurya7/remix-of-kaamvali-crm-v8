@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import SmartSelect from "@/components/SmartSelect";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
+import SalaryRangeSelector from "@/components/shared/SalaryRangeSelector";
 import MaidPreferencesForm from "@/components/shared/MaidPreferencesForm";
 import PipelineStageBadge from "@/components/shared/PipelineStageBadge";
 import SuggestedMaids from "@/components/shared/SuggestedMaids";
@@ -178,9 +179,24 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     }
   };
 
+  const budgetMinNum = parseInt(form.budget_min) || 0;
+  const budgetMaxNum = parseInt(form.budget_max) || 0;
+  const budgetInvalid = budgetMinNum > 0 && budgetMaxNum > 0 && budgetMinNum > budgetMaxNum;
+  const ageMinNum = parseInt(form.pref_age_min) || 0;
+  const ageMaxNum = parseInt(form.pref_age_max) || 0;
+  const ageInvalid = form.has_preferences && ageMinNum > 0 && ageMaxNum > 0 && ageMinNum > ageMaxNum;
+
   const save = async () => {
     if (!form.service_type) {
       toast({ title: "Select a service", variant: "destructive" });
+      return;
+    }
+    if (budgetInvalid) {
+      toast({ title: "Invalid budget", description: "Min budget cannot be greater than max budget", variant: "destructive" });
+      return;
+    }
+    if (ageInvalid) {
+      toast({ title: "Invalid age range", description: "Min age cannot be greater than max age", variant: "destructive" });
       return;
     }
     const petCounts: Record<string, number> = form.pet_counts || {};
@@ -498,14 +514,19 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 )}
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs">Budget Min (₹)</Label>
-                <Input type="number" className="h-9 text-xs" value={form.budget_min || ""} onChange={(e) => u("budget_min", e.target.value)} />
+              {/* Budget — uses shared SalaryRangeSelector with admin-managed presets + min<=max validation */}
+              <div className="sm:col-span-2">
+                <SalaryRangeSelector
+                  workType={form.work_type || "full_time"}
+                  min={budgetMinNum || null}
+                  max={budgetMaxNum || null}
+                  onChange={(min, max) => {
+                    u("budget_min", min != null ? String(min) : "");
+                    u("budget_max", max != null ? String(max) : "");
+                  }}
+                />
               </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Budget Max (₹)</Label>
-                <Input type="number" className="h-9 text-xs" value={form.budget_max || ""} onChange={(e) => u("budget_max", e.target.value)} />
-              </div>
+
 
               <div className="space-y-1">
                 <Label className="text-xs">Family Members</Label>
@@ -646,8 +667,16 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 <Textarea className="text-xs" rows={2} value={form.notes || ""} onChange={(e) => u("notes", e.target.value)} placeholder="Any specific details..." />
               </div>
             </div>
+            {(budgetInvalid || ageInvalid) && (
+              <div className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+                {budgetInvalid && <p>⚠️ Min budget cannot be greater than max budget.</p>}
+                {ageInvalid && <p>⚠️ Min age cannot be greater than max age.</p>}
+              </div>
+            )}
             <div className="flex gap-2">
-              <Button size="sm" onClick={save}><Check className="mr-1 h-3 w-3" /> {editId ? "Update" : "Save"}</Button>
+              <Button size="sm" onClick={save} disabled={budgetInvalid || ageInvalid}>
+                <Check className="mr-1 h-3 w-3" /> {editId ? "Update" : "Save"}
+              </Button>
               <Button size="sm" variant="ghost" onClick={() => { setShowForm(false); setEditId(null); setForm({ ...EMPTY_FORM }); }}>
                 <X className="mr-1 h-3 w-3" /> Cancel
               </Button>
