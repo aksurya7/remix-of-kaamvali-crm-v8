@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import {
   scoreLocation, scoreSkills, scoreSalary, scoreExperience, scoreLanguage,
-  computeTotalScore, WEIGHTS, type MatchBreakdown, type MatchRequirementInput
+  computeTotalScore, workerTypeBoost, WEIGHTS, type MatchBreakdown, type MatchRequirementInput
 } from "@/lib/matchScoring";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -216,13 +216,14 @@ export default function MatchEngine({ requirement, clientId }: Props) {
           experience: scoreExperience(m),
           language: scoreLanguage(m, clientLanguages),
         };
-        const totalScore = Math.round(
+        const baseScore = Math.round(
           breakdown.location * WEIGHTS.location +
           breakdown.skills * WEIGHTS.skills +
           breakdown.salary * WEIGHTS.salary +
           breakdown.experience * WEIGHTS.experience +
           breakdown.language * WEIGHTS.language
         );
+        const totalScore = Math.min(100, baseScore + workerTypeBoost(m, requirement));
         return { maid: m, totalScore, breakdown };
       });
 

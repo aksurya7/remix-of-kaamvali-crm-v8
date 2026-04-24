@@ -77,6 +77,7 @@ const EMPTY_FORM: Record<string, any> = {
   cuisines: [],
   selected_dishes: [],
   best_dishes: "",
+  needs_worker_type: "either",
 };
 
 const DIET_OPTIONS = [
@@ -211,6 +212,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       baby_age: form.baby_age || null,
       skills: skillsObj,
       cook_details: cookDetails,
+      needs_worker_type: form.needs_worker_type || "either",
     };
 
     if (editId) {
@@ -281,6 +283,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       cuisines: cookD?.cuisines || [],
       selected_dishes: cookD?.selected_dishes || [],
       best_dishes: cookD?.best_dishes || "",
+      needs_worker_type: (r as any).needs_worker_type || "either",
     });
     setEditId(r.id);
     setShowForm(true);
@@ -443,6 +446,19 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                         {wt.key === "part_time" ? `${wt.name} (30 min - 6 hrs)` : wt.key === "full_time" ? `${wt.name} (6-15 hrs)` : wt.key === "live_in" ? `${wt.name} (24 hrs)` : wt.name}
                       </SelectItem>
                     ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Need Worker Type — Single / Couple / Either */}
+              <div className="space-y-1">
+                <Label className="text-xs">Need Worker Type</Label>
+                <Select value={form.needs_worker_type || "either"} onValueChange={(v) => u("needs_worker_type", v)}>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Either" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="single">Single Worker</SelectItem>
+                    <SelectItem value="couple">Couple</SelectItem>
+                    <SelectItem value="either">Either</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
