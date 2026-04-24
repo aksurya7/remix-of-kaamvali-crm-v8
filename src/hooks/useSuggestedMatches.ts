@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   scoreLocation, scoreSkills, scoreSalary, scoreExperience, scoreLanguage,
-  computeTotalScore, passesHardFilters, type MatchBreakdown, type MatchRequirementInput
+  computeTotalScore, passesHardFilters, workerTypeBoost,
+  type MatchBreakdown, type MatchRequirementInput
 } from "@/lib/matchScoring";
 
 export interface SuggestedMatch {
@@ -85,7 +86,7 @@ export function useSuggestedMatches(requirementId: string | null, clientId: stri
           };
           return {
             maid_id: m.id,
-            score: computeTotalScore(breakdown),
+            score: computeTotalScore(breakdown, { workerBoost: workerTypeBoost(m, requirement) }),
             breakdown,
             isShared: alreadySharedIds.has(m.id),
           };
