@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import SmartSelect from "@/components/SmartSelect";
 import ServiceSelector from "@/components/shared/ServiceSelector";
+import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import PipelineStageBadge from "@/components/shared/PipelineStageBadge";
 import SuggestedMaids from "@/components/shared/SuggestedMaids";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -435,19 +436,15 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 <SmartSelect fieldName="location" value={form.location || ""} onChange={(v) => u("location", v)} placeholder="Area" />
               </div>
 
-              {/* Work Type — Part Time → Full Time → Live In */}
-              <div className="space-y-1">
-                <Label className="text-xs">Work Type *</Label>
-                <Select value={form.work_type || ""} onValueChange={handleWorkTypeChange}>
-                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select type" /></SelectTrigger>
-                  <SelectContent>
-                    {dbWorkTypes.map((wt) => (
-                      <SelectItem key={wt.key} value={wt.key}>
-                        {wt.key === "part_time" ? `${wt.name} (30 min - 6 hrs)` : wt.key === "full_time" ? `${wt.name} (6-15 hrs)` : wt.key === "live_in" ? `${wt.name} (24 hrs)` : wt.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              {/* Work Type + Working Hours — shared module */}
+              <div className="sm:col-span-2">
+                <WorkTypeHoursSelector
+                  workType={form.work_type || ""}
+                  workHours={form.hours_needed || ""}
+                  onWorkTypeChange={handleWorkTypeChange}
+                  onWorkHoursChange={(v) => u("hours_needed", v)}
+                  showTimePicker={false}
+                />
               </div>
 
               {/* Need Worker Type — exact match preferred */}
@@ -464,25 +461,6 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 </Select>
                 {form.needs_worker_type === "couple" && (
                   <p className="text-[10px] italic text-muted-foreground">Budget min/max = combined package for both workers.</p>
-                )}
-              </div>
-
-              {/* Working Hours */}
-              <div className="space-y-1">
-                <Label className="text-xs">Working Hours *</Label>
-                {isLiveIn ? (
-                  <Input value="24 Hours (Live-in)" disabled className="h-9 text-xs bg-muted" />
-                ) : (
-                  <Select value={form.hours_needed || ""} onValueChange={(v) => u("hours_needed", v)} disabled={!form.work_type}>
-                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder={form.work_type ? "Select hours" : "Select work type first"} /></SelectTrigger>
-                    <SelectContent>
-                      {hoursOptions.map((h) => (
-                        <SelectItem key={h} value={h}>
-                          {h === "0.5" ? "30 Minutes" : `${h} Hour${parseFloat(h) > 1 ? "s" : ""}`}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
                 )}
               </div>
 
