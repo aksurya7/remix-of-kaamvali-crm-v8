@@ -116,6 +116,22 @@ export default function MaidList() {
     { type: "gender", label: "Gender", icon: "👤", render: "select", options: [
       { value: "female", label: "Female" }, { value: "male", label: "Male" },
     ]},
+    { type: "worker_type", label: "Worker Type", icon: "👫", render: "select", options: [
+      { value: "single_female", label: "Single Female" },
+      { value: "single_male", label: "Single Male" },
+      { value: "couple", label: "Couple" },
+    ]},
+    { type: "couple_skill", label: "Couple Has Skill", icon: "🛠️", render: "select", options: [
+      { value: "driver", label: "Driver" },
+      { value: "cook", label: "Cook" },
+      { value: "gardening", label: "Gardening" },
+      { value: "watchman", label: "Watchman" },
+      { value: "cleaning", label: "Cleaning" },
+      { value: "caretaker", label: "Caretaker" },
+    ]},
+    { type: "couple_live_in", label: "Couple Live-in", icon: "🏠", render: "select", options: [
+      { value: "yes", label: "Both Live-in Only" },
+    ]},
     { type: "hours", label: "Work Hours", icon: "🕐", render: "select", options: [
       { value: "8", label: "8 Hours" }, { value: "10", label: "10 Hours" }, { value: "12", label: "12 Hours" }, { value: "24", label: "24 Hours" },
     ]},
