@@ -120,7 +120,9 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [pipelineStages, setPipelineStages] = useState<any[]>([]);
   const [clientAddress, setClientAddress] = useState<Record<string, any> | null>(null);
-  const [contractPrompt, setContractPrompt] = useState<{ requirementId: string; maidId: string | null } | null>(null);
+  // Contract trigger popup state
+  const [contractPrompt, setContractPrompt] = useState<{ requirementId: string; assignedMaidId: string | null } | null>(null);
+  const [contractDialog, setContractDialog] = useState<{ requirementId: string; maidId: string } | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
   const { categories, labelMap, iconMap } = useServiceCategories();
@@ -811,6 +813,14 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                         await supabase.from("client_requirements").update(payload).eq("id", req.id);
                         fetchReqs();
                         toast({ title: `Stage → ${stage}` });
+                        // Trigger contract popup when moved into a closed-category stage
+                        const stageObj = pipelineStages.find((s: any) => s.name === stage);
+                        if (stageObj?.category === "closed") {
+                          setContractPrompt({
+                            requirementId: req.id,
+                            assignedMaidId: (req as any).assigned_maid_id || null,
+                          });
+                        }
                       }}
                     />
                     <Button
