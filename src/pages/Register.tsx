@@ -85,6 +85,27 @@ export default function Register() {
         if (aDup && aDup.length > 0) { setDuplicate({ name: (aDup[0] as any).name, id: (aDup[0] as any).id }); setSaving(false); return; }
       }
 
+      // Couple: also dedup-check Worker B
+      if (formData.worker_type === "couple") {
+        if (formData.partner_phone?.trim()) {
+          const pp = formData.partner_phone.trim();
+          const { data: bPhoneDup } = await supabase.from("maids").select("id, name").or(`phone.eq.${pp},partner_phone.eq.${pp}`).is("deleted_at", null).limit(1);
+          if (bPhoneDup && bPhoneDup.length > 0) {
+            setDuplicate({ name: `Worker B phone clash with ${(bPhoneDup[0] as any).name}`, id: (bPhoneDup[0] as any).id });
+            setSaving(false); return;
+          }
+        }
+        if (formData.partner_aadhaar_number?.length === 12) {
+          const ba = formData.partner_aadhaar_number;
+          const { data: bADup } = await supabase.from("maids").select("id, name").or(`aadhaar_number.eq.${ba},partner_aadhaar_number.eq.${ba}`).is("deleted_at", null).limit(1);
+          if (bADup && bADup.length > 0) {
+            setDuplicate({ name: `Worker B aadhaar clash with ${(bADup[0] as any).name}`, id: (bADup[0] as any).id });
+            setSaving(false); return;
+          }
+        }
+      }
+
+
       const skills: Record<string, string[]> = {};
       selectedServices.forEach((s) => { const sk = formData[`skills_${s}`]; if (sk?.length) skills[s] = sk; });
 
