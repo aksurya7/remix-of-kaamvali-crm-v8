@@ -117,6 +117,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const [form, setForm] = useState<Record<string, any>>({ ...EMPTY_FORM });
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [pipelineStages, setPipelineStages] = useState<any[]>([]);
+  const [clientAddress, setClientAddress] = useState<Record<string, any> | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
   const { categories, labelMap, iconMap } = useServiceCategories();
@@ -138,11 +139,13 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
 
   useEffect(() => {
     const init = async () => {
-      const [, { data: ps }] = await Promise.all([
+      const [, { data: ps }, { data: cli }] = await Promise.all([
         fetchReqs(),
         supabase.from("pipeline_stages").select("*").order("sort_order"),
+        supabase.from("clients").select("address_flat,address_building,address_landmark,address_area,address_city,address_state,address_pincode,location").eq("id", clientId).maybeSingle(),
       ]);
       if (ps) setPipelineStages(ps);
+      if (cli) setClientAddress(cli);
     };
     init();
   }, [clientId]);
