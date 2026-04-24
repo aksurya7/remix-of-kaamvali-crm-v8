@@ -21,8 +21,10 @@ import MaidPreferencesForm from "@/components/shared/MaidPreferencesForm";
 import PipelineStageBadge from "@/components/shared/PipelineStageBadge";
 import SuggestedMaids from "@/components/shared/SuggestedMaids";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import CreateContractDialog from "@/components/shared/CreateContractDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, CheckCircle2, Circle, Search, Sparkles } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, CheckCircle2, Circle, Search, Sparkles, FileText } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 interface Requirement {
