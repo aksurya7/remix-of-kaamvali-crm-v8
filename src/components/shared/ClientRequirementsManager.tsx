@@ -450,6 +450,19 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 </Select>
               </div>
 
+              {/* Need Worker Type — Single / Couple / Either */}
+              <div className="space-y-1">
+                <Label className="text-xs">Need Worker Type</Label>
+                <Select value={form.needs_worker_type || "either"} onValueChange={(v) => u("needs_worker_type", v)}>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Either" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="single">Single Worker</SelectItem>
+                    <SelectItem value="couple">Couple</SelectItem>
+                    <SelectItem value="either">Either</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               {/* Working Hours */}
               <div className="space-y-1">
                 <Label className="text-xs">Working Hours *</Label>
