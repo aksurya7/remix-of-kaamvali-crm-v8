@@ -122,6 +122,20 @@ export default function Register() {
         }
       }
 
+      // Partner documents (couple only)
+      const partner_documents: { type: string; url: string; name: string }[] = [];
+      if (formData.worker_type === "couple") {
+        for (const docKey of ["partner_photo", "partner_aadhaar_front", "partner_aadhaar_back"]) {
+          if (formData[`${docKey}_file`]) {
+            const file = formData[`${docKey}_file`];
+            const ext = file.name.split(".").pop();
+            const path = `docs/${Date.now()}_${docKey}.${ext}`;
+            const { error: upErr } = await supabase.storage.from("maid-documents").upload(path, file);
+            if (!upErr) partner_documents.push({ type: docKey, url: supabase.storage.from("maid-documents").getPublicUrl(path).data.publicUrl, name: docKey.replace("_", " ") });
+          }
+        }
+      }
+
       // Auto-derive gender from worker_type (gender removed from UI)
       const wt = formData.worker_type || "single_female";
       const derivedGender = wt === "single_male" ? "male" : wt === "couple" ? "mixed" : "female";
