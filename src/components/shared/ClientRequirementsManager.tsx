@@ -186,10 +186,23 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     const petCounts: Record<string, number> = form.pet_counts || {};
     const totalPets = Object.values(petCounts).reduce((a: number, b: number) => a + b, 0);
 
-    // Build skills object
-    const skillsObj: Record<string, string[]> = {};
+    // Build skills object (also embeds maid preferences under reserved _preferences key)
+    const skillsObj: Record<string, any> = {};
     if (form.service_type && (form.skills?.[form.service_type]?.length > 0)) {
       skillsObj[form.service_type] = form.skills[form.service_type];
+    }
+    if (form.has_preferences) {
+      skillsObj._preferences = {
+        enabled: true,
+        age_min: form.pref_age_min ? parseInt(form.pref_age_min) : null,
+        age_max: form.pref_age_max ? parseInt(form.pref_age_max) : null,
+        religion: form.pref_religion || null,
+        community: form.pref_caste || null,
+        locations: form.pref_locations || [],
+        experience: form.pref_experience || "any",
+        experience_years: form.pref_experience_years ? parseInt(form.pref_experience_years) : null,
+        notes: form.pref_notes || null,
+      };
     }
 
     // Build cook_details if cook service
@@ -271,6 +284,8 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     } else {
       parsedHouseType = storedHouse;
     }
+    const allSkills = (r as any).skills || {};
+    const savedPrefs = allSkills._preferences || null;
     setForm({
       service_type: r.service_type,
       location: r.location,
@@ -288,13 +303,22 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       pet_types: r.pet_types || [],
       pet_counts: counts,
       baby_age: r.baby_age || "",
-      skills: (r as any).skills || {},
+      skills: allSkills,
       cook_details: cookD,
       diet_type_list: cookD?.diet_type_list || [],
       cuisines: cookD?.cuisines || [],
       selected_dishes: cookD?.selected_dishes || [],
       best_dishes: cookD?.best_dishes || "",
       needs_worker_type: (r as any).needs_worker_type || "either",
+      has_preferences: !!savedPrefs?.enabled,
+      pref_age_min: savedPrefs?.age_min?.toString() || "",
+      pref_age_max: savedPrefs?.age_max?.toString() || "",
+      pref_religion: savedPrefs?.religion || "",
+      pref_caste: savedPrefs?.community || "",
+      pref_locations: savedPrefs?.locations || [],
+      pref_experience: savedPrefs?.experience || "any",
+      pref_experience_years: savedPrefs?.experience_years?.toString() || "",
+      pref_notes: savedPrefs?.notes || "",
     });
     setEditId(r.id);
     setShowForm(true);
@@ -641,6 +665,15 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
           {requirements.map((req) => {
             const petCounts = (req as any).pet_counts || {};
             const petSummary = Object.entries(petCounts).map(([type, count]) => `${count} ${type}`).join(", ");
+            const reqAllSkills = (req as any).skills || {};
+            const savedPrefs = reqAllSkills._preferences || null;
+            const workerTypeLabel: Record<string, string> = {
+              single_female: "Single Female",
+              single_male: "Single Male",
+              couple: "Couple",
+              either: "Any",
+            };
+            const needsWT = (req as any).needs_worker_type || "either";
 
             return (
               <AccordionItem key={req.id} value={req.id} className="border rounded-lg overflow-hidden">
@@ -651,6 +684,8 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       <Badge className={`text-[10px] ${statusColor(req.status)}`}>{req.status}</Badge>
                       {req.location && <span className="text-[10px] text-muted-foreground flex items-center gap-0.5"><MapPin className="h-3 w-3" />{req.location}</span>}
                       <span className="text-[10px] text-muted-foreground">₹{req.budget_min / 1000}-{req.budget_max / 1000}K</span>
+                      {needsWT !== "either" && <Badge variant="outline" className="text-[9px]">👤 {workerTypeLabel[needsWT]}</Badge>}
+                      {savedPrefs?.enabled && <Badge variant="outline" className="text-[9px]">✨ Preferences</Badge>}
                     </div>
                   </AccordionTrigger>
                   <div className="flex gap-1 shrink-0 ml-2 items-center" onClick={(e) => e.stopPropagation()}>
@@ -731,6 +766,10 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                         <p className="font-medium">{req.baby_age.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</p>
                       </div>
                     )}
+                    <div>
+                      <p className="text-[10px] text-muted-foreground">Need Worker Type</p>
+                      <p className="font-medium">{workerTypeLabel[needsWT]}</p>
+                    </div>
                   </div>
 
                   {/* Skills checklist */}
@@ -797,6 +836,31 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       </div>
                     );
                   })()}
+
+                  {/* Maid Preferences Summary */}
+                  {savedPrefs?.enabled && (
+                    <div className="mt-2 pt-2 border-t">
+                      <p className="text-[10px] text-muted-foreground font-semibold mb-1">✨ Maid Preferences</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(savedPrefs.age_min || savedPrefs.age_max) && (
+                          <Badge variant="outline" className="text-[10px]">Age: {savedPrefs.age_min || "?"}–{savedPrefs.age_max || "?"}</Badge>
+                        )}
+                        {savedPrefs.religion && <Badge variant="outline" className="text-[10px]">Religion: {savedPrefs.religion}</Badge>}
+                        {savedPrefs.community && <Badge variant="outline" className="text-[10px]">Community: {savedPrefs.community}</Badge>}
+                        {savedPrefs.experience && savedPrefs.experience !== "any" && (
+                          <Badge variant="outline" className="text-[10px]">
+                            Exp: {savedPrefs.experience}{savedPrefs.experience_years ? ` (${savedPrefs.experience_years}+ yrs)` : ""}
+                          </Badge>
+                        )}
+                        {(savedPrefs.locations || []).map((loc: string) => (
+                          <Badge key={loc} variant="outline" className="text-[10px]">📍 {loc}</Badge>
+                        ))}
+                      </div>
+                      {savedPrefs.notes && (
+                        <p className="text-[11px] mt-1.5 italic text-muted-foreground">"{savedPrefs.notes}"</p>
+                      )}
+                    </div>
+                  )}
 
                   {req.notes && (
                     <div className="mt-2 pt-2 border-t">
