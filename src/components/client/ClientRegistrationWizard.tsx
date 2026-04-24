@@ -238,6 +238,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
               form={form}
               onChange={u}
               disabled={!!savedClientId}
+              onPhoneStatusChange={setPhoneStatus}
             />
           )}
           {step === 2 && (
