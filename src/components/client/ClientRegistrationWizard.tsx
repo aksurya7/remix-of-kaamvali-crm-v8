@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Check, ChevronRight, ChevronLeft, Zap, SkipForward } from "lucide-react";
 import Step1FastEntry from "./steps/Step1FastEntry";
 import Step2Requirements from "./steps/Step2Requirements";
-import Step3Preferences from "./steps/Step3Preferences";
 import Step4Commercial from "./steps/Step4Commercial";
 import Step5Contract from "./steps/Step5Contract";
 import Step6SpecialDates from "./steps/Step6SpecialDates";
