@@ -1002,7 +1002,8 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
               {/* Need Duration — value + unit */}
               <div className="space-y-1 sm:col-span-2 rounded-md border border-border/60 bg-muted/20 p-3">
                 <Label className="text-xs font-medium">⏳ Need Duration</Label>
-                <div className="grid gap-2 sm:grid-cols-3">
+                <p className="text-[10px] text-muted-foreground -mt-0.5">How long is the service needed?</p>
+                <div className="grid gap-2 sm:grid-cols-2 mt-2">
                   <Input
                     type="number"
                     min="1"
@@ -1027,13 +1028,6 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                     ]}
                     placeholder="Unit"
                     searchPlaceholder="Search unit..."
-                  />
-                  <Input
-                    type="date"
-                    className="h-9 text-xs"
-                    value={form.need_by_date || ""}
-                    onChange={(e) => u("need_by_date", e.target.value)}
-                    title="Need by (optional)"
                   />
                 </div>
                 {/* Smart suggestion only — never auto-saves */}
