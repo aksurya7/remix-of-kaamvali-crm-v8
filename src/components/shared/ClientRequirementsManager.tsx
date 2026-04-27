@@ -14,6 +14,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import SmartSelect from "@/components/SmartSelect";
+import SearchableSelect from "@/components/shared/SearchableSelect";
+import LocationCascade from "@/components/shared/LocationCascade";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import SalaryRangeSelector from "@/components/shared/SalaryRangeSelector";
