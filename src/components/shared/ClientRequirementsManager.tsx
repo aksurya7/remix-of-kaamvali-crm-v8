@@ -385,6 +385,8 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       baby_age: r.baby_age || "",
       skills: allSkills,
       cook_details: cookD,
+      visit_type: cookD?.visit_type || "single_visit",
+      visits_per_day: cookD?.visits_per_day ? String(cookD.visits_per_day) : "",
       diet_type_list: cookD?.diet_type_list || [],
       cuisines: cookD?.cuisines || [],
       selected_dishes: cookD?.selected_dishes || [],
