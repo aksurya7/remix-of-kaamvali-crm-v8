@@ -899,6 +899,11 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       <span className="text-[10px] text-muted-foreground">₹{req.budget_min / 1000}-{req.budget_max / 1000}K</span>
                       {needsWT !== "either" && <Badge variant="outline" className="text-[9px]">👤 {workerTypeLabel[needsWT]}</Badge>}
                       {savedPrefs?.enabled && <Badge variant="outline" className="text-[9px]">✨ Preferences</Badge>}
+                      {(req as any).lead_heat && (
+                        <Badge variant="outline" className="text-[9px]">
+                          {(req as any).lead_heat === "hot" ? "🔥 Hot" : (req as any).lead_heat === "warm" ? "🌤 Warm" : "💬 Just Asking"}
+                        </Badge>
+                      )}
                     </div>
                   </AccordionTrigger>
                   <div className="flex gap-1 shrink-0 ml-2 items-center" onClick={(e) => e.stopPropagation()}>
