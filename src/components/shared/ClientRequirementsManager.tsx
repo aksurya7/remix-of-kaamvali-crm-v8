@@ -86,6 +86,8 @@ const EMPTY_FORM: Record<string, any> = {
   baby_age: "",
   skills: {},
   cook_details: null,
+  visit_type: "single_visit",
+  visits_per_day: "",
   diet_type_list: [],
   cuisines: [],
   selected_dishes: [],
@@ -268,6 +270,8 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     let cookDetails = null;
     if (form.service_type === "cook") {
       cookDetails = {
+        visit_type: form.visit_type || "single_visit",
+        visits_per_day: form.visit_type === "multi_visit" ? (parseInt(form.visits_per_day) || 2) : 1,
         diet_type_list: form.diet_type_list || [],
         cuisines: form.cuisines || [],
         selected_dishes: form.selected_dishes || [],
@@ -275,10 +279,13 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       };
     }
 
+    // Auto-derive single source of truth for short location from structured address
+    const derivedLocation = form.hiring_address_area || form.hiring_address_city || form.location || "";
+
     const payload: any = {
       client_id: clientId,
       service_type: form.service_type,
-      location: form.location || "",
+      location: derivedLocation,
       budget_min: parseInt(form.budget_min) || 0,
       budget_max: parseInt(form.budget_max) || 0,
       hours_needed: form.hours_needed || "8",
@@ -378,6 +385,8 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       baby_age: r.baby_age || "",
       skills: allSkills,
       cook_details: cookD,
+      visit_type: cookD?.visit_type || "single_visit",
+      visits_per_day: cookD?.visits_per_day ? String(cookD.visits_per_day) : "",
       diet_type_list: cookD?.diet_type_list || [],
       cuisines: cookD?.cuisines || [],
       selected_dishes: cookD?.selected_dishes || [],
@@ -511,6 +520,38 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
             {isCook && (
               <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
                 <Label className="text-xs font-semibold">🍳 Cook Details</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px]">Visit Type</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { v: "single_visit", l: "Single Visit / day" },
+                      { v: "multi_visit", l: "Multi Visit / day" },
+                    ].map((opt) => (
+                      <Badge
+                        key={opt.v}
+                        variant={(form.visit_type || "single_visit") === opt.v ? "default" : "outline"}
+                        className="cursor-pointer text-[10px] px-2 py-1"
+                        onClick={() => u("visit_type", opt.v)}
+                      >
+                        {opt.l}
+                      </Badge>
+                    ))}
+                  </div>
+                  {form.visit_type === "multi_visit" && (
+                    <div className="flex items-center gap-2 pt-1">
+                      <Label className="text-[10px] whitespace-nowrap">Visits per day</Label>
+                      <Input
+                        type="number"
+                        min={2}
+                        max={6}
+                        className="h-8 w-20 text-xs"
+                        value={form.visits_per_day || ""}
+                        onChange={(e) => u("visits_per_day", e.target.value)}
+                        placeholder="2"
+                      />
+                    </div>
+                  )}
+                </div>
                 <div className="space-y-2">
                   <Label className="text-[10px]">Diet Type</Label>
                   <div className="flex flex-wrap gap-2">
@@ -630,10 +671,16 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 )}
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs">Location (short)</Label>
-                <SmartSelect fieldName="location" value={form.location || ""} onChange={(v) => u("location", v)} placeholder="Area" />
-              </div>
+              {(form.hiring_address_area || form.hiring_address_city) && (
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground">Short Location (auto)</Label>
+                  <div className="flex items-center gap-1.5 h-9 px-2 rounded-md border bg-muted/30 text-xs text-muted-foreground">
+                    <MapPin className="h-3 w-3" />
+                    <span>{form.hiring_address_area || form.hiring_address_city}</span>
+                    <span className="ml-auto text-[10px] italic">derived from hiring address</span>
+                  </div>
+                </div>
+              )}
 
               {/* Work Type + Working Hours — shared module */}
               <div className="sm:col-span-2">
