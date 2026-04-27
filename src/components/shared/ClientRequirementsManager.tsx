@@ -535,6 +535,50 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
               </div>
             )}
 
+            {/* Cook Details — restored next to Skills (diet/cuisines/dishes only) */}
+            {isCook && (
+              <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
+                <Label className="text-xs font-semibold">🍳 Cook Details</Label>
+                <div className="space-y-2">
+                  <Label className="text-[10px]">Diet Type</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {DIET_OPTIONS.map((opt) => (
+                      <label key={opt.value} className="flex items-center gap-1.5 text-xs cursor-pointer">
+                        <Checkbox checked={(form.diet_type_list || []).includes(opt.value)} onCheckedChange={() => toggleDiet(opt.value)} />
+                        {opt.label}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px]">Cuisines</Label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {dbCuisines.map((c) => (
+                      <Badge key={c.id} variant={selectedCuisines.includes(c.name) ? "default" : "outline"} className="cursor-pointer text-[10px] px-2 py-1" onClick={() => toggleCuisine(c.name)}>
+                        {c.name}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+                {autoDishes.length > 0 && (
+                  <div className="space-y-1">
+                    <Label className="text-[10px] text-muted-foreground">Popular dishes (tap to select):</Label>
+                    <div className="flex flex-wrap gap-1">
+                      {[...new Set(autoDishes)].map((dish) => (
+                        <Badge key={dish} variant={selectedDishes.includes(dish) ? "default" : "outline"} className="cursor-pointer text-[9px] px-1.5 py-0.5" onClick={() => toggleDish(dish)}>
+                          {dish}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <Label className="text-[10px]">Best Dishes / Special Requests</Label>
+                  <Input className="h-8 text-xs" placeholder="e.g. Paneer Butter Masala, Biryani" value={form.best_dishes || ""} onChange={(e) => u("best_dishes", e.target.value)} />
+                </div>
+              </div>
+            )}
+
             <div className="grid gap-3 sm:grid-cols-2">
               {/* Hiring Address — single editable block */}
               <div className="sm:col-span-2 space-y-2 rounded-md border p-3">
@@ -602,11 +646,10 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 />
               </div>
 
-              {/* Cook Details — appears after Work Type because logic depends on it */}
+              {/* Cook Visit Logic — only Single/Multi visit + meals, placed below Work Type */}
               {isCook && (
                 <div className="sm:col-span-2 space-y-3 rounded-md border border-border bg-muted/30 p-3">
-                  <Label className="text-xs font-semibold">🍳 Cook Details</Label>
-                  {/* Visit logic — only for Cook + Part Time */}
+                  <Label className="text-xs font-semibold">🍳 Cook Visit & Meals</Label>
                   {form.work_type === "part_time" ? (
                     <div className="space-y-2">
                       <div className="space-y-1.5">
@@ -681,7 +724,6 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                                   const visitKey = `visit_${idx + 1}`;
                                   const mapping: Record<string, string[]> = form.meals_per_visit || {};
                                   const selected: string[] = mapping[visitKey] || [];
-                                  // Build set of meals already used by EARLIER visits
                                   const usedEarlier = new Set<string>();
                                   for (let j = 0; j < idx; j++) {
                                     const k = `visit_${j + 1}`;
@@ -718,7 +760,6 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       )}
                     </div>
                   ) : (
-                    /* Cook + Full Time / Live-in: only meals needed */
                     <div className="space-y-1">
                       <Label className="text-[10px]">Meals Needed (optional)</Label>
                       <div className="flex flex-wrap gap-2">
@@ -750,43 +791,6 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       )}
                     </div>
                   )}
-                  <div className="space-y-2">
-                    <Label className="text-[10px]">Diet Type</Label>
-                    <div className="flex flex-wrap gap-2">
-                      {DIET_OPTIONS.map((opt) => (
-                        <label key={opt.value} className="flex items-center gap-1.5 text-xs cursor-pointer">
-                          <Checkbox checked={(form.diet_type_list || []).includes(opt.value)} onCheckedChange={() => toggleDiet(opt.value)} />
-                          {opt.label}
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-[10px]">Cuisines</Label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {dbCuisines.map((c) => (
-                        <Badge key={c.id} variant={selectedCuisines.includes(c.name) ? "default" : "outline"} className="cursor-pointer text-[10px] px-2 py-1" onClick={() => toggleCuisine(c.name)}>
-                          {c.name}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                  {autoDishes.length > 0 && (
-                    <div className="space-y-1">
-                      <Label className="text-[10px] text-muted-foreground">Popular dishes (tap to select):</Label>
-                      <div className="flex flex-wrap gap-1">
-                        {[...new Set(autoDishes)].map((dish) => (
-                          <Badge key={dish} variant={selectedDishes.includes(dish) ? "default" : "outline"} className="cursor-pointer text-[9px] px-1.5 py-0.5" onClick={() => toggleDish(dish)}>
-                            {dish}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  <div className="space-y-1">
-                    <Label className="text-[10px]">Best Dishes / Special Requests</Label>
-                    <Input className="h-8 text-xs" placeholder="e.g. Paneer Butter Masala, Biryani" value={form.best_dishes || ""} onChange={(e) => u("best_dishes", e.target.value)} />
-                  </div>
                 </div>
               )}
 
