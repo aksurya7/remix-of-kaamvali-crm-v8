@@ -81,6 +81,7 @@ const EMPTY_FORM: Record<string, any> = {
   house_type: "",
   bhk_type: "",
   hiring_timeline: "",
+  start_offset_value: "",
   has_pets: false,
   pet_types: [],
   pet_counts: {},
