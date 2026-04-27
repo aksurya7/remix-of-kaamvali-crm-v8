@@ -47,6 +47,12 @@ interface Requirement {
   baby_age: string | null;
   skills: Record<string, string[]>;
   cook_details: any;
+  duration_value?: number | null;
+  duration_unit?: string | null;
+  need_by_date?: string | null;
+  lead_heat?: string | null;
+  start_time?: string | null;
+  end_time?: string | null;
 }
 
 const HOUSE_TYPES = ["Flat", "Row House", "Bungalow", "Villa", "Other"];
@@ -92,6 +98,12 @@ const EMPTY_FORM: Record<string, any> = {
   pref_experience: "any",
   pref_experience_years: "",
   pref_notes: "",
+  duration_value: "",
+  duration_unit: "",
+  need_by_date: "",
+  lead_heat: "",
+  start_time: "",
+  end_time: "",
 };
 
 const DIET_OPTIONS = [
@@ -269,6 +281,12 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       hiring_address_city: form.hiring_address_city || null,
       hiring_address_state: form.hiring_address_state || null,
       hiring_address_pincode: form.hiring_address_pincode || null,
+      duration_value: form.duration_value ? parseInt(form.duration_value) : null,
+      duration_unit: form.duration_unit || null,
+      need_by_date: form.need_by_date || null,
+      lead_heat: form.lead_heat || null,
+      start_time: form.start_time || null,
+      end_time: form.end_time || null,
     };
 
     if (editId) {
@@ -359,6 +377,12 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       hiring_address_city: (r as any).hiring_address_city || "",
       hiring_address_state: (r as any).hiring_address_state || "",
       hiring_address_pincode: (r as any).hiring_address_pincode || "",
+      duration_value: (r as any).duration_value != null ? String((r as any).duration_value) : "",
+      duration_unit: (r as any).duration_unit || "",
+      need_by_date: (r as any).need_by_date || "",
+      lead_heat: (r as any).lead_heat || "",
+      start_time: (r as any).start_time || "",
+      end_time: (r as any).end_time || "",
     });
     setEditId(r.id);
     setShowForm(true);
@@ -579,7 +603,11 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                   workHours={form.hours_needed || ""}
                   onWorkTypeChange={handleWorkTypeChange}
                   onWorkHoursChange={(v) => u("hours_needed", v)}
-                  showTimePicker={false}
+                  startTime={form.start_time || ""}
+                  endTime={form.end_time || ""}
+                  onStartTimeChange={(v) => u("start_time", v)}
+                  onEndTimeChange={(v) => u("end_time", v)}
+                  showTimePicker={true}
                 />
               </div>
 
@@ -659,6 +687,63 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 </Select>
               </div>
 
+              {/* Need Duration — value + unit */}
+              <div className="space-y-1 sm:col-span-2 rounded-md border border-border/60 bg-muted/20 p-3">
+                <Label className="text-xs font-medium">⏳ Need Duration</Label>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <Input
+                    type="number"
+                    min="1"
+                    className="h-9 text-xs"
+                    placeholder="e.g. 3"
+                    value={form.duration_value || ""}
+                    onChange={(e) => u("duration_value", e.target.value)}
+                    disabled={form.duration_unit === "flexible"}
+                  />
+                  <Select
+                    value={form.duration_unit || ""}
+                    onValueChange={(v) => {
+                      u("duration_unit", v);
+                      if (v === "flexible") u("duration_value", "");
+                    }}
+                  >
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Unit" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="day">Day(s)</SelectItem>
+                      <SelectItem value="week">Week(s)</SelectItem>
+                      <SelectItem value="month">Month(s)</SelectItem>
+                      <SelectItem value="year">Year(s)</SelectItem>
+                      <SelectItem value="flexible">Flexible</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    type="date"
+                    className="h-9 text-xs"
+                    value={form.need_by_date || ""}
+                    onChange={(e) => u("need_by_date", e.target.value)}
+                    title="Need by (optional)"
+                  />
+                </div>
+                {/* Smart suggestion only — never auto-saves */}
+                {(() => {
+                  const v = parseInt(form.duration_value) || 0;
+                  const unit = form.duration_unit;
+                  const totalDays =
+                    unit === "day" ? v :
+                    unit === "week" ? v * 7 :
+                    unit === "month" ? v * 30 :
+                    unit === "year" ? v * 365 : 0;
+                  if (v > 0 && totalDays > 0 && totalDays <= 30) {
+                    return (
+                      <p className="text-[10px] text-amber-600 dark:text-amber-400 italic pt-1">
+                        💡 Short duration — consider marking client as "Not Legit" in Lead Qualification.
+                      </p>
+                    );
+                  }
+                  return null;
+                })()}
+              </div>
+
               <div className="space-y-1">
                 <Label className="text-xs">Status</Label>
                 <Select value={form.status || "open"} onValueChange={(v) => u("status", v)}>
@@ -668,6 +753,19 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                     <SelectItem value="in_progress">In Progress</SelectItem>
                     <SelectItem value="won">Won</SelectItem>
                     <SelectItem value="lost">Lost</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Lead Heat — per requirement (urgency) */}
+              <div className="space-y-1">
+                <Label className="text-xs">🔥 Lead Heat</Label>
+                <Select value={form.lead_heat || ""} onValueChange={(v) => u("lead_heat", v)}>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Not set" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="hot">🔥 Hot</SelectItem>
+                    <SelectItem value="warm">🌤 Warm</SelectItem>
+                    <SelectItem value="just_asking">💬 Just Asking</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -801,6 +899,11 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       <span className="text-[10px] text-muted-foreground">₹{req.budget_min / 1000}-{req.budget_max / 1000}K</span>
                       {needsWT !== "either" && <Badge variant="outline" className="text-[9px]">👤 {workerTypeLabel[needsWT]}</Badge>}
                       {savedPrefs?.enabled && <Badge variant="outline" className="text-[9px]">✨ Preferences</Badge>}
+                      {(req as any).lead_heat && (
+                        <Badge variant="outline" className="text-[9px]">
+                          {(req as any).lead_heat === "hot" ? "🔥 Hot" : (req as any).lead_heat === "warm" ? "🌤 Warm" : "💬 Just Asking"}
+                        </Badge>
+                      )}
                     </div>
                   </AccordionTrigger>
                   <div className="flex gap-1 shrink-0 ml-2 items-center" onClick={(e) => e.stopPropagation()}>
@@ -875,6 +978,28 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       <div>
                         <p className="text-[10px] text-muted-foreground">Hiring Timeline</p>
                         <p className="font-medium">{req.hiring_timeline.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</p>
+                      </div>
+                    )}
+                    {((req as any).duration_value || (req as any).duration_unit) && (
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">⏳ Need Duration</p>
+                        <p className="font-medium">
+                          {(req as any).duration_unit === "flexible"
+                            ? "Flexible"
+                            : `${(req as any).duration_value || ""} ${(req as any).duration_unit || ""}`.trim()}
+                        </p>
+                      </div>
+                    )}
+                    {(req as any).need_by_date && (
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">📅 Need By</p>
+                        <p className="font-medium">{new Date((req as any).need_by_date).toLocaleDateString()}</p>
+                      </div>
+                    )}
+                    {((req as any).start_time || (req as any).end_time) && (
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">🕒 Daily Timing</p>
+                        <p className="font-medium">{(req as any).start_time || "?"} – {(req as any).end_time || "?"}</p>
                       </div>
                     )}
                     {req.has_pets && petSummary && (

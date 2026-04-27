@@ -1,0 +1,1 @@
+ALTER TABLE public.client_requirements DROP COLUMN IF EXISTS lead_type;
