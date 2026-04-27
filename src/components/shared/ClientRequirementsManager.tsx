@@ -281,6 +281,12 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       hiring_address_city: form.hiring_address_city || null,
       hiring_address_state: form.hiring_address_state || null,
       hiring_address_pincode: form.hiring_address_pincode || null,
+      duration_value: form.duration_value ? parseInt(form.duration_value) : null,
+      duration_unit: form.duration_unit || null,
+      need_by_date: form.need_by_date || null,
+      lead_heat: form.lead_heat || null,
+      start_time: form.start_time || null,
+      end_time: form.end_time || null,
     };
 
     if (editId) {
