@@ -837,16 +837,14 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
               </div>
 
               <div className="space-y-1">
-                <Label className="text-xs">Status</Label>
-                <Select value={form.status || "open"} onValueChange={(v) => u("status", v)}>
-                  <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="open">Open</SelectItem>
-                    <SelectItem value="in_progress">In Progress</SelectItem>
-                    <SelectItem value="won">Won</SelectItem>
-                    <SelectItem value="lost">Lost</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label className="text-xs">Requirement Status</Label>
+                <SearchableSelect
+                  value={form.pipeline_stage || "Fresh"}
+                  onChange={(v) => u("pipeline_stage", v)}
+                  options={pipelineStages.map((s: any) => ({ value: s.name, label: s.name }))}
+                  placeholder="Select stage"
+                  className="h-9 text-xs"
+                />
               </div>
 
               {/* Lead Heat — per requirement (urgency) */}
