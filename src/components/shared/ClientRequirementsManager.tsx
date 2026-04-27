@@ -89,6 +89,8 @@ const EMPTY_FORM: Record<string, any> = {
   cook_details: null,
   visit_type: "single_visit",
   visits_per_day: "",
+  meals_required: [],
+  meals_per_visit: {},
   diet_type_list: [],
   cuisines: [],
   selected_dishes: [],
