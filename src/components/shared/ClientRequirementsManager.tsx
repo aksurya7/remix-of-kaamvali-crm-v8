@@ -187,7 +187,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   })();
 
   const applyPreviousAddress = () => {
-    const r = previousRequirementAddress;
+    const r: any = previousRequirementAddress;
     if (!r) return;
     setForm((p) => ({
       ...p,
