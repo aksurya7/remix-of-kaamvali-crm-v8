@@ -139,6 +139,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [pipelineStages, setPipelineStages] = useState<any[]>([]);
   const [clientAddress, setClientAddress] = useState<Record<string, any> | null>(null);
+  const [addressSource, setAddressSource] = useState<"previous" | "profile" | null>(null);
   // Contract trigger popup state
   const [contractPrompt, setContractPrompt] = useState<{ requirementId: string; assignedMaidId: string | null } | null>(null);
   const [contractDialog, setContractDialog] = useState<{ requirementId: string; maidId: string } | null>(null);
