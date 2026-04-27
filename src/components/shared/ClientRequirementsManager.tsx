@@ -376,6 +376,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       hours_needed: r.hours_needed,
       work_type: r.work_type,
       status: r.status,
+      pipeline_stage: (r as any).pipeline_stage || "Fresh",
       notes: r.notes || "",
       family_members: r.family_members?.toString() || "",
       house_type: parsedHouseType,
