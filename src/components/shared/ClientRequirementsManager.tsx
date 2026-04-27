@@ -687,8 +687,62 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 </Select>
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs">Status</Label>
+              {/* Need Duration — value + unit */}
+              <div className="space-y-1 sm:col-span-2 rounded-md border border-border/60 bg-muted/20 p-3">
+                <Label className="text-xs font-medium">⏳ Need Duration</Label>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <Input
+                    type="number"
+                    min="1"
+                    className="h-9 text-xs"
+                    placeholder="e.g. 3"
+                    value={form.duration_value || ""}
+                    onChange={(e) => u("duration_value", e.target.value)}
+                    disabled={form.duration_unit === "flexible"}
+                  />
+                  <Select
+                    value={form.duration_unit || ""}
+                    onValueChange={(v) => {
+                      u("duration_unit", v);
+                      if (v === "flexible") u("duration_value", "");
+                    }}
+                  >
+                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Unit" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="day">Day(s)</SelectItem>
+                      <SelectItem value="week">Week(s)</SelectItem>
+                      <SelectItem value="month">Month(s)</SelectItem>
+                      <SelectItem value="year">Year(s)</SelectItem>
+                      <SelectItem value="flexible">Flexible</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    type="date"
+                    className="h-9 text-xs"
+                    value={form.need_by_date || ""}
+                    onChange={(e) => u("need_by_date", e.target.value)}
+                    title="Need by (optional)"
+                  />
+                </div>
+                {/* Smart suggestion only — never auto-saves */}
+                {(() => {
+                  const v = parseInt(form.duration_value) || 0;
+                  const unit = form.duration_unit;
+                  const totalDays =
+                    unit === "day" ? v :
+                    unit === "week" ? v * 7 :
+                    unit === "month" ? v * 30 :
+                    unit === "year" ? v * 365 : 0;
+                  if (v > 0 && totalDays > 0 && totalDays <= 30) {
+                    return (
+                      <p className="text-[10px] text-amber-600 dark:text-amber-400 italic pt-1">
+                        💡 Short duration — consider marking client as "Not Legit" in Lead Qualification.
+                      </p>
+                    );
+                  }
+                  return null;
+                })()}
+              </div>
                 <Select value={form.status || "open"} onValueChange={(v) => u("status", v)}>
                   <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
