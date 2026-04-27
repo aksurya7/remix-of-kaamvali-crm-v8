@@ -431,6 +431,20 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       house_type: parsedHouseType,
       bhk_type: parsedBhkType,
       hiring_timeline: r.hiring_timeline || "",
+      start_offset_value: (() => {
+        const t = r.hiring_timeline;
+        const nbd = (r as any).need_by_date;
+        if (!nbd || !["in_days", "in_weeks", "in_months"].includes(t || "")) return "";
+        const target = new Date(nbd);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        target.setHours(0, 0, 0, 0);
+        const diffDays = Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        if (t === "in_days") return String(Math.max(1, diffDays));
+        if (t === "in_weeks") return String(Math.max(1, Math.round(diffDays / 7)));
+        if (t === "in_months") return String(Math.max(1, Math.round(diffDays / 30)));
+        return "";
+      })(),
       has_pets: r.has_pets || false,
       pet_types: r.pet_types || [],
       pet_counts: counts,
