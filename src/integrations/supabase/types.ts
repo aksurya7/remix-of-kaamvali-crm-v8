@@ -275,6 +275,9 @@ export type Database = {
           client_id: string
           cook_details: Json | null
           created_at: string
+          duration_unit: string | null
+          duration_value: number | null
+          end_time: string | null
           family_members: number | null
           has_pets: boolean | null
           hiring_address_area: string | null
@@ -290,7 +293,10 @@ export type Database = {
           hours_needed: string
           house_type: string | null
           id: string
+          lead_heat: string | null
+          lead_type: string | null
           location: string
+          need_by_date: string | null
           needs_worker_type: string | null
           notes: string | null
           pet_count: number | null
@@ -300,6 +306,7 @@ export type Database = {
           pipeline_stage: string | null
           service_type: string
           skills: Json | null
+          start_time: string | null
           status: string
           stay_type: string | null
           updated_at: string
@@ -314,6 +321,9 @@ export type Database = {
           client_id: string
           cook_details?: Json | null
           created_at?: string
+          duration_unit?: string | null
+          duration_value?: number | null
+          end_time?: string | null
           family_members?: number | null
           has_pets?: boolean | null
           hiring_address_area?: string | null
@@ -329,7 +339,10 @@ export type Database = {
           hours_needed?: string
           house_type?: string | null
           id?: string
+          lead_heat?: string | null
+          lead_type?: string | null
           location?: string
+          need_by_date?: string | null
           needs_worker_type?: string | null
           notes?: string | null
           pet_count?: number | null
@@ -339,6 +352,7 @@ export type Database = {
           pipeline_stage?: string | null
           service_type: string
           skills?: Json | null
+          start_time?: string | null
           status?: string
           stay_type?: string | null
           updated_at?: string
@@ -353,6 +367,9 @@ export type Database = {
           client_id?: string
           cook_details?: Json | null
           created_at?: string
+          duration_unit?: string | null
+          duration_value?: number | null
+          end_time?: string | null
           family_members?: number | null
           has_pets?: boolean | null
           hiring_address_area?: string | null
@@ -368,7 +385,10 @@ export type Database = {
           hours_needed?: string
           house_type?: string | null
           id?: string
+          lead_heat?: string | null
+          lead_type?: string | null
           location?: string
+          need_by_date?: string | null
           needs_worker_type?: string | null
           notes?: string | null
           pet_count?: number | null
@@ -378,6 +398,7 @@ export type Database = {
           pipeline_stage?: string | null
           service_type?: string
           skills?: Json | null
+          start_time?: string | null
           status?: string
           stay_type?: string | null
           updated_at?: string
