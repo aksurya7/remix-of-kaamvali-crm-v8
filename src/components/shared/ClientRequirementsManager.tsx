@@ -627,32 +627,47 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
               <div className="sm:col-span-2 space-y-2 rounded-md border p-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <Label className="text-xs font-medium">📍 Hiring Address</Label>
-                  {hasSavedClientAddress && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-7 text-[11px]"
-                      onClick={() => {
-                        u("hiring_address_flat", clientAddress?.address_flat || "");
-                        u("hiring_address_building", clientAddress?.address_building || "");
-                        u("hiring_address_landmark", clientAddress?.address_landmark || "");
-                        u("hiring_address_area", clientAddress?.address_area || "");
-                        u("hiring_address_city", clientAddress?.address_city || "");
-                        u("hiring_address_state", clientAddress?.address_state || "");
-                        u("hiring_address_pincode", clientAddress?.address_pincode || "");
-                        toast({ title: "Saved address copied", description: "You can edit these fields without affecting the client profile." });
-                      }}
-                    >
-                      <MapPin className="mr-1 h-3 w-3" /> Use Saved Address
-                    </Button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {!editId && previousRequirementAddress && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[11px]"
+                        onClick={() => {
+                          applyPreviousAddress();
+                          toast({ title: "Copied from last requirement", description: "Edits here won't change previous requirements." });
+                        }}
+                      >
+                        <MapPin className="mr-1 h-3 w-3" /> Use Previous Address
+                      </Button>
+                    )}
+                    {!editId && !previousRequirementAddress && hasSavedClientAddress && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[11px]"
+                        onClick={() => {
+                          applyClientProfileAddress();
+                          toast({ title: "Copied from client profile", description: "Edits here won't change the client profile." });
+                        }}
+                      >
+                        <MapPin className="mr-1 h-3 w-3" /> Use Client Profile Address
+                      </Button>
+                    )}
+                  </div>
                 </div>
+                {addressSource && !editId && (
+                  <p className="text-[10px] text-muted-foreground italic">
+                    {addressSource === "previous" ? "Copied from last requirement" : "Copied from client profile"}
+                  </p>
+                )}
                 <div className="space-y-2 pt-1">
                   <div className="grid gap-2 sm:grid-cols-3">
-                    <Input className="h-9 text-xs" placeholder="Flat / Room" value={form.hiring_address_flat || ""} onChange={(e) => u("hiring_address_flat", e.target.value)} />
-                    <Input className="h-9 text-xs" placeholder="Building / Street" value={form.hiring_address_building || ""} onChange={(e) => u("hiring_address_building", e.target.value)} />
-                    <Input className="h-9 text-xs" placeholder="Landmark" value={form.hiring_address_landmark || ""} onChange={(e) => u("hiring_address_landmark", e.target.value)} />
+                    <Input className="h-9 text-xs" placeholder="Flat / Room" value={form.hiring_address_flat || ""} onChange={(e) => { u("hiring_address_flat", e.target.value); setAddressSource(null); }} />
+                    <Input className="h-9 text-xs" placeholder="Building / Street" value={form.hiring_address_building || ""} onChange={(e) => { u("hiring_address_building", e.target.value); setAddressSource(null); }} />
+                    <Input className="h-9 text-xs" placeholder="Landmark" value={form.hiring_address_landmark || ""} onChange={(e) => { u("hiring_address_landmark", e.target.value); setAddressSource(null); }} />
                   </div>
                   <LocationCascade
                     hideCountry
@@ -669,6 +684,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       u("hiring_address_city", next.city || "");
                       u("hiring_address_area", next.area || "");
                       u("hiring_address_pincode", next.pincode || "");
+                      setAddressSource(null);
                     }}
                   />
                 </div>
