@@ -1294,8 +1294,18 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                     )}
                     {req.hiring_timeline && (
                       <div>
-                        <p className="text-[10px] text-muted-foreground">Hiring Timeline</p>
-                        <p className="font-medium">{req.hiring_timeline.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</p>
+                        <p className="text-[10px] text-muted-foreground">📅 Start Need</p>
+                        <p className="font-medium">
+                          {({
+                            immediate: "Immediately",
+                            in_days: "In Days",
+                            in_weeks: "In Weeks",
+                            in_months: "In Months",
+                            specific_date: "Specific Date",
+                            flexible: "Flexible",
+                          } as Record<string, string>)[req.hiring_timeline] ||
+                            req.hiring_timeline.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+                        </p>
                       </div>
                     )}
                     {((req as any).duration_value || (req as any).duration_unit) && (
