@@ -283,7 +283,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     const payload: any = {
       client_id: clientId,
       service_type: form.service_type,
-      location: form.location || "",
+      location: derivedLocation,
       budget_min: parseInt(form.budget_min) || 0,
       budget_max: parseInt(form.budget_max) || 0,
       hours_needed: form.hours_needed || "8",
