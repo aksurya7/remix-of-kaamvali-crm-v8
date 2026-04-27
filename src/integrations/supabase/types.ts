@@ -294,7 +294,6 @@ export type Database = {
           house_type: string | null
           id: string
           lead_heat: string | null
-          lead_type: string | null
           location: string
           need_by_date: string | null
           needs_worker_type: string | null
@@ -340,7 +339,6 @@ export type Database = {
           house_type?: string | null
           id?: string
           lead_heat?: string | null
-          lead_type?: string | null
           location?: string
           need_by_date?: string | null
           needs_worker_type?: string | null
@@ -386,7 +384,6 @@ export type Database = {
           house_type?: string | null
           id?: string
           lead_heat?: string | null
-          lead_type?: string | null
           location?: string
           need_by_date?: string | null
           needs_worker_type?: string | null
