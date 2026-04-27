@@ -683,7 +683,13 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
 
               <div className="space-y-1">
                 <Label className="text-xs">Family Members</Label>
-                <Input type="number" className="h-9 text-xs" placeholder="e.g. 4" value={form.family_members || ""} onChange={(e) => u("family_members", e.target.value)} />
+                <SearchableSelect
+                  value={form.family_members || ""}
+                  onChange={(v) => u("family_members", v)}
+                  options={["1", "2", "3", "4", "5", "6", "7", "8", "9", "10+"]}
+                  placeholder="Select"
+                  searchPlaceholder="Search..."
+                />
               </div>
 
               <div className="space-y-1">
