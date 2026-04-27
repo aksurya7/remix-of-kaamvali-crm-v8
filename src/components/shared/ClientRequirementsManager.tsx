@@ -671,10 +671,16 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 )}
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs">Location (short)</Label>
-                <SmartSelect fieldName="location" value={form.location || ""} onChange={(v) => u("location", v)} placeholder="Area" />
-              </div>
+              {(form.hiring_address_area || form.hiring_address_city) && (
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground">Short Location (auto)</Label>
+                  <div className="flex items-center gap-1.5 h-9 px-2 rounded-md border bg-muted/30 text-xs text-muted-foreground">
+                    <MapPin className="h-3 w-3" />
+                    <span>{form.hiring_address_area || form.hiring_address_city}</span>
+                    <span className="ml-auto text-[10px] italic">derived from hiring address</span>
+                  </div>
+                </div>
+              )}
 
               {/* Work Type + Working Hours — shared module */}
               <div className="sm:col-span-2">
