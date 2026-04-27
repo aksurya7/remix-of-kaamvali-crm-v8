@@ -530,38 +530,136 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
             {isCook && (
               <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
                 <Label className="text-xs font-semibold">🍳 Cook Details</Label>
-                <div className="space-y-1.5">
-                  <Label className="text-[10px]">Visit Type</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      { v: "single_visit", l: "Single Visit / day" },
-                      { v: "multi_visit", l: "Multi Visit / day" },
-                    ].map((opt) => (
-                      <Badge
-                        key={opt.v}
-                        variant={(form.visit_type || "single_visit") === opt.v ? "default" : "outline"}
-                        className="cursor-pointer text-[10px] px-2 py-1"
-                        onClick={() => u("visit_type", opt.v)}
-                      >
-                        {opt.l}
-                      </Badge>
-                    ))}
-                  </div>
-                  {form.visit_type === "multi_visit" && (
-                    <div className="flex items-center gap-2 pt-1">
-                      <Label className="text-[10px] whitespace-nowrap">Visits per day</Label>
-                      <Input
-                        type="number"
-                        min={2}
-                        max={6}
-                        className="h-8 w-20 text-xs"
-                        value={form.visits_per_day || ""}
-                        onChange={(e) => u("visits_per_day", e.target.value)}
-                        placeholder="2"
-                      />
+                {/* Visit logic — only for Cook + Part Time */}
+                {form.work_type === "part_time" ? (
+                  <div className="space-y-2">
+                    <div className="space-y-1.5">
+                      <Label className="text-[10px]">Visit Style</Label>
+                      <div className="flex flex-wrap gap-2">
+                        {[
+                          { v: "single_visit", l: "Single Visit / Day" },
+                          { v: "multi_visit", l: "Multi Visit / Day" },
+                        ].map((opt) => (
+                          <Badge
+                            key={opt.v}
+                            variant={(form.visit_type || "single_visit") === opt.v ? "default" : "outline"}
+                            className="cursor-pointer text-[10px] px-2 py-1"
+                            onClick={() => u("visit_type", opt.v)}
+                          >
+                            {opt.l}
+                          </Badge>
+                        ))}
+                      </div>
                     </div>
-                  )}
-                </div>
+
+                    {(form.visit_type || "single_visit") === "single_visit" && (
+                      <div className="space-y-1">
+                        <Label className="text-[10px]">Meals Required</Label>
+                        <div className="flex flex-wrap gap-2">
+                          {["Breakfast", "Lunch", "Dinner"].map((m) => {
+                            const arr: string[] = form.meals_required || [];
+                            const checked = arr.includes(m);
+                            return (
+                              <Badge
+                                key={m}
+                                variant={checked ? "default" : "outline"}
+                                className="cursor-pointer text-[10px] px-2 py-1"
+                                onClick={() =>
+                                  u(
+                                    "meals_required",
+                                    checked ? arr.filter((x) => x !== m) : [...arr, m]
+                                  )
+                                }
+                              >
+                                {m}
+                              </Badge>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {form.visit_type === "multi_visit" && (
+                      <div className="space-y-2">
+                        <div className="space-y-1">
+                          <Label className="text-[10px]">Number of Visits</Label>
+                          <div className="flex flex-wrap gap-2">
+                            {["2", "3", "4"].map((n) => (
+                              <Badge
+                                key={n}
+                                variant={String(form.visits_per_day || "") === n ? "default" : "outline"}
+                                className="cursor-pointer text-[10px] px-2 py-1"
+                                onClick={() => u("visits_per_day", n)}
+                              >
+                                {n}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                        {parseInt(form.visits_per_day) > 0 && (
+                          <div className="space-y-1.5">
+                            <Label className="text-[10px]">Meal Mapping per Visit</Label>
+                            <div className="space-y-1">
+                              {Array.from({ length: parseInt(form.visits_per_day) || 0 }).map((_, idx) => {
+                                const visitKey = `visit_${idx + 1}`;
+                                const mapping: Record<string, string[]> = form.meals_per_visit || {};
+                                const selected: string[] = mapping[visitKey] || [];
+                                return (
+                                  <div key={visitKey} className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-[10px] text-muted-foreground w-14">Visit {idx + 1}:</span>
+                                    {["Breakfast", "Lunch", "Dinner"].map((m) => {
+                                      const checked = selected.includes(m);
+                                      return (
+                                        <Badge
+                                          key={m}
+                                          variant={checked ? "default" : "outline"}
+                                          className="cursor-pointer text-[9px] px-1.5 py-0.5"
+                                          onClick={() => {
+                                            const next = checked ? selected.filter((x) => x !== m) : [...selected, m];
+                                            u("meals_per_visit", { ...mapping, [visitKey]: next });
+                                          }}
+                                        >
+                                          {m}
+                                        </Badge>
+                                      );
+                                    })}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  /* Cook + Full Time / Live-in (10/12/24 hrs): only meals needed */
+                  <div className="space-y-1">
+                    <Label className="text-[10px]">Meals Needed (optional)</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {["Breakfast", "Lunch", "Dinner"].map((m) => {
+                        const arr: string[] = form.meals_required || [];
+                        const checked = arr.includes(m);
+                        return (
+                          <Badge
+                            key={m}
+                            variant={checked ? "default" : "outline"}
+                            className="cursor-pointer text-[10px] px-2 py-1"
+                            onClick={() =>
+                              u(
+                                "meals_required",
+                                checked ? arr.filter((x) => x !== m) : [...arr, m]
+                              )
+                            }
+                          >
+                            {m}
+                          </Badge>
+                        );
+                      })}
+                    </div>
+                    <p className="text-[9px] text-muted-foreground italic">Visit scheduling not applicable for {form.work_type === "live_in" || form.hours_needed === "24" ? "live-in" : "full-time"} cooks.</p>
+                  </div>
+                )}
                 <div className="space-y-2">
                   <Label className="text-[10px]">Diet Type</Label>
                   <div className="flex flex-wrap gap-2">
