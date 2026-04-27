@@ -81,6 +81,7 @@ const EMPTY_FORM: Record<string, any> = {
   house_type: "",
   bhk_type: "",
   hiring_timeline: "",
+  start_offset_value: "",
   has_pets: false,
   pet_types: [],
   pet_counts: {},
@@ -430,6 +431,20 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       house_type: parsedHouseType,
       bhk_type: parsedBhkType,
       hiring_timeline: r.hiring_timeline || "",
+      start_offset_value: (() => {
+        const t = r.hiring_timeline;
+        const nbd = (r as any).need_by_date;
+        if (!nbd || !["in_days", "in_weeks", "in_months"].includes(t || "")) return "";
+        const target = new Date(nbd);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        target.setHours(0, 0, 0, 0);
+        const diffDays = Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        if (t === "in_days") return String(Math.max(1, diffDays));
+        if (t === "in_weeks") return String(Math.max(1, Math.round(diffDays / 7)));
+        if (t === "in_months") return String(Math.max(1, Math.round(diffDays / 30)));
+        return "";
+      })(),
       has_pets: r.has_pets || false,
       pet_types: r.pet_types || [],
       pet_counts: counts,
@@ -921,24 +936,88 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 </div>
               )}
 
-              <div className="space-y-1">
-                <Label className="text-xs">Hiring Timeline</Label>
-                <Select value={form.hiring_timeline || ""} onValueChange={(v) => u("hiring_timeline", v)}>
-                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="this_week">This Week</SelectItem>
-                    <SelectItem value="this_month">This Month</SelectItem>
-                    <SelectItem value="next_month">Next Month</SelectItem>
-                    <SelectItem value="flexible">Flexible</SelectItem>
-                    <SelectItem value="asap">ASAP</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="space-y-1 sm:col-span-2 rounded-md border border-border/60 bg-muted/20 p-3">
+                <Label className="text-xs font-medium">📅 Requirement Start Need</Label>
+                <p className="text-[10px] text-muted-foreground -mt-0.5">When does the client need service to begin?</p>
+                <div className="grid gap-2 sm:grid-cols-3 mt-2">
+                  <SearchableSelect
+                    value={form.hiring_timeline || ""}
+                    onChange={(v) => {
+                      u("hiring_timeline", v);
+                      if (v === "immediate") {
+                        u("start_offset_value", "");
+                        u("need_by_date", new Date().toISOString().slice(0, 10));
+                      } else if (v === "flexible") {
+                        u("start_offset_value", "");
+                        u("need_by_date", "");
+                      } else {
+                        u("start_offset_value", "");
+                        u("need_by_date", "");
+                      }
+                    }}
+                    options={[
+                      { value: "immediate", label: "Immediately" },
+                      { value: "in_days", label: "In X Days" },
+                      { value: "in_weeks", label: "In X Weeks" },
+                      { value: "in_months", label: "In X Months" },
+                      { value: "specific_date", label: "Specific Date" },
+                      { value: "flexible", label: "Flexible" },
+                    ]}
+                    placeholder="Select start need"
+                    searchPlaceholder="Search..."
+                  />
+                  {(form.hiring_timeline === "in_days" ||
+                    form.hiring_timeline === "in_weeks" ||
+                    form.hiring_timeline === "in_months") && (
+                    <Input
+                      type="number"
+                      min="1"
+                      className="h-9 text-xs"
+                      placeholder={
+                        form.hiring_timeline === "in_days"
+                          ? "Number of days"
+                          : form.hiring_timeline === "in_weeks"
+                          ? "Number of weeks"
+                          : "Number of months"
+                      }
+                      value={form.start_offset_value || ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        u("start_offset_value", val);
+                        const n = parseInt(val);
+                        if (n > 0) {
+                          const d = new Date();
+                          if (form.hiring_timeline === "in_days") d.setDate(d.getDate() + n);
+                          else if (form.hiring_timeline === "in_weeks") d.setDate(d.getDate() + n * 7);
+                          else if (form.hiring_timeline === "in_months") d.setMonth(d.getMonth() + n);
+                          u("need_by_date", d.toISOString().slice(0, 10));
+                        } else {
+                          u("need_by_date", "");
+                        }
+                      }}
+                    />
+                  )}
+                  {form.hiring_timeline === "specific_date" && (
+                    <Input
+                      type="date"
+                      className="h-9 text-xs"
+                      value={form.need_by_date || ""}
+                      onChange={(e) => u("need_by_date", e.target.value)}
+                    />
+                  )}
+                </div>
+                {form.need_by_date && form.hiring_timeline && form.hiring_timeline !== "flexible" && (
+                  <p className="text-[10px] text-muted-foreground mt-1.5 italic">
+                    🎯 Target start date: {new Date(form.need_by_date).toLocaleDateString()}
+                  </p>
+                )}
               </div>
 
               {/* Need Duration — value + unit */}
               <div className="space-y-1 sm:col-span-2 rounded-md border border-border/60 bg-muted/20 p-3">
                 <Label className="text-xs font-medium">⏳ Need Duration</Label>
-                <div className="grid gap-2 sm:grid-cols-3">
+                <p className="text-[10px] text-muted-foreground -mt-0.5">How long is the service needed?</p>
+                <div className="grid gap-2 sm:grid-cols-2 mt-2">
                   <Input
                     type="number"
                     min="1"
@@ -963,13 +1042,6 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                     ]}
                     placeholder="Unit"
                     searchPlaceholder="Search unit..."
-                  />
-                  <Input
-                    type="date"
-                    className="h-9 text-xs"
-                    value={form.need_by_date || ""}
-                    onChange={(e) => u("need_by_date", e.target.value)}
-                    title="Need by (optional)"
                   />
                 </div>
                 {/* Smart suggestion only — never auto-saves */}
@@ -1222,8 +1294,18 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                     )}
                     {req.hiring_timeline && (
                       <div>
-                        <p className="text-[10px] text-muted-foreground">Hiring Timeline</p>
-                        <p className="font-medium">{req.hiring_timeline.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</p>
+                        <p className="text-[10px] text-muted-foreground">📅 Start Need</p>
+                        <p className="font-medium">
+                          {({
+                            immediate: "Immediately",
+                            in_days: "In Days",
+                            in_weeks: "In Weeks",
+                            in_months: "In Months",
+                            specific_date: "Specific Date",
+                            flexible: "Flexible",
+                          } as Record<string, string>)[req.hiring_timeline] ||
+                            req.hiring_timeline.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+                        </p>
                       </div>
                     )}
                     {((req as any).duration_value || (req as any).duration_unit) && (
