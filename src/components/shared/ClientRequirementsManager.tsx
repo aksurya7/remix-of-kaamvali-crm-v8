@@ -1002,6 +1002,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                         <p className="font-medium">{(req as any).start_time || "?"} – {(req as any).end_time || "?"}</p>
                       </div>
                     )}
+                    {req.has_pets && petSummary && (
                       <div>
                         <p className="text-[10px] text-muted-foreground">🐾 Pets</p>
                         <p className="font-medium">{petSummary}</p>
