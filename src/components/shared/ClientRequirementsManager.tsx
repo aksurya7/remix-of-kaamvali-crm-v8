@@ -526,269 +526,57 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
               </div>
             )}
 
-            {/* Cook Details */}
-            {isCook && (
-              <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
-                <Label className="text-xs font-semibold">🍳 Cook Details</Label>
-                {/* Visit logic — only for Cook + Part Time */}
-                {form.work_type === "part_time" ? (
-                  <div className="space-y-2">
-                    <div className="space-y-1.5">
-                      <Label className="text-[10px]">Visit Style</Label>
-                      <div className="flex flex-wrap gap-2">
-                        {[
-                          { v: "single_visit", l: "Single Visit / Day" },
-                          { v: "multi_visit", l: "Multi Visit / Day" },
-                        ].map((opt) => (
-                          <Badge
-                            key={opt.v}
-                            variant={(form.visit_type || "single_visit") === opt.v ? "default" : "outline"}
-                            className="cursor-pointer text-[10px] px-2 py-1"
-                            onClick={() => u("visit_type", opt.v)}
-                          >
-                            {opt.l}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-
-                    {(form.visit_type || "single_visit") === "single_visit" && (
-                      <div className="space-y-1">
-                        <Label className="text-[10px]">Meals Required</Label>
-                        <div className="flex flex-wrap gap-2">
-                          {["Breakfast", "Lunch", "Dinner"].map((m) => {
-                            const arr: string[] = form.meals_required || [];
-                            const checked = arr.includes(m);
-                            return (
-                              <Badge
-                                key={m}
-                                variant={checked ? "default" : "outline"}
-                                className="cursor-pointer text-[10px] px-2 py-1"
-                                onClick={() =>
-                                  u(
-                                    "meals_required",
-                                    checked ? arr.filter((x) => x !== m) : [...arr, m]
-                                  )
-                                }
-                              >
-                                {m}
-                              </Badge>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {form.visit_type === "multi_visit" && (
-                      <div className="space-y-2">
-                        <div className="space-y-1">
-                          <Label className="text-[10px]">Number of Visits</Label>
-                          <div className="flex flex-wrap gap-2">
-                            {["2", "3", "4"].map((n) => (
-                              <Badge
-                                key={n}
-                                variant={String(form.visits_per_day || "") === n ? "default" : "outline"}
-                                className="cursor-pointer text-[10px] px-2 py-1"
-                                onClick={() => u("visits_per_day", n)}
-                              >
-                                {n}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                        {parseInt(form.visits_per_day) > 0 && (
-                          <div className="space-y-1.5">
-                            <Label className="text-[10px]">Meal Mapping per Visit</Label>
-                            <div className="space-y-1">
-                              {Array.from({ length: parseInt(form.visits_per_day) || 0 }).map((_, idx) => {
-                                const visitKey = `visit_${idx + 1}`;
-                                const mapping: Record<string, string[]> = form.meals_per_visit || {};
-                                const selected: string[] = mapping[visitKey] || [];
-                                return (
-                                  <div key={visitKey} className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-[10px] text-muted-foreground w-14">Visit {idx + 1}:</span>
-                                    {["Breakfast", "Lunch", "Dinner"].map((m) => {
-                                      const checked = selected.includes(m);
-                                      return (
-                                        <Badge
-                                          key={m}
-                                          variant={checked ? "default" : "outline"}
-                                          className="cursor-pointer text-[9px] px-1.5 py-0.5"
-                                          onClick={() => {
-                                            const next = checked ? selected.filter((x) => x !== m) : [...selected, m];
-                                            u("meals_per_visit", { ...mapping, [visitKey]: next });
-                                          }}
-                                        >
-                                          {m}
-                                        </Badge>
-                                      );
-                                    })}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  /* Cook + Full Time / Live-in (10/12/24 hrs): only meals needed */
-                  <div className="space-y-1">
-                    <Label className="text-[10px]">Meals Needed (optional)</Label>
-                    <div className="flex flex-wrap gap-2">
-                      {["Breakfast", "Lunch", "Dinner"].map((m) => {
-                        const arr: string[] = form.meals_required || [];
-                        const checked = arr.includes(m);
-                        return (
-                          <Badge
-                            key={m}
-                            variant={checked ? "default" : "outline"}
-                            className="cursor-pointer text-[10px] px-2 py-1"
-                            onClick={() =>
-                              u(
-                                "meals_required",
-                                checked ? arr.filter((x) => x !== m) : [...arr, m]
-                              )
-                            }
-                          >
-                            {m}
-                          </Badge>
-                        );
-                      })}
-                    </div>
-                    <p className="text-[9px] text-muted-foreground italic">Visit scheduling not applicable for {form.work_type === "live_in" || form.hours_needed === "24" ? "live-in" : "full-time"} cooks.</p>
-                  </div>
-                )}
-                <div className="space-y-2">
-                  <Label className="text-[10px]">Diet Type</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {DIET_OPTIONS.map((opt) => (
-                      <label key={opt.value} className="flex items-center gap-1.5 text-xs cursor-pointer">
-                        <Checkbox checked={(form.diet_type_list || []).includes(opt.value)} onCheckedChange={() => toggleDiet(opt.value)} />
-                        {opt.label}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-[10px]">Cuisines</Label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {dbCuisines.map((c) => (
-                      <Badge key={c.id} variant={selectedCuisines.includes(c.name) ? "default" : "outline"} className="cursor-pointer text-[10px] px-2 py-1" onClick={() => toggleCuisine(c.name)}>
-                        {c.name}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-                {autoDishes.length > 0 && (
-                  <div className="space-y-1">
-                    <Label className="text-[10px] text-muted-foreground">Popular dishes (tap to select):</Label>
-                    <div className="flex flex-wrap gap-1">
-                      {[...new Set(autoDishes)].map((dish) => (
-                        <Badge key={dish} variant={selectedDishes.includes(dish) ? "default" : "outline"} className="cursor-pointer text-[9px] px-1.5 py-0.5" onClick={() => toggleDish(dish)}>
-                          {dish}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <div className="space-y-1">
-                  <Label className="text-[10px]">Best Dishes / Special Requests</Label>
-                  <Input className="h-8 text-xs" placeholder="e.g. Paneer Butter Masala, Biryani" value={form.best_dishes || ""} onChange={(e) => u("best_dishes", e.target.value)} />
-                </div>
-              </div>
-            )}
-
             <div className="grid gap-3 sm:grid-cols-2">
-              {/* Hiring Address Autofill */}
+              {/* Hiring Address — single editable block */}
               <div className="sm:col-span-2 space-y-2 rounded-md border p-3">
-                <Label className="text-xs font-medium">📍 Hiring Address</Label>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={form.hiring_address_type === "current" || !form.hiring_address_type ? "default" : "outline"}
-                    className="h-7 text-[11px]"
-                    onClick={() => {
-                      u("hiring_address_type", "current");
-                      if (clientAddress) {
-                        u("hiring_address_flat", clientAddress.address_flat || "");
-                        u("hiring_address_building", clientAddress.address_building || "");
-                        u("hiring_address_landmark", clientAddress.address_landmark || "");
-                        u("hiring_address_area", clientAddress.address_area || "");
-                        u("hiring_address_city", clientAddress.address_city || "");
-                        u("hiring_address_state", clientAddress.address_state || "");
-                        u("hiring_address_pincode", clientAddress.address_pincode || "");
-                        u("location", clientAddress.address_area || clientAddress.location || "");
-                      }
-                    }}
-                  >
-                    Use Client Saved Address
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={form.hiring_address_type === "different" ? "default" : "outline"}
-                    className="h-7 text-[11px]"
-                    onClick={() => {
-                      u("hiring_address_type", "different");
-                      u("hiring_address_flat", "");
-                      u("hiring_address_building", "");
-                      u("hiring_address_landmark", "");
-                      u("hiring_address_area", "");
-                      u("hiring_address_city", "");
-                      u("hiring_address_state", "");
-                      u("hiring_address_pincode", "");
-                    }}
-                  >
-                    Different Hiring Address
-                  </Button>
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <Label className="text-xs font-medium">📍 Hiring Address</Label>
+                  {hasSavedClientAddress && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-[11px]"
+                      onClick={() => {
+                        u("hiring_address_flat", clientAddress?.address_flat || "");
+                        u("hiring_address_building", clientAddress?.address_building || "");
+                        u("hiring_address_landmark", clientAddress?.address_landmark || "");
+                        u("hiring_address_area", clientAddress?.address_area || "");
+                        u("hiring_address_city", clientAddress?.address_city || "");
+                        u("hiring_address_state", clientAddress?.address_state || "");
+                        u("hiring_address_pincode", clientAddress?.address_pincode || "");
+                        toast({ title: "Saved address copied", description: "You can edit these fields without affecting the client profile." });
+                      }}
+                    >
+                      <MapPin className="mr-1 h-3 w-3" /> Use Saved Address
+                    </Button>
+                  )}
                 </div>
-                {form.hiring_address_type === "current" && clientAddress && (
-                  <p className="text-[10px] text-muted-foreground">
-                    Auto-filled: {[clientAddress.address_flat, clientAddress.address_building, clientAddress.address_area, clientAddress.address_city].filter(Boolean).join(", ") || "(no saved address — please update client profile)"}
-                  </p>
-                )}
-                {form.hiring_address_type === "different" && (
-                  <div className="space-y-2 pt-1">
-                    <div className="grid gap-2 sm:grid-cols-3">
-                      <Input className="h-9 text-xs" placeholder="Flat / Room" value={form.hiring_address_flat || ""} onChange={(e) => u("hiring_address_flat", e.target.value)} />
-                      <Input className="h-9 text-xs" placeholder="Building / Street" value={form.hiring_address_building || ""} onChange={(e) => u("hiring_address_building", e.target.value)} />
-                      <Input className="h-9 text-xs" placeholder="Landmark" value={form.hiring_address_landmark || ""} onChange={(e) => u("hiring_address_landmark", e.target.value)} />
-                    </div>
-                    <LocationCascade
-                      hideCountry
-                      compact
-                      value={{
-                        country: "India",
-                        state: form.hiring_address_state || null,
-                        city: form.hiring_address_city || null,
-                        area: form.hiring_address_area || null,
-                        pincode: form.hiring_address_pincode || null,
-                      }}
-                      onChange={(next) => {
-                        u("hiring_address_state", next.state || "");
-                        u("hiring_address_city", next.city || "");
-                        u("hiring_address_area", next.area || "");
-                        u("hiring_address_pincode", next.pincode || "");
-                        if (next.area) u("location", next.area);
-                      }}
-                    />
+                <div className="space-y-2 pt-1">
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <Input className="h-9 text-xs" placeholder="Flat / Room" value={form.hiring_address_flat || ""} onChange={(e) => u("hiring_address_flat", e.target.value)} />
+                    <Input className="h-9 text-xs" placeholder="Building / Street" value={form.hiring_address_building || ""} onChange={(e) => u("hiring_address_building", e.target.value)} />
+                    <Input className="h-9 text-xs" placeholder="Landmark" value={form.hiring_address_landmark || ""} onChange={(e) => u("hiring_address_landmark", e.target.value)} />
                   </div>
-                )}
+                  <LocationCascade
+                    hideCountry
+                    compact
+                    value={{
+                      country: "India",
+                      state: form.hiring_address_state || null,
+                      city: form.hiring_address_city || null,
+                      area: form.hiring_address_area || null,
+                      pincode: form.hiring_address_pincode || null,
+                    }}
+                    onChange={(next) => {
+                      u("hiring_address_state", next.state || "");
+                      u("hiring_address_city", next.city || "");
+                      u("hiring_address_area", next.area || "");
+                      u("hiring_address_pincode", next.pincode || "");
+                    }}
+                  />
+                </div>
               </div>
-
-              {(form.hiring_address_area || form.hiring_address_city) && (
-                <div className="space-y-1">
-                  <Label className="text-xs text-muted-foreground">Short Location (auto)</Label>
-                  <div className="flex items-center gap-1.5 h-9 px-2 rounded-md border bg-muted/30 text-xs text-muted-foreground">
-                    <MapPin className="h-3 w-3" />
-                    <span>{form.hiring_address_area || form.hiring_address_city}</span>
-                    <span className="ml-auto text-[10px] italic">derived from hiring address</span>
-                  </div>
-                </div>
-              )}
 
               {/* Work Type + Working Hours — shared module */}
               <div className="sm:col-span-2">
@@ -804,6 +592,194 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                   showTimePicker={true}
                 />
               </div>
+
+              {/* Cook Details — appears after Work Type because logic depends on it */}
+              {isCook && (
+                <div className="sm:col-span-2 space-y-3 rounded-md border border-border bg-muted/30 p-3">
+                  <Label className="text-xs font-semibold">🍳 Cook Details</Label>
+                  {/* Visit logic — only for Cook + Part Time */}
+                  {form.work_type === "part_time" ? (
+                    <div className="space-y-2">
+                      <div className="space-y-1.5">
+                        <Label className="text-[10px]">Visit Style</Label>
+                        <div className="flex flex-wrap gap-2">
+                          {[
+                            { v: "single_visit", l: "Single Visit / Day" },
+                            { v: "multi_visit", l: "Multi Visit / Day" },
+                          ].map((opt) => (
+                            <Badge
+                              key={opt.v}
+                              variant={(form.visit_type || "single_visit") === opt.v ? "default" : "outline"}
+                              className="cursor-pointer text-[10px] px-2 py-1"
+                              onClick={() => u("visit_type", opt.v)}
+                            >
+                              {opt.l}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+
+                      {(form.visit_type || "single_visit") === "single_visit" && (
+                        <div className="space-y-1">
+                          <Label className="text-[10px]">Meals Required</Label>
+                          <div className="flex flex-wrap gap-2">
+                            {["Breakfast", "Lunch", "Dinner"].map((m) => {
+                              const arr: string[] = form.meals_required || [];
+                              const checked = arr.includes(m);
+                              return (
+                                <Badge
+                                  key={m}
+                                  variant={checked ? "default" : "outline"}
+                                  className="cursor-pointer text-[10px] px-2 py-1"
+                                  onClick={() =>
+                                    u(
+                                      "meals_required",
+                                      checked ? arr.filter((x) => x !== m) : [...arr, m]
+                                    )
+                                  }
+                                >
+                                  {m}
+                                </Badge>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {form.visit_type === "multi_visit" && (
+                        <div className="space-y-2">
+                          <div className="space-y-1">
+                            <Label className="text-[10px]">Number of Visits</Label>
+                            <div className="flex flex-wrap gap-2">
+                              {["2", "3", "4"].map((n) => (
+                                <Badge
+                                  key={n}
+                                  variant={String(form.visits_per_day || "") === n ? "default" : "outline"}
+                                  className="cursor-pointer text-[10px] px-2 py-1"
+                                  onClick={() => u("visits_per_day", n)}
+                                >
+                                  {n}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                          {parseInt(form.visits_per_day) > 0 && (
+                            <div className="space-y-1.5">
+                              <Label className="text-[10px]">Meal Mapping per Visit</Label>
+                              <p className="text-[9px] text-muted-foreground italic">Meals selected in earlier visits are disabled in later visits.</p>
+                              <div className="space-y-1">
+                                {Array.from({ length: parseInt(form.visits_per_day) || 0 }).map((_, idx) => {
+                                  const visitKey = `visit_${idx + 1}`;
+                                  const mapping: Record<string, string[]> = form.meals_per_visit || {};
+                                  const selected: string[] = mapping[visitKey] || [];
+                                  // Build set of meals already used by EARLIER visits
+                                  const usedEarlier = new Set<string>();
+                                  for (let j = 0; j < idx; j++) {
+                                    const k = `visit_${j + 1}`;
+                                    (mapping[k] || []).forEach((m) => usedEarlier.add(m));
+                                  }
+                                  return (
+                                    <div key={visitKey} className="flex items-center gap-2 flex-wrap">
+                                      <span className="text-[10px] text-muted-foreground w-14">Visit {idx + 1}:</span>
+                                      {["Breakfast", "Lunch", "Dinner"].map((m) => {
+                                        const checked = selected.includes(m);
+                                        const disabled = !checked && usedEarlier.has(m);
+                                        return (
+                                          <Badge
+                                            key={m}
+                                            variant={checked ? "default" : "outline"}
+                                            className={`text-[9px] px-1.5 py-0.5 ${disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}`}
+                                            onClick={() => {
+                                              if (disabled) return;
+                                              const next = checked ? selected.filter((x) => x !== m) : [...selected, m];
+                                              u("meals_per_visit", { ...mapping, [visitKey]: next });
+                                            }}
+                                          >
+                                            {m}
+                                          </Badge>
+                                        );
+                                      })}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    /* Cook + Full Time / Live-in: only meals needed */
+                    <div className="space-y-1">
+                      <Label className="text-[10px]">Meals Needed (optional)</Label>
+                      <div className="flex flex-wrap gap-2">
+                        {["Breakfast", "Lunch", "Dinner"].map((m) => {
+                          const arr: string[] = form.meals_required || [];
+                          const checked = arr.includes(m);
+                          return (
+                            <Badge
+                              key={m}
+                              variant={checked ? "default" : "outline"}
+                              className="cursor-pointer text-[10px] px-2 py-1"
+                              onClick={() =>
+                                u(
+                                  "meals_required",
+                                  checked ? arr.filter((x) => x !== m) : [...arr, m]
+                                )
+                              }
+                            >
+                              {m}
+                            </Badge>
+                          );
+                        })}
+                      </div>
+                      {!form.work_type && (
+                        <p className="text-[9px] text-amber-600 dark:text-amber-400 italic">Select a Work Type above to configure cook visit logic.</p>
+                      )}
+                      {form.work_type && form.work_type !== "part_time" && (
+                        <p className="text-[9px] text-muted-foreground italic">Visit scheduling not applicable for {form.work_type === "live_in" ? "live-in" : "full-time"} cooks.</p>
+                      )}
+                    </div>
+                  )}
+                  <div className="space-y-2">
+                    <Label className="text-[10px]">Diet Type</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {DIET_OPTIONS.map((opt) => (
+                        <label key={opt.value} className="flex items-center gap-1.5 text-xs cursor-pointer">
+                          <Checkbox checked={(form.diet_type_list || []).includes(opt.value)} onCheckedChange={() => toggleDiet(opt.value)} />
+                          {opt.label}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px]">Cuisines</Label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {dbCuisines.map((c) => (
+                        <Badge key={c.id} variant={selectedCuisines.includes(c.name) ? "default" : "outline"} className="cursor-pointer text-[10px] px-2 py-1" onClick={() => toggleCuisine(c.name)}>
+                          {c.name}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                  {autoDishes.length > 0 && (
+                    <div className="space-y-1">
+                      <Label className="text-[10px] text-muted-foreground">Popular dishes (tap to select):</Label>
+                      <div className="flex flex-wrap gap-1">
+                        {[...new Set(autoDishes)].map((dish) => (
+                          <Badge key={dish} variant={selectedDishes.includes(dish) ? "default" : "outline"} className="cursor-pointer text-[9px] px-1.5 py-0.5" onClick={() => toggleDish(dish)}>
+                            {dish}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <div className="space-y-1">
+                    <Label className="text-[10px]">Best Dishes / Special Requests</Label>
+                    <Input className="h-8 text-xs" placeholder="e.g. Paneer Butter Masala, Biryani" value={form.best_dishes || ""} onChange={(e) => u("best_dishes", e.target.value)} />
+                  </div>
+                </div>
+              )}
 
               {/* Need Worker Type — exact match preferred */}
               <div className="space-y-1">
