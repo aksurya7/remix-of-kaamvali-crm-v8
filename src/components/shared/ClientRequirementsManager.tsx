@@ -743,6 +743,9 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                   return null;
                 })()}
               </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs">Status</Label>
                 <Select value={form.status || "open"} onValueChange={(v) => u("status", v)}>
                   <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -750,6 +753,19 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                     <SelectItem value="in_progress">In Progress</SelectItem>
                     <SelectItem value="won">Won</SelectItem>
                     <SelectItem value="lost">Lost</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Lead Heat — per requirement (urgency) */}
+              <div className="space-y-1">
+                <Label className="text-xs">🔥 Lead Heat</Label>
+                <Select value={form.lead_heat || ""} onValueChange={(v) => u("lead_heat", v)}>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Not set" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="hot">🔥 Hot</SelectItem>
+                    <SelectItem value="warm">🌤 Warm</SelectItem>
+                    <SelectItem value="just_asking">💬 Just Asking</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
