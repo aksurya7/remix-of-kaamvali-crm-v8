@@ -272,9 +272,12 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     // Build cook_details if cook service
     let cookDetails = null;
     if (form.service_type === "cook") {
+      const isPartTime = form.work_type === "part_time";
       cookDetails = {
-        visit_type: form.visit_type || "single_visit",
-        visits_per_day: form.visit_type === "multi_visit" ? (parseInt(form.visits_per_day) || 2) : 1,
+        visit_type: isPartTime ? (form.visit_type || "single_visit") : null,
+        visits_per_day: isPartTime && form.visit_type === "multi_visit" ? (parseInt(form.visits_per_day) || 2) : (isPartTime ? 1 : null),
+        meals_required: form.meals_required || [],
+        meals_per_visit: form.meals_per_visit || {},
         diet_type_list: form.diet_type_list || [],
         cuisines: form.cuisines || [],
         selected_dishes: form.selected_dishes || [],
