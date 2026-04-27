@@ -47,6 +47,12 @@ interface Requirement {
   baby_age: string | null;
   skills: Record<string, string[]>;
   cook_details: any;
+  duration_value?: number | null;
+  duration_unit?: string | null;
+  need_by_date?: string | null;
+  lead_heat?: string | null;
+  start_time?: string | null;
+  end_time?: string | null;
 }
 
 const HOUSE_TYPES = ["Flat", "Row House", "Bungalow", "Villa", "Other"];
