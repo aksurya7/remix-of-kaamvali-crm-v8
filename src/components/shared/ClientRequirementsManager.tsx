@@ -745,22 +745,22 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                     onChange={(e) => u("duration_value", e.target.value)}
                     disabled={form.duration_unit === "flexible"}
                   />
-                  <Select
+                  <SearchableSelect
                     value={form.duration_unit || ""}
-                    onValueChange={(v) => {
+                    onChange={(v) => {
                       u("duration_unit", v);
                       if (v === "flexible") u("duration_value", "");
                     }}
-                  >
-                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Unit" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="day">Day(s)</SelectItem>
-                      <SelectItem value="week">Week(s)</SelectItem>
-                      <SelectItem value="month">Month(s)</SelectItem>
-                      <SelectItem value="year">Year(s)</SelectItem>
-                      <SelectItem value="flexible">Flexible</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    options={[
+                      { value: "day", label: "Day(s)" },
+                      { value: "week", label: "Week(s)" },
+                      { value: "month", label: "Month(s)" },
+                      { value: "year", label: "Year(s)" },
+                      { value: "flexible", label: "Flexible" },
+                    ]}
+                    placeholder="Unit"
+                    searchPlaceholder="Search unit..."
+                  />
                   <Input
                     type="date"
                     className="h-9 text-xs"
