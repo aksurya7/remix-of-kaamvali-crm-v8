@@ -443,6 +443,15 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const isCook = form.service_type === "cook";
   const isLiveIn = form.work_type === "live_in";
   const hoursOptions = getHoursForType(form.work_type);
+  const hasSavedClientAddress = !!(
+    clientAddress &&
+    (clientAddress.address_flat ||
+      clientAddress.address_building ||
+      clientAddress.address_area ||
+      clientAddress.address_city ||
+      clientAddress.address_state ||
+      clientAddress.address_pincode)
+  );
 
   const allSkillsForService = form.service_type ? getSkillsForService(form.service_type as any) : [];
   const selectedSkills: string[] = form.skills?.[form.service_type] || [];
