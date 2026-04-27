@@ -581,14 +581,30 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                   </p>
                 )}
                 {form.hiring_address_type === "different" && (
-                  <div className="grid gap-2 sm:grid-cols-2 pt-1">
-                    <Input className="h-8 text-xs" placeholder="Flat / Room" value={form.hiring_address_flat || ""} onChange={(e) => u("hiring_address_flat", e.target.value)} />
-                    <Input className="h-8 text-xs" placeholder="Building / Street" value={form.hiring_address_building || ""} onChange={(e) => u("hiring_address_building", e.target.value)} />
-                    <Input className="h-8 text-xs" placeholder="Landmark" value={form.hiring_address_landmark || ""} onChange={(e) => u("hiring_address_landmark", e.target.value)} />
-                    <Input className="h-8 text-xs" placeholder="Area / Locality" value={form.hiring_address_area || ""} onChange={(e) => { u("hiring_address_area", e.target.value); u("location", e.target.value); }} />
-                    <Input className="h-8 text-xs" placeholder="City" value={form.hiring_address_city || ""} onChange={(e) => u("hiring_address_city", e.target.value)} />
-                    <Input className="h-8 text-xs" placeholder="State" value={form.hiring_address_state || ""} onChange={(e) => u("hiring_address_state", e.target.value)} />
-                    <Input className="h-8 text-xs" placeholder="Pincode" value={form.hiring_address_pincode || ""} onChange={(e) => u("hiring_address_pincode", e.target.value)} />
+                  <div className="space-y-2 pt-1">
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      <Input className="h-9 text-xs" placeholder="Flat / Room" value={form.hiring_address_flat || ""} onChange={(e) => u("hiring_address_flat", e.target.value)} />
+                      <Input className="h-9 text-xs" placeholder="Building / Street" value={form.hiring_address_building || ""} onChange={(e) => u("hiring_address_building", e.target.value)} />
+                      <Input className="h-9 text-xs" placeholder="Landmark" value={form.hiring_address_landmark || ""} onChange={(e) => u("hiring_address_landmark", e.target.value)} />
+                    </div>
+                    <LocationCascade
+                      hideCountry
+                      compact
+                      value={{
+                        country: "India",
+                        state: form.hiring_address_state || null,
+                        city: form.hiring_address_city || null,
+                        area: form.hiring_address_area || null,
+                        pincode: form.hiring_address_pincode || null,
+                      }}
+                      onChange={(next) => {
+                        u("hiring_address_state", next.state || "");
+                        u("hiring_address_city", next.city || "");
+                        u("hiring_address_area", next.area || "");
+                        u("hiring_address_pincode", next.pincode || "");
+                        if (next.area) u("location", next.area);
+                      }}
+                    />
                   </div>
                 )}
               </div>
