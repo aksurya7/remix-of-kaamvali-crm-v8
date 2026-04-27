@@ -75,6 +75,7 @@ const EMPTY_FORM: Record<string, any> = {
   hours_needed: "",
   work_type: "",
   status: "open",
+  pipeline_stage: "Fresh",
   notes: "",
   family_members: "",
   house_type: "",
