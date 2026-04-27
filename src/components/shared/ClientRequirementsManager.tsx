@@ -171,6 +171,27 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
 
   const u = (k: string, v: any) => setForm((p) => ({ ...p, [k]: v }));
 
+  // Auto-fill hiring address from client saved address on fresh form
+  useEffect(() => {
+    if (!showForm || editId) return;
+    if (!clientAddress) return;
+    if (form.hiring_address_type && form.hiring_address_type !== "current") return;
+    // Only autofill if form fields empty (don't override user input)
+    if (form.hiring_address_flat || form.hiring_address_building || form.hiring_address_area || form.hiring_address_city) return;
+    setForm((p) => ({
+      ...p,
+      hiring_address_type: "current",
+      hiring_address_flat: clientAddress.address_flat || "",
+      hiring_address_building: clientAddress.address_building || "",
+      hiring_address_landmark: clientAddress.address_landmark || "",
+      hiring_address_area: clientAddress.address_area || "",
+      hiring_address_city: clientAddress.address_city || "",
+      hiring_address_state: clientAddress.address_state || "",
+      hiring_address_pincode: clientAddress.address_pincode || "",
+      location: p.location || clientAddress.address_area || clientAddress.location || "",
+    }));
+  }, [showForm, editId, clientAddress]);
+
   const togglePetType = (pet: string) => {
     const current: string[] = form.pet_types || [];
     const counts: Record<string, number> = { ...(form.pet_counts || {}) };
