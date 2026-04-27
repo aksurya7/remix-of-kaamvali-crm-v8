@@ -377,6 +377,12 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       hiring_address_city: (r as any).hiring_address_city || "",
       hiring_address_state: (r as any).hiring_address_state || "",
       hiring_address_pincode: (r as any).hiring_address_pincode || "",
+      duration_value: (r as any).duration_value != null ? String((r as any).duration_value) : "",
+      duration_unit: (r as any).duration_unit || "",
+      need_by_date: (r as any).need_by_date || "",
+      lead_heat: (r as any).lead_heat || "",
+      start_time: (r as any).start_time || "",
+      end_time: (r as any).end_time || "",
     });
     setEditId(r.id);
     setShowForm(true);
