@@ -14,6 +14,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import SmartSelect from "@/components/SmartSelect";
+import SearchableSelect from "@/components/shared/SearchableSelect";
+import LocationCascade from "@/components/shared/LocationCascade";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import SalaryRangeSelector from "@/components/shared/SalaryRangeSelector";
@@ -168,6 +170,27 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   }, [clientId]);
 
   const u = (k: string, v: any) => setForm((p) => ({ ...p, [k]: v }));
+
+  // Auto-fill hiring address from client saved address on fresh form
+  useEffect(() => {
+    if (!showForm || editId) return;
+    if (!clientAddress) return;
+    if (form.hiring_address_type && form.hiring_address_type !== "current") return;
+    // Only autofill if form fields empty (don't override user input)
+    if (form.hiring_address_flat || form.hiring_address_building || form.hiring_address_area || form.hiring_address_city) return;
+    setForm((p) => ({
+      ...p,
+      hiring_address_type: "current",
+      hiring_address_flat: clientAddress.address_flat || "",
+      hiring_address_building: clientAddress.address_building || "",
+      hiring_address_landmark: clientAddress.address_landmark || "",
+      hiring_address_area: clientAddress.address_area || "",
+      hiring_address_city: clientAddress.address_city || "",
+      hiring_address_state: clientAddress.address_state || "",
+      hiring_address_pincode: clientAddress.address_pincode || "",
+      location: p.location || clientAddress.address_area || clientAddress.location || "",
+    }));
+  }, [showForm, editId, clientAddress]);
 
   const togglePetType = (pet: string) => {
     const current: string[] = form.pet_types || [];
@@ -579,14 +602,30 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                   </p>
                 )}
                 {form.hiring_address_type === "different" && (
-                  <div className="grid gap-2 sm:grid-cols-2 pt-1">
-                    <Input className="h-8 text-xs" placeholder="Flat / Room" value={form.hiring_address_flat || ""} onChange={(e) => u("hiring_address_flat", e.target.value)} />
-                    <Input className="h-8 text-xs" placeholder="Building / Street" value={form.hiring_address_building || ""} onChange={(e) => u("hiring_address_building", e.target.value)} />
-                    <Input className="h-8 text-xs" placeholder="Landmark" value={form.hiring_address_landmark || ""} onChange={(e) => u("hiring_address_landmark", e.target.value)} />
-                    <Input className="h-8 text-xs" placeholder="Area / Locality" value={form.hiring_address_area || ""} onChange={(e) => { u("hiring_address_area", e.target.value); u("location", e.target.value); }} />
-                    <Input className="h-8 text-xs" placeholder="City" value={form.hiring_address_city || ""} onChange={(e) => u("hiring_address_city", e.target.value)} />
-                    <Input className="h-8 text-xs" placeholder="State" value={form.hiring_address_state || ""} onChange={(e) => u("hiring_address_state", e.target.value)} />
-                    <Input className="h-8 text-xs" placeholder="Pincode" value={form.hiring_address_pincode || ""} onChange={(e) => u("hiring_address_pincode", e.target.value)} />
+                  <div className="space-y-2 pt-1">
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      <Input className="h-9 text-xs" placeholder="Flat / Room" value={form.hiring_address_flat || ""} onChange={(e) => u("hiring_address_flat", e.target.value)} />
+                      <Input className="h-9 text-xs" placeholder="Building / Street" value={form.hiring_address_building || ""} onChange={(e) => u("hiring_address_building", e.target.value)} />
+                      <Input className="h-9 text-xs" placeholder="Landmark" value={form.hiring_address_landmark || ""} onChange={(e) => u("hiring_address_landmark", e.target.value)} />
+                    </div>
+                    <LocationCascade
+                      hideCountry
+                      compact
+                      value={{
+                        country: "India",
+                        state: form.hiring_address_state || null,
+                        city: form.hiring_address_city || null,
+                        area: form.hiring_address_area || null,
+                        pincode: form.hiring_address_pincode || null,
+                      }}
+                      onChange={(next) => {
+                        u("hiring_address_state", next.state || "");
+                        u("hiring_address_city", next.city || "");
+                        u("hiring_address_area", next.area || "");
+                        u("hiring_address_pincode", next.pincode || "");
+                        if (next.area) u("location", next.area);
+                      }}
+                    />
                   </div>
                 )}
               </div>
@@ -644,7 +683,13 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
 
               <div className="space-y-1">
                 <Label className="text-xs">Family Members</Label>
-                <Input type="number" className="h-9 text-xs" placeholder="e.g. 4" value={form.family_members || ""} onChange={(e) => u("family_members", e.target.value)} />
+                <SearchableSelect
+                  value={form.family_members || ""}
+                  onChange={(v) => u("family_members", v)}
+                  options={["1", "2", "3", "4", "5", "6", "7", "8", "9", "10+"]}
+                  placeholder="Select"
+                  searchPlaceholder="Search..."
+                />
               </div>
 
               <div className="space-y-1">
@@ -700,22 +745,22 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                     onChange={(e) => u("duration_value", e.target.value)}
                     disabled={form.duration_unit === "flexible"}
                   />
-                  <Select
+                  <SearchableSelect
                     value={form.duration_unit || ""}
-                    onValueChange={(v) => {
+                    onChange={(v) => {
                       u("duration_unit", v);
                       if (v === "flexible") u("duration_value", "");
                     }}
-                  >
-                    <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Unit" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="day">Day(s)</SelectItem>
-                      <SelectItem value="week">Week(s)</SelectItem>
-                      <SelectItem value="month">Month(s)</SelectItem>
-                      <SelectItem value="year">Year(s)</SelectItem>
-                      <SelectItem value="flexible">Flexible</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    options={[
+                      { value: "day", label: "Day(s)" },
+                      { value: "week", label: "Week(s)" },
+                      { value: "month", label: "Month(s)" },
+                      { value: "year", label: "Year(s)" },
+                      { value: "flexible", label: "Flexible" },
+                    ]}
+                    placeholder="Unit"
+                    searchPlaceholder="Search unit..."
+                  />
                   <Input
                     type="date"
                     className="h-9 text-xs"
