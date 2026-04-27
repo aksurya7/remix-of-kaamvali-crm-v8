@@ -395,6 +395,8 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       cook_details: cookD,
       visit_type: cookD?.visit_type || "single_visit",
       visits_per_day: cookD?.visits_per_day ? String(cookD.visits_per_day) : "",
+      meals_required: cookD?.meals_required || [],
+      meals_per_visit: cookD?.meals_per_visit || {},
       diet_type_list: cookD?.diet_type_list || [],
       cuisines: cookD?.cuisines || [],
       selected_dishes: cookD?.selected_dishes || [],
