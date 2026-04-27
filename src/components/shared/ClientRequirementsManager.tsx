@@ -520,6 +520,38 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
             {isCook && (
               <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
                 <Label className="text-xs font-semibold">🍳 Cook Details</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px]">Visit Type</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { v: "single_visit", l: "Single Visit / day" },
+                      { v: "multi_visit", l: "Multi Visit / day" },
+                    ].map((opt) => (
+                      <Badge
+                        key={opt.v}
+                        variant={(form.visit_type || "single_visit") === opt.v ? "default" : "outline"}
+                        className="cursor-pointer text-[10px] px-2 py-1"
+                        onClick={() => u("visit_type", opt.v)}
+                      >
+                        {opt.l}
+                      </Badge>
+                    ))}
+                  </div>
+                  {form.visit_type === "multi_visit" && (
+                    <div className="flex items-center gap-2 pt-1">
+                      <Label className="text-[10px] whitespace-nowrap">Visits per day</Label>
+                      <Input
+                        type="number"
+                        min={2}
+                        max={6}
+                        className="h-8 w-20 text-xs"
+                        value={form.visits_per_day || ""}
+                        onChange={(e) => u("visits_per_day", e.target.value)}
+                        placeholder="2"
+                      />
+                    </div>
+                  )}
+                </div>
                 <div className="space-y-2">
                   <Label className="text-[10px]">Diet Type</Label>
                   <div className="flex flex-wrap gap-2">
