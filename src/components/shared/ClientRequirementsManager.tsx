@@ -603,7 +603,11 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                   workHours={form.hours_needed || ""}
                   onWorkTypeChange={handleWorkTypeChange}
                   onWorkHoursChange={(v) => u("hours_needed", v)}
-                  showTimePicker={false}
+                  startTime={form.start_time || ""}
+                  endTime={form.end_time || ""}
+                  onStartTimeChange={(v) => u("start_time", v)}
+                  onEndTimeChange={(v) => u("end_time", v)}
+                  showTimePicker={true}
                 />
               </div>
 
