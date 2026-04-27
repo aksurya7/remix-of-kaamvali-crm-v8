@@ -18,7 +18,7 @@ import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 const STEPS = [
   { id: 1, label: "Basic Info", icon: "📋" },
   { id: 2, label: "Requirements", icon: "📌" },
-  { id: 3, label: "Commercial", icon: "💰" },
+  { id: 3, label: "Lead Qualification", icon: "💰" },
   { id: 4, label: "Special Dates", icon: "💝" },
 ];
 
