@@ -980,7 +980,28 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                         <p className="font-medium">{req.hiring_timeline.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}</p>
                       </div>
                     )}
-                    {req.has_pets && petSummary && (
+                    {((req as any).duration_value || (req as any).duration_unit) && (
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">⏳ Need Duration</p>
+                        <p className="font-medium">
+                          {(req as any).duration_unit === "flexible"
+                            ? "Flexible"
+                            : `${(req as any).duration_value || ""} ${(req as any).duration_unit || ""}`.trim()}
+                        </p>
+                      </div>
+                    )}
+                    {(req as any).need_by_date && (
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">📅 Need By</p>
+                        <p className="font-medium">{new Date((req as any).need_by_date).toLocaleDateString()}</p>
+                      </div>
+                    )}
+                    {((req as any).start_time || (req as any).end_time) && (
+                      <div>
+                        <p className="text-[10px] text-muted-foreground">🕒 Daily Timing</p>
+                        <p className="font-medium">{(req as any).start_time || "?"} – {(req as any).end_time || "?"}</p>
+                      </div>
+                    )}
                       <div>
                         <p className="text-[10px] text-muted-foreground">🐾 Pets</p>
                         <p className="font-medium">{petSummary}</p>
