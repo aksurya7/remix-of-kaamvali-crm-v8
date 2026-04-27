@@ -98,6 +98,12 @@ const EMPTY_FORM: Record<string, any> = {
   pref_experience: "any",
   pref_experience_years: "",
   pref_notes: "",
+  duration_value: "",
+  duration_unit: "",
+  need_by_date: "",
+  lead_heat: "",
+  start_time: "",
+  end_time: "",
 };
 
 const DIET_OPTIONS = [
