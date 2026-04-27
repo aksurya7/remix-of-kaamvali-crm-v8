@@ -268,12 +268,17 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     let cookDetails = null;
     if (form.service_type === "cook") {
       cookDetails = {
+        visit_type: form.visit_type || "single_visit",
+        visits_per_day: form.visit_type === "multi_visit" ? (parseInt(form.visits_per_day) || 2) : 1,
         diet_type_list: form.diet_type_list || [],
         cuisines: form.cuisines || [],
         selected_dishes: form.selected_dishes || [],
         best_dishes: form.best_dishes || "",
       };
     }
+
+    // Auto-derive single source of truth for short location from structured address
+    const derivedLocation = form.hiring_address_area || form.hiring_address_city || form.location || "";
 
     const payload: any = {
       client_id: clientId,
