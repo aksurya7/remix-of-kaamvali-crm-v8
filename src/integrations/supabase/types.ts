@@ -1015,6 +1015,7 @@ export type Database = {
       }
       field_suggestions: {
         Row: {
+          corrected_value: string | null
           created_at: string
           created_by: string
           field_name: string
@@ -1023,6 +1024,7 @@ export type Database = {
           value: string
         }
         Insert: {
+          corrected_value?: string | null
           created_at?: string
           created_by?: string
           field_name: string
@@ -1031,6 +1033,7 @@ export type Database = {
           value: string
         }
         Update: {
+          corrected_value?: string | null
           created_at?: string
           created_by?: string
           field_name?: string
