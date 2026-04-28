@@ -19,8 +19,33 @@ export default function CommunitySelect({ religion, value, onChange, placeholder
   const [customValue, setCustomValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const prevReligion = useRef(religion);
+  const { toast } = useToast();
 
   const { names: options, loading } = useCommunities(religion || undefined);
+
+  const submitCustom = async () => {
+    const v = customValue.trim();
+    if (!v) return;
+    onChange(v);
+    setShowCustom(false);
+    // Send to admin approval queue (deduped)
+    const { data: existing } = await supabase
+      .from("field_suggestions")
+      .select("id")
+      .eq("field_name", `community:${religion}`)
+      .ilike("value", v)
+      .limit(1);
+    if (!existing || existing.length === 0) {
+      await supabase.from("field_suggestions").insert({
+        field_name: `community:${religion}`,
+        value: v,
+        created_by: "Caller",
+        status: "pending",
+      } as any);
+      toast({ title: "Suggestion sent", description: `"${v}" sent for admin approval` });
+    }
+  };
+
 
   // Reset community when religion changes and current value not in new list
   useEffect(() => {
