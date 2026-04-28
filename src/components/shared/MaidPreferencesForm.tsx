@@ -1,103 +1,121 @@
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import SmartSelect from "@/components/SmartSelect";
+import SearchableSelect from "@/components/shared/SearchableSelect";
 import CommunitySelect from "@/components/shared/CommunitySelect";
+import { useReligions } from "@/hooks/useGlobalData";
+import { useFieldOptions } from "@/hooks/useFieldOptions";
 
 interface Props {
   form: Record<string, any>;
   onChange: (key: string, value: any) => void;
 }
 
+const AGE_OPTIONS = Array.from({ length: 53 }, (_, i) => String(18 + i)); // 18..70
+
 export default function MaidPreferencesForm({ form, onChange }: Props) {
   const ageMin = parseInt(form.pref_age_min) || 0;
   const ageMax = parseInt(form.pref_age_max) || 0;
   const ageInvalid = ageMin > 0 && ageMax > 0 && ageMin > ageMax;
-  const ageOutOfRange = (v: number) => v > 0 && (v < 18 || v > 80);
-  const minOOR = ageOutOfRange(ageMin);
-  const maxOOR = ageOutOfRange(ageMax);
+
+  const { names: religionNames } = useReligions();
+  const { getOptions } = useFieldOptions();
+  const locationOptions = getOptions("location");
 
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label className="text-xs">Age Min</Label>
-            <Input
-              type="number"
-              min={18}
-              max={80}
-              value={form.pref_age_min || ""}
-              onChange={(e) => onChange("pref_age_min", e.target.value)}
-              placeholder="e.g. 25"
-              className={ageInvalid || minOOR ? "border-destructive" : ""}
-            />
+        <div className="space-y-1.5">
+          <Label className="text-xs">Age Min</Label>
+          <SearchableSelect
+            value={form.pref_age_min || ""}
+            onChange={(v) => onChange("pref_age_min", v)}
+            options={AGE_OPTIONS}
+            placeholder="Select"
+            searchPlaceholder="Search age..."
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-xs">Age Max</Label>
+          <SearchableSelect
+            value={form.pref_age_max || ""}
+            onChange={(v) => onChange("pref_age_max", v)}
+            options={AGE_OPTIONS}
+            placeholder="Select"
+            searchPlaceholder="Search age..."
+          />
+        </div>
+        {ageInvalid && (
+          <p className="text-xs text-destructive sm:col-span-2 -mt-2">
+            Min age cannot be greater than max age
+          </p>
+        )}
+        <div className="space-y-1.5">
+          <Label className="text-xs">Preferred Religion</Label>
+          <SearchableSelect
+            value={form.pref_religion || ""}
+            onChange={(v) => onChange("pref_religion", v)}
+            options={religionNames}
+            placeholder="Any"
+            searchPlaceholder="Search religion..."
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-xs">Preferred Community</Label>
+          <CommunitySelect religion={form.pref_religion || ""} value={form.pref_caste || ""} onChange={(v) => onChange("pref_caste", v)} placeholder="Any" />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label className="text-xs">Preferred Locations (multi-select)</Label>
+          <div className="flex flex-wrap gap-1.5 mb-1">
+            {(form.pref_locations || []).map((loc: string) => (
+              <Badge key={loc} variant="default" className="gap-1 text-[10px]">
+                {loc}
+                <span className="cursor-pointer" onClick={() => onChange("pref_locations", (form.pref_locations || []).filter((l: string) => l !== loc))}>×</span>
+              </Badge>
+            ))}
           </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Age Max</Label>
-            <Input
-              type="number"
-              min={18}
-              max={80}
-              value={form.pref_age_max || ""}
-              onChange={(e) => onChange("pref_age_max", e.target.value)}
-              placeholder="e.g. 45"
-              className={ageInvalid || maxOOR ? "border-destructive" : ""}
-            />
-          </div>
-          {(ageInvalid || minOOR || maxOOR) && (
-            <p className="text-xs text-destructive sm:col-span-2 -mt-2">
-              {ageInvalid
-                ? "Min age cannot be greater than max age"
-                : "Age must be between 18 and 80"}
-            </p>
-          )}
-          <div className="space-y-1.5">
-            <Label className="text-xs">Preferred Religion</Label>
-            <SmartSelect fieldName="religion" value={form.pref_religion || ""} onChange={(v) => onChange("pref_religion", v)} placeholder="Any" />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Preferred Community</Label>
-            <CommunitySelect religion={form.pref_religion || ""} value={form.pref_caste || ""} onChange={(v) => onChange("pref_caste", v)} placeholder="Any" />
-          </div>
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label className="text-xs">Preferred Locations (multi-select)</Label>
-            <div className="flex flex-wrap gap-1.5 mb-1">
-              {(form.pref_locations || []).map((loc: string) => (
-                <Badge key={loc} variant="default" className="gap-1 text-[10px]">
-                  {loc}
-                  <span className="cursor-pointer" onClick={() => onChange("pref_locations", (form.pref_locations || []).filter((l: string) => l !== loc))}>×</span>
-                </Badge>
-              ))}
-            </div>
-            <SmartSelect fieldName="location" value="" onChange={(v) => {
+          <SearchableSelect
+            value=""
+            onChange={(v) => {
               if (v && !(form.pref_locations || []).includes(v)) {
                 onChange("pref_locations", [...(form.pref_locations || []), v]);
               }
-            }} placeholder="Add location" />
-          </div>
+            }}
+            options={locationOptions}
+            placeholder="Add location"
+            searchPlaceholder="Search locations..."
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-xs">Experience Preference</Label>
+          <SearchableSelect
+            value={form.pref_experience || "any"}
+            onChange={(v) => onChange("pref_experience", v || "any")}
+            options={[
+              { value: "any", label: "Any" },
+              { value: "fresher", label: "Fresher" },
+              { value: "experienced", label: "Experienced" },
+            ]}
+            placeholder="Any"
+            clearable={false}
+          />
+        </div>
+        {form.pref_experience === "experienced" && (
           <div className="space-y-1.5">
-            <Label className="text-xs">Experience Preference</Label>
-            <Select value={form.pref_experience || "any"} onValueChange={(v) => onChange("pref_experience", v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="any">Any</SelectItem>
-                <SelectItem value="fresher">Fresher</SelectItem>
-                <SelectItem value="experienced">Experienced</SelectItem>
-              </SelectContent>
-            </Select>
+            <Label className="text-xs">Min Experience (Years)</Label>
+            <SearchableSelect
+              value={form.pref_experience_years || ""}
+              onChange={(v) => onChange("pref_experience_years", v)}
+              options={Array.from({ length: 31 }, (_, i) => String(i))}
+              placeholder="Select"
+              searchPlaceholder="Search years..."
+            />
           </div>
-          {form.pref_experience === "experienced" && (
-            <div className="space-y-1.5">
-              <Label className="text-xs">Min Experience (Years)</Label>
-              <Input type="number" min={0} max={50} value={form.pref_experience_years || ""} onChange={(e) => onChange("pref_experience_years", e.target.value)} placeholder="e.g. 2" />
-            </div>
-          )}
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label className="text-xs">Preference Notes</Label>
-            <Textarea value={form.pref_notes || ""} onChange={(e) => onChange("pref_notes", e.target.value)} rows={2} placeholder="Any extra preferences or notes..." />
-          </div>
+        )}
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label className="text-xs">Preference Notes</Label>
+          <Textarea value={form.pref_notes || ""} onChange={(e) => onChange("pref_notes", e.target.value)} rows={2} placeholder="Any extra preferences or notes..." />
+        </div>
       </div>
     </div>
   );
