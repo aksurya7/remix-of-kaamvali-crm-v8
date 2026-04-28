@@ -10,12 +10,10 @@ import LeadSourceSelector from "@/components/shared/LeadSourceSelector";
 interface Props {
   form: Record<string, any>;
   onChange: (k: string, v: any) => void;
-  pipelineStages: { id: string; name: string; category: string }[];
+  pipelineStages?: { id: string; name: string; category: string }[];
 }
 
-export default function Step4Commercial({ form, onChange, pipelineStages }: Props) {
-  const showLostReason = form.pipeline_stage === "Lost";
-  const showHoldReason = form.pipeline_stage === "On Hold";
+export default function Step4Commercial({ form, onChange }: Props) {
 
   return (
     <div className="space-y-4">
