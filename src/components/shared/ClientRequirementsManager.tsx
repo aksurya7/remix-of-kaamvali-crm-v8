@@ -342,6 +342,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       work_type: form.work_type || "full_time",
       status: form.status || "open",
       pipeline_stage: form.pipeline_stage || "Fresh",
+      pipeline_reason: form.pipeline_reason || null,
       notes: form.notes || null,
       family_members: parseInt(form.family_members) || null,
       house_type: form.house_type ? `${form.house_type}${form.bhk_type ? ` - ${form.bhk_type}` : ""}` : null,
