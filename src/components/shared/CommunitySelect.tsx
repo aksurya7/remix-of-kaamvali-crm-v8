@@ -26,24 +26,54 @@ export default function CommunitySelect({ religion, value, onChange, placeholder
   const submitCustom = async () => {
     const v = customValue.trim();
     if (!v) return;
+
+    // 1. Find religion id
+    const { data: relRow } = await supabase
+      .from("religions")
+      .select("id")
+      .ilike("name", religion)
+      .maybeSingle();
+
+    if (relRow?.id) {
+      // 2. Check if community already exists for this religion (case-insensitive)
+      const { data: existingCommunity } = await supabase
+        .from("communities")
+        .select("id, name")
+        .eq("religion_id", relRow.id)
+        .ilike("name", v)
+        .maybeSingle();
+
+      if (!existingCommunity) {
+        // 3a. Add immediately to global module so caller can use it now
+        await supabase.from("communities").insert({
+          religion_id: relRow.id,
+          name: v,
+          is_active: true,
+        } as any);
+
+        // 4. Send to admin for spell-check / correction (will auto-rename via corrected_value on approve)
+        const { data: existingSugg } = await supabase
+          .from("field_suggestions")
+          .select("id")
+          .eq("field_name", `community:${religion}`)
+          .ilike("value", v)
+          .limit(1);
+        if (!existingSugg || existingSugg.length === 0) {
+          await supabase.from("field_suggestions").insert({
+            field_name: `community:${religion}`,
+            value: v,
+            created_by: "Caller",
+            status: "pending",
+          } as any);
+        }
+        toast({ title: "Added", description: `"${v}" added — sent to admin for spell check` });
+      } else {
+        toast({ title: "Already exists", description: `Using existing "${existingCommunity.name}"` });
+      }
+    }
+
     onChange(v);
     setShowCustom(false);
-    // Send to admin approval queue (deduped)
-    const { data: existing } = await supabase
-      .from("field_suggestions")
-      .select("id")
-      .eq("field_name", `community:${religion}`)
-      .ilike("value", v)
-      .limit(1);
-    if (!existing || existing.length === 0) {
-      await supabase.from("field_suggestions").insert({
-        field_name: `community:${religion}`,
-        value: v,
-        created_by: "Caller",
-        status: "pending",
-      } as any);
-      toast({ title: "Suggestion sent", description: `"${v}" sent for admin approval` });
-    }
   };
 
 
