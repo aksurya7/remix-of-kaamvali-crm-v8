@@ -182,22 +182,34 @@ export default function OptionsManager() {
             <CardTitle className="text-sm text-amber-700">⏳ Pending Suggestions ({pending.length})</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            {pending.map((s) => (
-              <div key={s.id} className="flex items-center justify-between rounded-md border p-2">
-                <div>
-                  <p className="text-sm font-medium">{s.value}</p>
-                  <p className="text-[10px] text-muted-foreground">By: {s.created_by}</p>
+            {pending.map((s) => {
+              const editVal = edits[s.id] ?? s.value;
+              const isEdited = editVal.trim() !== s.value.trim();
+              return (
+                <div key={s.id} className="flex items-center justify-between gap-2 rounded-md border p-2">
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <Input
+                      value={editVal}
+                      onChange={(e) => setEdits((p) => ({ ...p, [s.id]: e.target.value }))}
+                      className="h-7 text-sm font-medium"
+                      placeholder="Edit before approve…"
+                    />
+                    <p className="text-[10px] text-muted-foreground">
+                      By: {s.created_by}
+                      {isEdited && <span className="ml-2 text-amber-600">✏️ Edited from "{s.value}"</span>}
+                    </p>
+                  </div>
+                  <div className="flex gap-1 shrink-0">
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" title={isEdited ? `Approve as "${editVal.trim()}"` : "Approve"} onClick={() => handleApprove(s.id, s.value)}>
+                      <Check className="h-4 w-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" title="Reject" onClick={() => handleReject(s.id)}>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex gap-1">
-                  <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => handleApprove(s.id, s.value)}>
-                    <Check className="h-4 w-4" />
-                  </Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => handleReject(s.id)}>
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </CardContent>
         </Card>
       )}
