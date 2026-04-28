@@ -222,24 +222,71 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     setAddressSource("profile");
   };
 
-  // Auto-fill on fresh form: priority = previous requirement → client profile
-  useEffect(() => {
-    if (!showForm || editId) return;
-    // Only autofill when address fields are still empty
-    if (form.hiring_address_flat || form.hiring_address_building || form.hiring_address_area || form.hiring_address_city) return;
-    if (previousRequirementAddress) {
-      applyPreviousAddress();
-    } else if (clientAddress) {
-      const hasProfile = !!(clientAddress.address_flat || clientAddress.address_building || clientAddress.address_area || clientAddress.address_city || clientAddress.address_state || clientAddress.address_pincode);
-      if (hasProfile) applyClientProfileAddress();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showForm, editId, clientAddress, requirements.length]);
-
   // Reset source label when entering edit or closing form
   useEffect(() => {
     if (!showForm || editId) setAddressSource(null);
   }, [showForm, editId]);
+
+  // Snapshot of current manual address (so unchecking restores user's draft, not blank)
+  const [manualAddressBackup, setManualAddressBackup] = useState<Record<string, string> | null>(null);
+
+  const togglePreviousAddress = (checked: boolean) => {
+    if (checked) {
+      // Save current draft, then autofill
+      setManualAddressBackup({
+        hiring_address_flat: form.hiring_address_flat || "",
+        hiring_address_building: form.hiring_address_building || "",
+        hiring_address_landmark: form.hiring_address_landmark || "",
+        hiring_address_area: form.hiring_address_area || "",
+        hiring_address_city: form.hiring_address_city || "",
+        hiring_address_state: form.hiring_address_state || "",
+        hiring_address_pincode: form.hiring_address_pincode || "",
+      });
+      applyPreviousAddress();
+    } else {
+      // Restore manual draft (or clear)
+      const b = manualAddressBackup || {};
+      setForm((p) => ({
+        ...p,
+        hiring_address_flat: b.hiring_address_flat || "",
+        hiring_address_building: b.hiring_address_building || "",
+        hiring_address_landmark: b.hiring_address_landmark || "",
+        hiring_address_area: b.hiring_address_area || "",
+        hiring_address_city: b.hiring_address_city || "",
+        hiring_address_state: b.hiring_address_state || "",
+        hiring_address_pincode: b.hiring_address_pincode || "",
+      }));
+      setAddressSource(null);
+    }
+  };
+
+  const toggleClientProfileAddress = (checked: boolean) => {
+    if (checked) {
+      setManualAddressBackup({
+        hiring_address_flat: form.hiring_address_flat || "",
+        hiring_address_building: form.hiring_address_building || "",
+        hiring_address_landmark: form.hiring_address_landmark || "",
+        hiring_address_area: form.hiring_address_area || "",
+        hiring_address_city: form.hiring_address_city || "",
+        hiring_address_state: form.hiring_address_state || "",
+        hiring_address_pincode: form.hiring_address_pincode || "",
+      });
+      applyClientProfileAddress();
+    } else {
+      const b = manualAddressBackup || {};
+      setForm((p) => ({
+        ...p,
+        hiring_address_flat: b.hiring_address_flat || "",
+        hiring_address_building: b.hiring_address_building || "",
+        hiring_address_landmark: b.hiring_address_landmark || "",
+        hiring_address_area: b.hiring_address_area || "",
+        hiring_address_city: b.hiring_address_city || "",
+        hiring_address_state: b.hiring_address_state || "",
+        hiring_address_pincode: b.hiring_address_pincode || "",
+      }));
+      setAddressSource(null);
+    }
+  };
 
   const togglePetType = (pet: string) => {
     const current: string[] = form.pet_types || [];
