@@ -72,7 +72,6 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
       phone,
       location: "",
       services_needed: [],
-      pipeline_stage: pipelineStages[0]?.name || "fresh",
     };
 
     const { data: inserted, error } = await supabase.from("clients").insert(payload).select("id").single();
