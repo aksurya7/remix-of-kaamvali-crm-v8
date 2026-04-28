@@ -12,7 +12,7 @@ import { SERVICE_LABELS, ServiceType } from "@/types/maid";
 import { SERVICE_SKILLS } from "@/data/serviceSkills";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Building2, Palette, BookOpen, Plus, Trash2, Save, FileText, Download, Share2, Shield, Check, X, AlertTriangle, MessageCircle, HelpCircle, Users, Globe, GitBranch } from "lucide-react";
+import { Building2, Palette, BookOpen, Plus, Trash2, Save, FileText, Download, Share2, Shield, Check, X, AlertTriangle, MessageCircle, HelpCircle, Users, Globe, GitBranch, Pencil } from "lucide-react";
 import DocumentationSection from "@/components/admin/DocumentationSection";
 import OptionsManager from "@/components/admin/OptionsManager";
 import { useTheme } from "@/components/ThemeProvider";
@@ -102,16 +102,103 @@ function SkillsManager() {
   );
 }
 
+/**
+ * Cascade rename across master tables + maids/clients/requirements
+ * when admin corrects spelling on a pending suggestion.
+ */
+async function cascadeRename(fieldKey: string, oldValue: string, newValue: string): Promise<number> {
+  if (oldValue.toLowerCase() === newValue.toLowerCase()) return 0;
+  let total = 0;
+
+  // community: field_name = "community:<religion>"
+  if (fieldKey.startsWith("community")) {
+    await supabase.from("communities").update({ name: newValue } as any).ilike("name", oldValue);
+    const { data: m } = await supabase.from("maids").select("id").ilike("community", oldValue);
+    if (m?.length) { await supabase.from("maids").update({ community: newValue } as any).ilike("community", oldValue); total += m.length; }
+    const { data: c } = await supabase.from("clients").select("id").ilike("pref_caste", oldValue);
+    if (c?.length) { await supabase.from("clients").update({ pref_caste: newValue } as any).ilike("pref_caste", oldValue); total += c.length; }
+    return total;
+  }
+  if (fieldKey === "religion") {
+    await supabase.from("religions").update({ name: newValue } as any).ilike("name", oldValue);
+    const { data: m } = await supabase.from("maids").select("id").ilike("religion", oldValue);
+    if (m?.length) { await supabase.from("maids").update({ religion: newValue } as any).ilike("religion", oldValue); total += m.length; }
+    const { data: c } = await supabase.from("clients").select("id").ilike("pref_religion", oldValue);
+    if (c?.length) { await supabase.from("clients").update({ pref_religion: newValue } as any).ilike("pref_religion", oldValue); total += c.length; }
+    return total;
+  }
+  if (fieldKey === "lead_source") {
+    await supabase.from("lead_sources").update({ name: newValue } as any).ilike("name", oldValue);
+    const { data: m } = await supabase.from("maids").select("id").ilike("lead_source", oldValue);
+    if (m?.length) { await supabase.from("maids").update({ lead_source: newValue } as any).ilike("lead_source", oldValue); total += m.length; }
+    const { data: c } = await supabase.from("clients").select("id").ilike("lead_source", oldValue);
+    if (c?.length) { await supabase.from("clients").update({ lead_source: newValue } as any).ilike("lead_source", oldValue); total += c.length; }
+    return total;
+  }
+  if (fieldKey === "lost_reason") {
+    await supabase.from("lost_reasons").update({ name: newValue } as any).ilike("name", oldValue);
+    const { data: c } = await supabase.from("clients").select("id").ilike("lost_reason", oldValue);
+    if (c?.length) { await supabase.from("clients").update({ lost_reason: newValue } as any).ilike("lost_reason", oldValue); total += c.length; }
+    const { data: r } = await supabase.from("client_requirements").select("id").ilike("pipeline_reason", oldValue);
+    if (r?.length) { await supabase.from("client_requirements").update({ pipeline_reason: newValue } as any).ilike("pipeline_reason", oldValue); total += r.length; }
+    return total;
+  }
+  if (fieldKey === "hold_reason") {
+    await supabase.from("hold_reasons").update({ name: newValue } as any).ilike("name", oldValue);
+    const { data: c } = await supabase.from("clients").select("id").ilike("hold_reason", oldValue);
+    if (c?.length) { await supabase.from("clients").update({ hold_reason: newValue } as any).ilike("hold_reason", oldValue); total += c.length; }
+    return total;
+  }
+  if (["state", "city", "area", "location"].includes(fieldKey)) {
+    const masterTable = fieldKey === "state" ? "states" : fieldKey === "city" ? "cities" : fieldKey === "area" ? "areas" : null;
+    if (masterTable) await supabase.from(masterTable as any).update({ name: newValue } as any).ilike("name", oldValue);
+    const fieldMap: Record<string, { maid: string; cli: string; req: string }> = {
+      state: { maid: "address_state", cli: "address_state", req: "hiring_address_state" },
+      city: { maid: "address_city", cli: "address_city", req: "hiring_address_city" },
+      area: { maid: "address_area", cli: "address_area", req: "hiring_address_area" },
+      location: { maid: "work_area", cli: "location", req: "location" },
+    };
+    const map = fieldMap[fieldKey];
+    const { data: m } = await supabase.from("maids").select("id").ilike(map.maid, oldValue);
+    if (m?.length) { await supabase.from("maids").update({ [map.maid]: newValue } as any).ilike(map.maid, oldValue); total += m.length; }
+    const { data: c } = await supabase.from("clients").select("id").ilike(map.cli, oldValue);
+    if (c?.length) { await supabase.from("clients").update({ [map.cli]: newValue } as any).ilike(map.cli, oldValue); total += c.length; }
+    const { data: r } = await supabase.from("client_requirements").select("id").ilike(map.req, oldValue);
+    if (r?.length) { await supabase.from("client_requirements").update({ [map.req]: newValue } as any).ilike(map.req, oldValue); total += r.length; }
+    return total;
+  }
+  return 0;
+}
+
 function SuggestionsManager() {
-  const { suggestions, updateStatus } = useSuggestions();
+  const { suggestions, updateStatus, refetch } = useSuggestions();
   const { toast } = useToast();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [edits, setEdits] = useState<Record<string, string>>({});
 
   const pending = suggestions.filter(s => s.status === "pending");
   const handled = suggestions.filter(s => s.status !== "pending");
 
   const handleApprove = async (s: any) => {
-    await updateStatus(s.id, "approved");
-    toast({ title: `"${s.value}" approved for ${s.field_name}` });
+    const finalValue = (edits[s.id] ?? s.value).trim();
+    if (!finalValue) { toast({ title: "Value cannot be empty", variant: "destructive" }); return; }
+
+    const wasCorrected = finalValue.toLowerCase() !== s.value.trim().toLowerCase();
+
+    await supabase.from("field_suggestions")
+      .update({ status: "approved", value: finalValue, corrected_value: wasCorrected ? finalValue : null } as any)
+      .eq("id", s.id);
+
+    let cascadeNote = "";
+    if (wasCorrected) {
+      const count = await cascadeRename(s.field_name, s.value, finalValue);
+      if (count > 0) cascadeNote = ` (${count} record${count > 1 ? "s" : ""} updated)`;
+    }
+
+    toast({ title: `"${finalValue}" approved ✅${cascadeNote}` });
+    setEdits((p) => { const { [s.id]: _, ...rest } = p; return rest; });
+    setEditingId(null);
+    await refetch();
   };
 
   return (
@@ -123,27 +210,53 @@ function SuggestionsManager() {
             <p className="text-sm text-muted-foreground">No pending suggestions</p>
           ) : (
             <div className="space-y-2">
-              {pending.map((s) => (
-                <div key={s.id} className="flex items-center justify-between rounded-md border p-2">
-                  <div>
-                    <p className="text-sm font-medium">{s.value}</p>
-                    <p className="text-[10px] text-muted-foreground">
-                      Field: {s.field_name} · By: {s.created_by}
-                      {s.field_name === "location" && (
-                        <Badge variant="outline" className="ml-2 text-[8px] px-1 py-0 border-amber-400 text-amber-600 bg-amber-50">📍 Location</Badge>
+              {pending.map((s) => {
+                const editVal = edits[s.id] ?? s.value;
+                const isEditing = editingId === s.id;
+                const isEdited = editVal.trim() !== s.value.trim();
+                return (
+                  <div key={s.id} className="flex items-center justify-between gap-2 rounded-md border p-2">
+                    <div className="flex-1 min-w-0 space-y-1">
+                      {isEditing ? (
+                        <Input
+                          autoFocus
+                          value={editVal}
+                          onChange={(e) => setEdits((p) => ({ ...p, [s.id]: e.target.value }))}
+                          onKeyDown={(e) => { if (e.key === "Enter") handleApprove(s); if (e.key === "Escape") setEditingId(null); }}
+                          className="h-7 text-sm font-medium"
+                          placeholder="Edit value..."
+                        />
+                      ) : (
+                        <p className="text-sm font-medium truncate">{editVal}</p>
                       )}
-                    </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        Field: {s.field_name} · By: {s.created_by}
+                        {isEdited && <span className="ml-2 text-amber-600">✏️ Edited from "{s.value}"</span>}
+                        {s.field_name === "location" && (
+                          <Badge variant="outline" className="ml-2 text-[8px] px-1 py-0 border-amber-400 text-amber-600 bg-amber-50">📍 Location</Badge>
+                        )}
+                      </p>
+                    </div>
+                    <div className="flex gap-1 shrink-0">
+                      <Button size="icon" variant="ghost" className="h-7 w-7"
+                        title={isEditing ? "Done editing" : "Edit value"}
+                        onClick={() => setEditingId(isEditing ? null : s.id)}>
+                        <Pencil className={`h-4 w-4 ${isEditing ? "text-primary" : "text-muted-foreground"}`} />
+                      </Button>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600"
+                        title={isEdited ? `Save & Approve as "${editVal.trim()}"` : "Approve"}
+                        onClick={() => handleApprove(s)}>
+                        <Check className="h-4 w-4" />
+                      </Button>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive"
+                        title="Reject"
+                        onClick={() => updateStatus(s.id, "rejected")}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex gap-1">
-                    <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" onClick={() => handleApprove(s)}>
-                      <Check className="h-4 w-4" />
-                    </Button>
-                    <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => updateStatus(s.id, "rejected")}>
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>
