@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import CommunitySelect from "@/components/shared/CommunitySelect";
+import ReligionSelect from "@/components/shared/ReligionSelect";
 import DOBAgeInput from "@/components/shared/DOBAgeInput";
 import MaritalStatusSelector from "@/components/shared/MaritalStatusSelector";
 import SalaryRangeSelector from "@/components/shared/SalaryRangeSelector";

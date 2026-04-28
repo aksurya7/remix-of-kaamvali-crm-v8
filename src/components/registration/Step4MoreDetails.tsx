@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import CommunitySelect from "@/components/shared/CommunitySelect";
+import ReligionSelect from "@/components/shared/ReligionSelect";
 import DOBAgeInput from "@/components/shared/DOBAgeInput";
 import MaritalStatusSelector from "@/components/shared/MaritalStatusSelector";
 import SmartCombobox from "@/components/SmartCombobox";
