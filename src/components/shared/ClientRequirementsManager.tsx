@@ -691,40 +691,34 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
               <div className="sm:col-span-2 space-y-2 rounded-md border p-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <Label className="text-xs font-medium">📍 Hiring Address</Label>
-                  <div className="flex items-center gap-2">
-                    {!editId && previousRequirementAddress && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-[11px]"
-                        onClick={() => {
-                          applyPreviousAddress();
-                          toast({ title: "Copied from last requirement", description: "Edits here won't change previous requirements." });
-                        }}
-                      >
-                        <MapPin className="mr-1 h-3 w-3" /> Use Previous Address
-                      </Button>
-                    )}
-                    {!editId && !previousRequirementAddress && hasSavedClientAddress && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-[11px]"
-                        onClick={() => {
-                          applyClientProfileAddress();
-                          toast({ title: "Copied from client profile", description: "Edits here won't change the client profile." });
-                        }}
-                      >
-                        <MapPin className="mr-1 h-3 w-3" /> Use Client Profile Address
-                      </Button>
-                    )}
-                  </div>
+                  {!editId && (previousRequirementAddress || hasSavedClientAddress) && (
+                    <div className="flex items-center gap-3 flex-wrap">
+                      {previousRequirementAddress && (
+                        <label className="flex items-center gap-1.5 text-[11px] cursor-pointer select-none">
+                          <Checkbox
+                            checked={addressSource === "previous"}
+                            onCheckedChange={(c) => togglePreviousAddress(!!c)}
+                          />
+                          <MapPin className="h-3 w-3" /> Use Previous Address
+                        </label>
+                      )}
+                      {hasSavedClientAddress && (
+                        <label className="flex items-center gap-1.5 text-[11px] cursor-pointer select-none">
+                          <Checkbox
+                            checked={addressSource === "profile"}
+                            onCheckedChange={(c) => toggleClientProfileAddress(!!c)}
+                          />
+                          <MapPin className="h-3 w-3" /> Use Client Profile Address
+                        </label>
+                      )}
+                    </div>
+                  )}
                 </div>
                 {addressSource && !editId && (
                   <p className="text-[10px] text-muted-foreground italic">
-                    {addressSource === "previous" ? "Copied from last requirement" : "Copied from client profile"}
+                    {addressSource === "previous"
+                      ? "Copied from last requirement — edits here won't change previous requirements."
+                      : "Copied from client profile — edits here won't change the client profile."}
                   </p>
                 )}
                 <div className="space-y-2 pt-1">
