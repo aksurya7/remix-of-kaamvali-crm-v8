@@ -27,83 +27,33 @@ interface Props {
 
 interface Row { id: string; name: string; dial_code?: string; pincode?: string | null }
 
-const OTHER = "__other__";
-
-/** Smart picker: shadcn Select with an "Other" option that swaps in a free-text input. */
-function SmartPicker({
-  options, value, onChange, placeholder, disabled, fieldName,
-}: {
-  options: string[]; value: string; onChange: (v: string) => void;
-  placeholder: string; disabled?: boolean; fieldName: string;
-}) {
-  const [custom, setCustom] = useState(false);
-  const [draft, setDraft] = useState("");
-  const ref = useRef<HTMLInputElement>(null);
-
-  const isCustomValue = value && !options.includes(value);
-
-  useEffect(() => {
-    if (isCustomValue && !custom) setCustom(true);
-  }, [isCustomValue]);
-
-  if (custom) {
-    return (
-      <div className="flex gap-1">
-        <Input
-          ref={ref}
-          autoFocus
-          className="h-9 text-xs"
-          placeholder={`Type new ${fieldName}`}
-          value={draft || value || ""}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={async () => {
-            const v = (draft || value || "").trim();
-            if (v && v !== value) {
-              onChange(v);
-              await supabase.from("field_suggestions").insert({ field_name: fieldName, value: v, status: "pending" });
-            }
-          }}
-          onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-        />
-        <button
-          type="button"
-          className="text-[10px] text-muted-foreground hover:text-foreground px-2"
-          onClick={() => { setCustom(false); setDraft(""); onChange(""); }}
-        >
-          ↺
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <Select
-      value={value || ""}
-      disabled={disabled}
-      onValueChange={(v) => {
-        if (v === OTHER) { setCustom(true); setDraft(""); setTimeout(() => ref.current?.focus(), 50); return; }
-        onChange(v);
-      }}
-    >
-      <SelectTrigger className="h-9 text-xs"><SelectValue placeholder={placeholder} /></SelectTrigger>
-      <SelectContent className="max-h-64">
-        {options.map((o) => (<SelectItem key={o} value={o}>{o}</SelectItem>))}
-        <SelectItem value={OTHER}>+ Other (type new)</SelectItem>
-      </SelectContent>
-    </Select>
-  );
-}
-
 /**
  * Global cascading location selector.
  * Reads from countries → states → cities → areas master tables.
- * Free-text "Other" entries are sent to field_suggestions for admin approval.
+ * Free-text entries are inserted into the master table immediately AND logged
+ * to field_suggestions for admin spell-check (via SearchableSelectWithAdd).
  */
 export default function LocationCascade({ value, onChange, required, hideCountry, compact, labelPrefix = "" }: Props) {
   const [countries, setCountries] = useState<Row[]>([]);
   const [states, setStates] = useState<Row[]>([]);
   const [cities, setCities] = useState<Row[]>([]);
   const [areas, setAreas] = useState<Row[]>([]);
+  const [countryId, setCountryId] = useState<string | null>(null);
+  const [stateId, setStateId] = useState<string | null>(null);
+  const [cityId, setCityId] = useState<string | null>(null);
+
+  const loadStates = async (cId: string) => {
+    const { data: s } = await supabase.from("states").select("id,name").eq("country_id", cId).eq("is_active", true).order("sort_order");
+    setStates((s || []) as Row[]);
+  };
+  const loadCities = async (sId: string) => {
+    const { data: cit } = await supabase.from("cities").select("id,name").eq("state_id", sId).eq("is_active", true).order("sort_order");
+    setCities((cit || []) as Row[]);
+  };
+  const loadAreas = async (ciId: string) => {
+    const { data: ar } = await supabase.from("areas").select("id,name,pincode").eq("city_id", ciId).eq("is_active", true).order("sort_order");
+    setAreas((ar || []) as Row[]);
+  };
 
   // Load countries
   useEffect(() => {
@@ -119,43 +69,37 @@ export default function LocationCascade({ value, onChange, required, hideCountry
 
   // States for selected country
   useEffect(() => {
-    if (!value.country) { setStates([]); return; }
+    if (!value.country) { setStates([]); setCountryId(null); return; }
     (async () => {
       const { data: c } = await supabase.from("countries").select("id,dial_code").eq("name", value.country!).maybeSingle();
-      if (!c) { setStates([]); return; }
-      if (c.dial_code && c.dial_code !== value.dial_code) {
-        onChange({ ...value, dial_code: c.dial_code });
-      }
-      const { data: s } = await supabase.from("states").select("id,name").eq("country_id", c.id).eq("is_active", true).order("sort_order");
-      setStates((s || []) as Row[]);
+      if (!c) { setStates([]); setCountryId(null); return; }
+      setCountryId(c.id);
+      if (c.dial_code && c.dial_code !== value.dial_code) onChange({ ...value, dial_code: c.dial_code });
+      await loadStates(c.id);
     })();
   }, [value.country]);
 
   // Cities for selected state
   useEffect(() => {
-    if (!value.state || !value.country) { setCities([]); return; }
+    if (!value.state || !countryId) { setCities([]); setStateId(null); return; }
     (async () => {
-      const { data: c } = await supabase.from("countries").select("id").eq("name", value.country!).maybeSingle();
-      if (!c) { setCities([]); return; }
-      const { data: st } = await supabase.from("states").select("id").eq("country_id", c.id).eq("name", value.state!).maybeSingle();
-      if (!st) { setCities([]); return; }
-      const { data: cit } = await supabase.from("cities").select("id,name").eq("state_id", st.id).eq("is_active", true).order("sort_order");
-      setCities((cit || []) as Row[]);
+      const { data: st } = await supabase.from("states").select("id").eq("country_id", countryId).ilike("name", value.state!).maybeSingle();
+      if (!st) { setCities([]); setStateId(null); return; }
+      setStateId(st.id);
+      await loadCities(st.id);
     })();
-  }, [value.state, value.country]);
+  }, [value.state, countryId]);
 
   // Areas for selected city
   useEffect(() => {
-    if (!value.city || !value.state) { setAreas([]); return; }
+    if (!value.city || !stateId) { setAreas([]); setCityId(null); return; }
     (async () => {
-      const { data: c } = await supabase.from("countries").select("id").eq("name", value.country!).maybeSingle();
-      const stRes = c ? await supabase.from("states").select("id").eq("country_id", c.id).eq("name", value.state!).maybeSingle() : { data: null } as any;
-      const ciRes = stRes.data ? await supabase.from("cities").select("id").eq("state_id", stRes.data.id).eq("name", value.city!).maybeSingle() : { data: null } as any;
-      if (!ciRes.data) { setAreas([]); return; }
-      const { data: ar } = await supabase.from("areas").select("id,name,pincode").eq("city_id", ciRes.data.id).eq("is_active", true).order("sort_order");
-      setAreas((ar || []) as Row[]);
+      const { data: ci } = await supabase.from("cities").select("id").eq("state_id", stateId).ilike("name", value.city!).maybeSingle();
+      if (!ci) { setAreas([]); setCityId(null); return; }
+      setCityId(ci.id);
+      await loadAreas(ci.id);
     })();
-  }, [value.city, value.state, value.country]);
+  }, [value.city, stateId]);
 
   // Auto-fill pincode when area is picked & has pincode
   useEffect(() => {
@@ -166,7 +110,6 @@ export default function LocationCascade({ value, onChange, required, hideCountry
     }
   }, [value.area, areas]);
 
-  const countryOpts = useMemo(() => countries.map((c) => c.name), [countries]);
   const stateOpts = useMemo(() => states.map((s) => s.name), [states]);
   const cityOpts = useMemo(() => cities.map((c) => c.name), [cities]);
   const areaOpts = useMemo(() => areas.map((a) => a.name), [areas]);
@@ -184,42 +127,60 @@ export default function LocationCascade({ value, onChange, required, hideCountry
           >
             <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select country" /></SelectTrigger>
             <SelectContent>
-              {countryOpts.map((o) => (<SelectItem key={o} value={o}>{o}</SelectItem>))}
+              {countries.map((c) => (<SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>))}
             </SelectContent>
           </Select>
         </div>
       )}
       <div className="space-y-1">
         <Label className="text-xs">{labelPrefix}State {required && "*"}</Label>
-        <SmartPicker
-          fieldName="state"
-          options={stateOpts}
+        <SearchableSelectWithAdd
           value={value.state || ""}
           onChange={(v) => onChange({ ...value, state: v, city: null, area: null, pincode: null })}
+          options={stateOpts}
           placeholder={!value.country ? "Select country first" : "Select state"}
+          searchPlaceholder="Search or type new state..."
           disabled={!value.country}
+          addNew={countryId ? {
+            fieldName: "state",
+            table: "states",
+            extraInsert: { country_id: countryId },
+            onAdded: async () => { await loadStates(countryId); },
+          } : undefined}
         />
       </div>
       <div className="space-y-1">
         <Label className="text-xs">{labelPrefix}City {required && "*"}</Label>
-        <SmartPicker
-          fieldName="city"
-          options={cityOpts}
+        <SearchableSelectWithAdd
           value={value.city || ""}
           onChange={(v) => onChange({ ...value, city: v, area: null, pincode: null })}
+          options={cityOpts}
           placeholder={!value.state ? "Select state first" : "Select city"}
+          searchPlaceholder="Search or type new city..."
           disabled={!value.state}
+          addNew={stateId ? {
+            fieldName: "city",
+            table: "cities",
+            extraInsert: { state_id: stateId },
+            onAdded: async () => { await loadCities(stateId); },
+          } : undefined}
         />
       </div>
       <div className="space-y-1">
         <Label className="text-xs">{labelPrefix}Area / Locality</Label>
-        <SmartPicker
-          fieldName="area"
-          options={areaOpts}
+        <SearchableSelectWithAdd
           value={value.area || ""}
           onChange={(v) => onChange({ ...value, area: v })}
+          options={areaOpts}
           placeholder={!value.city ? "Select city first" : "Select area"}
+          searchPlaceholder="Search or type new area..."
           disabled={!value.city}
+          addNew={cityId ? {
+            fieldName: "area",
+            table: "areas",
+            extraInsert: { city_id: cityId },
+            onAdded: async () => { await loadAreas(cityId); },
+          } : undefined}
         />
       </div>
       <div className="space-y-1">
@@ -236,3 +197,4 @@ export default function LocationCascade({ value, onChange, required, hideCountry
     </div>
   );
 }
+
