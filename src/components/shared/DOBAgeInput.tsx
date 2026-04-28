@@ -20,23 +20,26 @@ function calcAge(dob: string): number | null {
 }
 
 export default function DOBAgeInput({ dob, age, onChange }: Props) {
-  // Auto-calc age when DOB changes
+  // Auto-calc age whenever DOB changes; clear age when DOB cleared
   useEffect(() => {
     if (dob) {
       const calculated = calcAge(dob);
-      if (calculated != null && calculated !== age) {
+      if (calculated !== age) {
         onChange({ age: calculated });
       }
+    } else if (age != null) {
+      onChange({ age: null });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dob]);
 
   const ageInvalid = age != null && (age < 18 || age > 80);
+  const displayAge = dob ? calcAge(dob) : age;
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="space-y-1.5">
-        <Label className="text-xs">Date of Birth</Label>
+        <Label className="text-xs">Date of Birth *</Label>
         <Input
           type="date"
           value={dob || ""}
@@ -45,17 +48,14 @@ export default function DOBAgeInput({ dob, age, onChange }: Props) {
         />
       </div>
       <div className="space-y-1.5">
-        <Label className="text-xs">Age {dob ? "(auto-calculated, editable)" : ""}</Label>
+        <Label className="text-xs">Age (auto-calculated)</Label>
         <Input
-          type="number"
-          value={age ?? ""}
-          onChange={(e) => {
-            const v = e.target.value;
-            onChange({ age: v ? parseInt(v, 10) : null });
-          }}
-          min={18}
-          max={80}
-          className={ageInvalid ? "border-destructive" : ""}
+          type="text"
+          value={displayAge != null ? `${displayAge} years` : ""}
+          readOnly
+          disabled
+          placeholder="Set DOB to calculate"
+          className={ageInvalid ? "border-destructive bg-muted" : "bg-muted"}
         />
         {ageInvalid && <p className="text-xs text-destructive">Age should be between 18 and 80</p>}
       </div>
