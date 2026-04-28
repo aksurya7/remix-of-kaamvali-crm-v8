@@ -76,18 +76,7 @@ export default function Step4Commercial({ form, onChange }: Props) {
           <Textarea value={form.score_note || ""} onChange={(e) => onChange("score_note", e.target.value)} rows={2} placeholder="Explain why you gave this score..." />
         </div>
 
-        {showLostReason && (
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label className="text-xs">Lost Reason *</Label>
-            <SmartSelect fieldName="lost_reason" value={form.lost_reason || ""} onChange={(v) => onChange("lost_reason", v)} placeholder="Select reason" />
-          </div>
-        )}
-        {showHoldReason && (
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label className="text-xs">Hold Reason *</Label>
-            <Textarea value={form.hold_reason || ""} onChange={(e) => onChange("hold_reason", e.target.value)} rows={2} placeholder="Why is this client on hold?" />
-          </div>
-        )}
+        {/* Lost / Hold reasons live on the Requirement, not the Client */}
 
         <div className="space-y-1.5 sm:col-span-2">
           <Label className="text-xs">Additional Notes</Label>
