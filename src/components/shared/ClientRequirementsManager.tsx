@@ -342,6 +342,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       work_type: form.work_type || "full_time",
       status: form.status || "open",
       pipeline_stage: form.pipeline_stage || "Fresh",
+      pipeline_reason: form.pipeline_reason || null,
       notes: form.notes || null,
       family_members: parseInt(form.family_members) || null,
       house_type: form.house_type ? `${form.house_type}${form.bhk_type ? ` - ${form.bhk_type}` : ""}` : null,
@@ -426,6 +427,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       work_type: r.work_type,
       status: r.status,
       pipeline_stage: (r as any).pipeline_stage || "Fresh",
+      pipeline_reason: (r as any).pipeline_reason || "",
       notes: r.notes || "",
       family_members: r.family_members?.toString() || "",
       house_type: parsedHouseType,
@@ -1073,6 +1075,27 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                   placeholder="Select stage"
                   className="h-9 text-xs"
                 />
+                {(() => {
+                  const stage = pipelineStages.find((s: any) => s.name === form.pipeline_stage);
+                  const cat = (stage?.category || "").toLowerCase();
+                  const stageName = (form.pipeline_stage || "").toLowerCase();
+                  const isLost = cat === "lost" || stageName === "lost";
+                  const isHold = cat === "hold" || cat === "on_hold" || stageName.includes("hold");
+                  if (!isLost && !isHold) return null;
+                  return (
+                    <div className="space-y-1 pt-1">
+                      <Label className="text-[10px] text-muted-foreground">
+                        {isLost ? "Lost Reason *" : "Hold Reason *"}
+                      </Label>
+                      <Input
+                        className="h-8 text-xs"
+                        placeholder={isLost ? "Why was this lost?" : "Why on hold?"}
+                        value={form.pipeline_reason || ""}
+                        onChange={(e) => u("pipeline_reason", e.target.value)}
+                      />
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Lead Heat — per requirement (urgency) */}

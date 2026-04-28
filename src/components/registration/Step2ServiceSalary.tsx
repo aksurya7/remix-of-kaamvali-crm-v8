@@ -87,6 +87,61 @@ export default function Step2ServiceSalary({ data, onChange, selectedServices, s
         </div>
       )}
 
+      {/* Cook-specific details — diet, cuisines, signature dishes */}
+      {selectedServices.includes("cook") && (
+        <div className="rounded-lg border border-border bg-card p-3 space-y-3">
+          <Label className="text-xs font-semibold">👨‍🍳 Cook Details</Label>
+
+          <div className="space-y-1.5">
+            <Label className="text-[11px] text-muted-foreground">Diet Type</Label>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { v: "veg", l: "🥬 Veg" },
+                { v: "non_veg", l: "🍗 Non-Veg" },
+                { v: "both", l: "🍽 Both" },
+              ].map((opt) => (
+                <Badge
+                  key={opt.v}
+                  variant={data.diet_type === opt.v ? "default" : "outline"}
+                  className="cursor-pointer text-[11px]"
+                  onClick={() => onChange("diet_type", opt.v)}
+                >
+                  {opt.l}
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-[11px] text-muted-foreground">Cuisines (comma-separated)</Label>
+            <Input
+              className="h-8 text-xs"
+              placeholder="e.g. North Indian, South Indian, Chinese"
+              value={(data.cuisines || []).join(", ")}
+              onChange={(e) =>
+                onChange(
+                  "cuisines",
+                  e.target.value
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                )
+              }
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-[11px] text-muted-foreground">Best / Signature Dishes</Label>
+            <Input
+              className="h-8 text-xs"
+              placeholder="e.g. Paneer Butter Masala, Biryani, Dosa"
+              value={data.best_dishes || ""}
+              onChange={(e) => onChange("best_dishes", e.target.value)}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Work type + hours — uses shared WorkTypeHoursSelector (PT hides hours, FT shows 6-15h, Live-In auto 24h) */}
       <WorkTypeHoursSelector
         workType={data.work_type || ""}

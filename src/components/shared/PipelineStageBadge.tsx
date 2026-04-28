@@ -44,14 +44,17 @@ export default function PipelineStageBadge({ currentStage, stages, onChangeStage
   }, []);
 
   const handleSelect = (stageName: string) => {
+    const stage = stages.find((s) => s.name === stageName);
     const lower = stageName.toLowerCase();
-    if (lower === "lost") {
+    const cat = (stage?.category || "").toLowerCase();
+    // Detect by category first (preferred), fall back to name match
+    if (cat === "lost" || lower === "lost") {
       setPendingStage(stageName);
       setReasonType("lost");
       setOpen(false);
       return;
     }
-    if (lower === "on hold") {
+    if (cat === "hold" || cat === "on_hold" || lower === "on hold" || lower.includes("hold")) {
       setPendingStage(stageName);
       setReasonType("hold");
       setOpen(false);

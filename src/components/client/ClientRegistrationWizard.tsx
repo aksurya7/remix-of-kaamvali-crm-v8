@@ -72,7 +72,6 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
       phone,
       location: "",
       services_needed: [],
-      pipeline_stage: pipelineStages[0]?.name || "fresh",
     };
 
     const { data: inserted, error } = await supabase.from("clients").insert(payload).select("id").single();
@@ -118,9 +117,6 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
         contract_offer_amount: parseInt(form.contract_offer_amount) || 0,
         lead_score: parseInt(form.lead_score) || 0,
         score_note: form.score_note || null,
-        pipeline_stage: form.pipeline_stage || pipelineStages[0]?.name || "fresh",
-        lost_reason: form.lost_reason || null,
-        hold_reason: form.hold_reason || null,
         special_requirements: form.special_requirements || null,
         lead_source: form.lead_source || null,
         lead_source_detail: form.lead_source_detail || null,
@@ -239,7 +235,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
               </div>
             )
           )}
-          {step === 3 && <Step4Commercial form={form} onChange={u} pipelineStages={pipelineStages} />}
+          {step === 3 && <Step4Commercial form={form} onChange={u} />}
           {step === 4 && <Step6SpecialDates form={form} onChange={u} />}
         </CardContent>
       </Card>

@@ -10,12 +10,10 @@ import LeadSourceSelector from "@/components/shared/LeadSourceSelector";
 interface Props {
   form: Record<string, any>;
   onChange: (k: string, v: any) => void;
-  pipelineStages: { id: string; name: string; category: string }[];
+  pipelineStages?: { id: string; name: string; category: string }[];
 }
 
-export default function Step4Commercial({ form, onChange, pipelineStages }: Props) {
-  const showLostReason = form.pipeline_stage === "Lost";
-  const showHoldReason = form.pipeline_stage === "On Hold";
+export default function Step4Commercial({ form, onChange }: Props) {
 
   return (
     <div className="space-y-4">
@@ -43,17 +41,7 @@ export default function Step4Commercial({ form, onChange, pipelineStages }: Prop
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs">Pipeline Stage</Label>
-          <Select value={form.pipeline_stage || pipelineStages[0]?.name || "fresh"} onValueChange={(v) => onChange("pipeline_stage", v)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {pipelineStages.map((s) => (
-                <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {/* Pipeline Stage moved to Requirement module — clients are entities, requirements have lifecycle */}
 
         <div className="space-y-1.5">
           <Label className="text-xs">Ready to Pay Agency Fees?</Label>
@@ -88,18 +76,7 @@ export default function Step4Commercial({ form, onChange, pipelineStages }: Prop
           <Textarea value={form.score_note || ""} onChange={(e) => onChange("score_note", e.target.value)} rows={2} placeholder="Explain why you gave this score..." />
         </div>
 
-        {showLostReason && (
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label className="text-xs">Lost Reason *</Label>
-            <SmartSelect fieldName="lost_reason" value={form.lost_reason || ""} onChange={(v) => onChange("lost_reason", v)} placeholder="Select reason" />
-          </div>
-        )}
-        {showHoldReason && (
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label className="text-xs">Hold Reason *</Label>
-            <Textarea value={form.hold_reason || ""} onChange={(e) => onChange("hold_reason", e.target.value)} rows={2} placeholder="Why is this client on hold?" />
-          </div>
-        )}
+        {/* Lost / Hold reasons live on the Requirement, not the Client */}
 
         <div className="space-y-1.5 sm:col-span-2">
           <Label className="text-xs">Additional Notes</Label>

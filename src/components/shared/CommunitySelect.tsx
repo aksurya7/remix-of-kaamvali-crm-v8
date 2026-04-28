@@ -3,6 +3,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { useCommunities } from "@/hooks/useGlobalData";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface Props {
   religion: string;
@@ -17,8 +19,33 @@ export default function CommunitySelect({ religion, value, onChange, placeholder
   const [customValue, setCustomValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const prevReligion = useRef(religion);
+  const { toast } = useToast();
 
   const { names: options, loading } = useCommunities(religion || undefined);
+
+  const submitCustom = async () => {
+    const v = customValue.trim();
+    if (!v) return;
+    onChange(v);
+    setShowCustom(false);
+    // Send to admin approval queue (deduped)
+    const { data: existing } = await supabase
+      .from("field_suggestions")
+      .select("id")
+      .eq("field_name", `community:${religion}`)
+      .ilike("value", v)
+      .limit(1);
+    if (!existing || existing.length === 0) {
+      await supabase.from("field_suggestions").insert({
+        field_name: `community:${religion}`,
+        value: v,
+        created_by: "Caller",
+        status: "pending",
+      } as any);
+      toast({ title: "Suggestion sent", description: `"${v}" sent for admin approval` });
+    }
+  };
+
 
   // Reset community when religion changes and current value not in new list
   useEffect(() => {
@@ -61,12 +88,12 @@ export default function CommunitySelect({ religion, value, onChange, placeholder
           value={customValue}
           onChange={(e) => setCustomValue(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && customValue.trim()) { e.preventDefault(); onChange(customValue.trim()); setShowCustom(false); }
+            if (e.key === "Enter" && customValue.trim()) { e.preventDefault(); submitCustom(); }
             if (e.key === "Escape") setShowCustom(false);
           }}
           className="flex-1"
         />
-        <button type="button" onClick={() => { if (customValue.trim()) { onChange(customValue.trim()); setShowCustom(false); } }} className="rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground">Add</button>
+        <button type="button" onClick={submitCustom} className="rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground">Add</button>
         <button type="button" onClick={() => setShowCustom(false)} className="text-xs text-muted-foreground hover:text-foreground">Cancel</button>
       </div>
     );
