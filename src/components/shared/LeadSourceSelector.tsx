@@ -1,7 +1,7 @@
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { useLeadSources } from "@/hooks/useLeadSources";
+import SearchableSelect from "@/components/shared/SearchableSelect";
 
 interface Props {
   category: "maid" | "client";
@@ -20,18 +20,14 @@ export default function LeadSourceSelector({ category, value, detail, onChange, 
     <div className="space-y-2">
       <div className="space-y-1.5">
         <Label className="text-xs">Lead Source {required && "*"}</Label>
-        <Select value={value || ""} onValueChange={(v) => onChange({ lead_source: v })}>
-          <SelectTrigger>
-            <SelectValue placeholder={loading ? "Loading..." : "Select lead source"} />
-          </SelectTrigger>
-          <SelectContent>
-            {sources.map((s) => (
-              <SelectItem key={s.id} value={s.name}>
-                {s.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SearchableSelect
+          value={value || ""}
+          onChange={(v) => onChange({ lead_source: v })}
+          options={sources.map((s) => s.name)}
+          placeholder={loading ? "Loading..." : "Select lead source"}
+          searchPlaceholder="Search lead source..."
+          loading={loading}
+        />
       </div>
       {showDetail && (
         <div className="space-y-1.5">
