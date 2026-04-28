@@ -222,24 +222,71 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     setAddressSource("profile");
   };
 
-  // Auto-fill on fresh form: priority = previous requirement → client profile
-  useEffect(() => {
-    if (!showForm || editId) return;
-    // Only autofill when address fields are still empty
-    if (form.hiring_address_flat || form.hiring_address_building || form.hiring_address_area || form.hiring_address_city) return;
-    if (previousRequirementAddress) {
-      applyPreviousAddress();
-    } else if (clientAddress) {
-      const hasProfile = !!(clientAddress.address_flat || clientAddress.address_building || clientAddress.address_area || clientAddress.address_city || clientAddress.address_state || clientAddress.address_pincode);
-      if (hasProfile) applyClientProfileAddress();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showForm, editId, clientAddress, requirements.length]);
-
   // Reset source label when entering edit or closing form
   useEffect(() => {
     if (!showForm || editId) setAddressSource(null);
   }, [showForm, editId]);
+
+  // Snapshot of current manual address (so unchecking restores user's draft, not blank)
+  const [manualAddressBackup, setManualAddressBackup] = useState<Record<string, string> | null>(null);
+
+  const togglePreviousAddress = (checked: boolean) => {
+    if (checked) {
+      // Save current draft, then autofill
+      setManualAddressBackup({
+        hiring_address_flat: form.hiring_address_flat || "",
+        hiring_address_building: form.hiring_address_building || "",
+        hiring_address_landmark: form.hiring_address_landmark || "",
+        hiring_address_area: form.hiring_address_area || "",
+        hiring_address_city: form.hiring_address_city || "",
+        hiring_address_state: form.hiring_address_state || "",
+        hiring_address_pincode: form.hiring_address_pincode || "",
+      });
+      applyPreviousAddress();
+    } else {
+      // Restore manual draft (or clear)
+      const b = manualAddressBackup || {};
+      setForm((p) => ({
+        ...p,
+        hiring_address_flat: b.hiring_address_flat || "",
+        hiring_address_building: b.hiring_address_building || "",
+        hiring_address_landmark: b.hiring_address_landmark || "",
+        hiring_address_area: b.hiring_address_area || "",
+        hiring_address_city: b.hiring_address_city || "",
+        hiring_address_state: b.hiring_address_state || "",
+        hiring_address_pincode: b.hiring_address_pincode || "",
+      }));
+      setAddressSource(null);
+    }
+  };
+
+  const toggleClientProfileAddress = (checked: boolean) => {
+    if (checked) {
+      setManualAddressBackup({
+        hiring_address_flat: form.hiring_address_flat || "",
+        hiring_address_building: form.hiring_address_building || "",
+        hiring_address_landmark: form.hiring_address_landmark || "",
+        hiring_address_area: form.hiring_address_area || "",
+        hiring_address_city: form.hiring_address_city || "",
+        hiring_address_state: form.hiring_address_state || "",
+        hiring_address_pincode: form.hiring_address_pincode || "",
+      });
+      applyClientProfileAddress();
+    } else {
+      const b = manualAddressBackup || {};
+      setForm((p) => ({
+        ...p,
+        hiring_address_flat: b.hiring_address_flat || "",
+        hiring_address_building: b.hiring_address_building || "",
+        hiring_address_landmark: b.hiring_address_landmark || "",
+        hiring_address_area: b.hiring_address_area || "",
+        hiring_address_city: b.hiring_address_city || "",
+        hiring_address_state: b.hiring_address_state || "",
+        hiring_address_pincode: b.hiring_address_pincode || "",
+      }));
+      setAddressSource(null);
+    }
+  };
 
   const togglePetType = (pet: string) => {
     const current: string[] = form.pet_types || [];
@@ -644,40 +691,34 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
               <div className="sm:col-span-2 space-y-2 rounded-md border p-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <Label className="text-xs font-medium">📍 Hiring Address</Label>
-                  <div className="flex items-center gap-2">
-                    {!editId && previousRequirementAddress && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-[11px]"
-                        onClick={() => {
-                          applyPreviousAddress();
-                          toast({ title: "Copied from last requirement", description: "Edits here won't change previous requirements." });
-                        }}
-                      >
-                        <MapPin className="mr-1 h-3 w-3" /> Use Previous Address
-                      </Button>
-                    )}
-                    {!editId && !previousRequirementAddress && hasSavedClientAddress && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-[11px]"
-                        onClick={() => {
-                          applyClientProfileAddress();
-                          toast({ title: "Copied from client profile", description: "Edits here won't change the client profile." });
-                        }}
-                      >
-                        <MapPin className="mr-1 h-3 w-3" /> Use Client Profile Address
-                      </Button>
-                    )}
-                  </div>
+                  {!editId && (previousRequirementAddress || hasSavedClientAddress) && (
+                    <div className="flex items-center gap-3 flex-wrap">
+                      {previousRequirementAddress && (
+                        <label className="flex items-center gap-1.5 text-[11px] cursor-pointer select-none">
+                          <Checkbox
+                            checked={addressSource === "previous"}
+                            onCheckedChange={(c) => togglePreviousAddress(!!c)}
+                          />
+                          <MapPin className="h-3 w-3" /> Use Previous Address
+                        </label>
+                      )}
+                      {hasSavedClientAddress && (
+                        <label className="flex items-center gap-1.5 text-[11px] cursor-pointer select-none">
+                          <Checkbox
+                            checked={addressSource === "profile"}
+                            onCheckedChange={(c) => toggleClientProfileAddress(!!c)}
+                          />
+                          <MapPin className="h-3 w-3" /> Use Client Profile Address
+                        </label>
+                      )}
+                    </div>
+                  )}
                 </div>
                 {addressSource && !editId && (
                   <p className="text-[10px] text-muted-foreground italic">
-                    {addressSource === "previous" ? "Copied from last requirement" : "Copied from client profile"}
+                    {addressSource === "previous"
+                      ? "Copied from last requirement — edits here won't change previous requirements."
+                      : "Copied from client profile — edits here won't change the client profile."}
                   </p>
                 )}
                 <div className="space-y-2 pt-1">
