@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { FIELD_DEFAULTS, FIELD_LABELS, LOCKED_FIELDS, normalizeValue, findFuzzyMatch } from "@/data/fieldDefaults";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, X, RotateCcw, Check, Lock } from "lucide-react";
+import { Plus, X, RotateCcw, Check, Lock, Pencil } from "lucide-react";
 
 interface SuggestionRow {
   id: string;
@@ -24,6 +24,7 @@ export default function OptionsManager() {
   const [newValue, setNewValue] = useState("");
   const [fuzzyHint, setFuzzyHint] = useState<string | null>(null);
   const [edits, setEdits] = useState<Record<string, string>>({});
+  const [editingId, setEditingId] = useState<string | null>(null);
   const { toast } = useToast();
 
   const isLocked = LOCKED_FIELDS.has(selectedField);
@@ -107,7 +108,28 @@ export default function OptionsManager() {
       return { count: total };
     }
 
+    if (fieldKey === "lost_reason") {
+      await supabase.from("lost_reasons").update({ name: newValue } as any).ilike("name", oldValue);
+      const { data: c } = await supabase.from("clients").select("id").ilike("lost_reason", oldValue);
+      if (c?.length) { await supabase.from("clients").update({ lost_reason: newValue } as any).ilike("lost_reason", oldValue); total += c.length; }
+      const { data: r } = await supabase.from("client_requirements").select("id").ilike("pipeline_reason", oldValue);
+      if (r?.length) { await supabase.from("client_requirements").update({ pipeline_reason: newValue } as any).ilike("pipeline_reason", oldValue); total += r.length; }
+      return { count: total };
+    }
+
+    if (fieldKey === "hold_reason") {
+      await supabase.from("hold_reasons").update({ name: newValue } as any).ilike("name", oldValue);
+      const { data: c } = await supabase.from("clients").select("id").ilike("hold_reason", oldValue);
+      if (c?.length) { await supabase.from("clients").update({ hold_reason: newValue } as any).ilike("hold_reason", oldValue); total += c.length; }
+      return { count: total };
+    }
+
     if (fieldKey === "state" || fieldKey === "city" || fieldKey === "area" || fieldKey === "location") {
+      // Also rename canonical row in master tables
+      const masterTable = fieldKey === "state" ? "states" : fieldKey === "city" ? "cities" : fieldKey === "area" ? "areas" : null;
+      if (masterTable) {
+        await supabase.from(masterTable as any).update({ name: newValue } as any).ilike("name", oldValue);
+      }
       // Cascade across address fields
       const fieldMap: Record<string, { maid: string; cli: string; req: string }> = {
         state: { maid: "address_state", cli: "address_state", req: "hiring_address_state" },
@@ -267,23 +289,36 @@ export default function OptionsManager() {
           <CardContent className="space-y-2">
             {pending.map((s) => {
               const editVal = edits[s.id] ?? s.value;
+              const isEditing = editingId === s.id;
               const isEdited = editVal.trim() !== s.value.trim();
               return (
                 <div key={s.id} className="flex items-center justify-between gap-2 rounded-md border p-2">
                   <div className="flex-1 min-w-0 space-y-1">
-                    <Input
-                      value={editVal}
-                      onChange={(e) => setEdits((p) => ({ ...p, [s.id]: e.target.value }))}
-                      className="h-7 text-sm font-medium"
-                      placeholder="Edit before approve…"
-                    />
+                    {isEditing ? (
+                      <Input
+                        autoFocus
+                        value={editVal}
+                        onChange={(e) => setEdits((p) => ({ ...p, [s.id]: e.target.value }))}
+                        onKeyDown={(e) => { if (e.key === "Enter") { handleApprove(s.id, s.value); setEditingId(null); } }}
+                        className="h-7 text-sm font-medium"
+                        placeholder="Edit value..."
+                      />
+                    ) : (
+                      <p className="text-sm font-medium truncate">{editVal}</p>
+                    )}
                     <p className="text-[10px] text-muted-foreground">
-                      By: {s.created_by}
+                      By: {s.created_by} · Field: {s.field_name}
                       {isEdited && <span className="ml-2 text-amber-600">✏️ Edited from "{s.value}"</span>}
                     </p>
                   </div>
                   <div className="flex gap-1 shrink-0">
-                    <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" title={isEdited ? `Approve as "${editVal.trim()}"` : "Approve"} onClick={() => handleApprove(s.id, s.value)}>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" title={isEditing ? "Done editing" : "Edit value"}
+                      onClick={() => setEditingId(isEditing ? null : s.id)}>
+                      <Pencil className={`h-4 w-4 ${isEditing ? "text-primary" : "text-muted-foreground"}`} />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600"
+                      title={isEdited ? `Save & Approve as "${editVal.trim()}"` : "Approve"}
+                      onClick={() => { handleApprove(s.id, s.value); setEditingId(null); }}>
                       <Check className="h-4 w-4" />
                     </Button>
                     <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" title="Reject" onClick={() => handleReject(s.id)}>

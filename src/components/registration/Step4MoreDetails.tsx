@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import CommunitySelect from "@/components/shared/CommunitySelect";
+import ReligionSelect from "@/components/shared/ReligionSelect";
 import DOBAgeInput from "@/components/shared/DOBAgeInput";
 import MaritalStatusSelector from "@/components/shared/MaritalStatusSelector";
 import SmartCombobox from "@/components/SmartCombobox";
@@ -49,12 +50,7 @@ export default function Step4MoreDetails({ data, onChange }: Props) {
 
         <div className="space-y-1.5">
           <Label className="text-xs">Religion</Label>
-          <Select value={data.religion || ""} onValueChange={(v) => onChange("religion", v)}>
-            <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-            <SelectContent>
-              {religions.map((r) => <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <ReligionSelect value={data.religion} onChange={(v) => onChange("religion", v)} />
         </div>
 
         <div className="space-y-1.5">
