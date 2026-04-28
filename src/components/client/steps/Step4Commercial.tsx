@@ -41,17 +41,7 @@ export default function Step4Commercial({ form, onChange }: Props) {
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs">Pipeline Stage</Label>
-          <Select value={form.pipeline_stage || pipelineStages[0]?.name || "fresh"} onValueChange={(v) => onChange("pipeline_stage", v)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {pipelineStages.map((s) => (
-                <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {/* Pipeline Stage moved to Requirement module — clients are entities, requirements have lifecycle */}
 
         <div className="space-y-1.5">
           <Label className="text-xs">Ready to Pay Agency Fees?</Label>
