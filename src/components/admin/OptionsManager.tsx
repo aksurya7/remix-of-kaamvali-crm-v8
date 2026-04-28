@@ -15,6 +15,7 @@ interface SuggestionRow {
   value: string;
   status: string;
   created_by: string;
+  corrected_value?: string | null;
 }
 
 export default function OptionsManager() {
