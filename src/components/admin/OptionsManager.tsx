@@ -108,7 +108,28 @@ export default function OptionsManager() {
       return { count: total };
     }
 
+    if (fieldKey === "lost_reason") {
+      await supabase.from("lost_reasons").update({ name: newValue } as any).ilike("name", oldValue);
+      const { data: c } = await supabase.from("clients").select("id").ilike("lost_reason", oldValue);
+      if (c?.length) { await supabase.from("clients").update({ lost_reason: newValue } as any).ilike("lost_reason", oldValue); total += c.length; }
+      const { data: r } = await supabase.from("client_requirements").select("id").ilike("pipeline_reason", oldValue);
+      if (r?.length) { await supabase.from("client_requirements").update({ pipeline_reason: newValue } as any).ilike("pipeline_reason", oldValue); total += r.length; }
+      return { count: total };
+    }
+
+    if (fieldKey === "hold_reason") {
+      await supabase.from("hold_reasons").update({ name: newValue } as any).ilike("name", oldValue);
+      const { data: c } = await supabase.from("clients").select("id").ilike("hold_reason", oldValue);
+      if (c?.length) { await supabase.from("clients").update({ hold_reason: newValue } as any).ilike("hold_reason", oldValue); total += c.length; }
+      return { count: total };
+    }
+
     if (fieldKey === "state" || fieldKey === "city" || fieldKey === "area" || fieldKey === "location") {
+      // Also rename canonical row in master tables
+      const masterTable = fieldKey === "state" ? "states" : fieldKey === "city" ? "cities" : fieldKey === "area" ? "areas" : null;
+      if (masterTable) {
+        await supabase.from(masterTable as any).update({ name: newValue } as any).ilike("name", oldValue);
+      }
       // Cascade across address fields
       const fieldMap: Record<string, { maid: string; cli: string; req: string }> = {
         state: { maid: "address_state", cli: "address_state", req: "hiring_address_state" },
