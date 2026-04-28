@@ -88,12 +88,12 @@ export default function CommunitySelect({ religion, value, onChange, placeholder
           value={customValue}
           onChange={(e) => setCustomValue(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && customValue.trim()) { e.preventDefault(); onChange(customValue.trim()); setShowCustom(false); }
+            if (e.key === "Enter" && customValue.trim()) { e.preventDefault(); submitCustom(); }
             if (e.key === "Escape") setShowCustom(false);
           }}
           className="flex-1"
         />
-        <button type="button" onClick={() => { if (customValue.trim()) { onChange(customValue.trim()); setShowCustom(false); } }} className="rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground">Add</button>
+        <button type="button" onClick={submitCustom} className="rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground">Add</button>
         <button type="button" onClick={() => setShowCustom(false)} className="text-xs text-muted-foreground hover:text-foreground">Cancel</button>
       </div>
     );
