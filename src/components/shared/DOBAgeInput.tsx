@@ -21,21 +21,19 @@ function calcAge(dob: string): number | null {
 }
 
 export default function DOBAgeInput({ dob, age, onChange }: Props) {
-  // Auto-calc age whenever DOB changes; clear age when DOB cleared
+  // Auto-calc age when DOB changes (caller can override after)
   useEffect(() => {
     if (dob) {
       const calculated = calcAge(dob);
-      if (calculated !== age) {
+      if (calculated != null && calculated !== age) {
         onChange({ age: calculated });
       }
-    } else if (age != null) {
-      onChange({ age: null });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dob]);
 
   const ageInvalid = age != null && (age < 18 || age > 80);
-  const displayAge = dob ? calcAge(dob) : age;
+  const ageOptions = Array.from({ length: 63 }, (_, i) => 18 + i); // 18..80
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
@@ -49,15 +47,20 @@ export default function DOBAgeInput({ dob, age, onChange }: Props) {
         />
       </div>
       <div className="space-y-1.5">
-        <Label className="text-xs">Age (auto-calculated)</Label>
-        <Input
-          type="text"
-          value={displayAge != null ? `${displayAge} years` : ""}
-          readOnly
-          disabled
-          placeholder="Set DOB to calculate"
-          className={ageInvalid ? "border-destructive bg-muted" : "bg-muted"}
-        />
+        <Label className="text-xs">Age {dob ? "(auto, editable)" : ""}</Label>
+        <Select
+          value={age != null ? String(age) : ""}
+          onValueChange={(v) => onChange({ age: v ? parseInt(v, 10) : null })}
+        >
+          <SelectTrigger className={ageInvalid ? "border-destructive" : ""}>
+            <SelectValue placeholder="Select age" />
+          </SelectTrigger>
+          <SelectContent className="max-h-64">
+            {ageOptions.map((a) => (
+              <SelectItem key={a} value={String(a)}>{a} years</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {ageInvalid && <p className="text-xs text-destructive">Age should be between 18 and 80</p>}
       </div>
     </div>
