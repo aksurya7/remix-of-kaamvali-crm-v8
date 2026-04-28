@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import SearchableSelect from "@/components/shared/SearchableSelect";
 import CommunitySelect from "@/components/shared/CommunitySelect";
-import { useReligions } from "@/hooks/useGlobalData";
+import ReligionSelect from "@/components/shared/ReligionSelect";
 import { useFieldOptions } from "@/hooks/useFieldOptions";
 
 interface Props {
@@ -18,7 +18,6 @@ export default function MaidPreferencesForm({ form, onChange }: Props) {
   const ageMax = parseInt(form.pref_age_max) || 0;
   const ageInvalid = ageMin > 0 && ageMax > 0 && ageMin > ageMax;
 
-  const { names: religionNames } = useReligions();
   const { getOptions } = useFieldOptions();
   const locationOptions = getOptions("location");
 
@@ -52,12 +51,10 @@ export default function MaidPreferencesForm({ form, onChange }: Props) {
         )}
         <div className="space-y-1.5">
           <Label className="text-xs">Preferred Religion</Label>
-          <SearchableSelect
-            value={form.pref_religion || ""}
+          <ReligionSelect
+            value={form.pref_religion}
             onChange={(v) => onChange("pref_religion", v)}
-            options={religionNames}
             placeholder="Any"
-            searchPlaceholder="Search religion..."
           />
         </div>
         <div className="space-y-1.5">
