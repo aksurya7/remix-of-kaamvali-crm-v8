@@ -235,7 +235,7 @@ export default function ClientRegistrationWizard({ pipelineStages, onClientSaved
               </div>
             )
           )}
-          {step === 3 && <Step4Commercial form={form} onChange={u} pipelineStages={pipelineStages} />}
+          {step === 3 && <Step4Commercial form={form} onChange={u} />}
           {step === 4 && <Step6SpecialDates form={form} onChange={u} />}
         </CardContent>
       </Card>
