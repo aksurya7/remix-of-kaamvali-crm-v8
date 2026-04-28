@@ -23,6 +23,7 @@ export default function OptionsManager() {
   const [suggestions, setSuggestions] = useState<SuggestionRow[]>([]);
   const [newValue, setNewValue] = useState("");
   const [fuzzyHint, setFuzzyHint] = useState<string | null>(null);
+  const [edits, setEdits] = useState<Record<string, string>>({});
   const { toast } = useToast();
 
   const isLocked = LOCKED_FIELDS.has(selectedField);
