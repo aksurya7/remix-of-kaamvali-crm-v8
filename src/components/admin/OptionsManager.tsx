@@ -56,17 +56,29 @@ export default function OptionsManager() {
   // All active options for fuzzy matching
   const allActiveOptions = [...activeStatic, ...approved.map((a) => a.value)];
 
-  const handleApprove = async (id: string, value: string) => {
-    // Fuzzy check before approving
-    const match = findFuzzyMatch(value, allActiveOptions);
-    if (match) {
+  const handleApprove = async (id: string, originalValue: string) => {
+    // Use admin-corrected value if edited, otherwise original
+    const finalValue = (edits[id] ?? originalValue).trim();
+    if (!finalValue) {
+      toast({ title: "Value cannot be empty", variant: "destructive" });
+      return;
+    }
+    const normalized = normalizeValue(finalValue);
+
+    // Fuzzy check before approving (against active options)
+    const match = findFuzzyMatch(normalized, allActiveOptions);
+    if (match && match.toLowerCase() !== normalized.toLowerCase()) {
       toast({ title: "Similar exists", description: `"${match}" already exists. Rejecting duplicate.`, variant: "destructive" });
       await supabase.from("field_suggestions").update({ status: "rejected" } as any).eq("id", id);
       fetchSuggestions();
       return;
     }
-    await supabase.from("field_suggestions").update({ status: "approved" } as any).eq("id", id);
-    toast({ title: `"${value}" approved ✅` });
+    await supabase
+      .from("field_suggestions")
+      .update({ status: "approved", value: normalized, corrected_value: normalized !== originalValue ? normalized : null } as any)
+      .eq("id", id);
+    toast({ title: `"${normalized}" approved ✅` });
+    setEdits((prev) => { const { [id]: _, ...rest } = prev; return rest; });
     fetchSuggestions();
   };
 
