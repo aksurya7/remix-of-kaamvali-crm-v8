@@ -56,6 +56,78 @@ export default function OptionsManager() {
   // All active options for fuzzy matching
   const allActiveOptions = [...activeStatic, ...approved.map((a) => a.value)];
 
+  /**
+   * Cascade rename across all entity tables when admin corrects spelling.
+   * Replaces every record that contains the wrong variant with the corrected value.
+   */
+  const cascadeRename = async (fieldKey: string, oldValue: string, newValue: string) => {
+    if (oldValue.toLowerCase() === newValue.toLowerCase()) return { count: 0 };
+    let total = 0;
+
+    // Community is field_name = "community:<religion>"
+    if (fieldKey.startsWith("community")) {
+      // Update communities table itself (rename canonical row)
+      await supabase.from("communities").update({ name: newValue } as any).ilike("name", oldValue);
+      // Cascade to maids.community
+      const { data: maidRows } = await supabase.from("maids").select("id").ilike("community", oldValue);
+      if (maidRows?.length) {
+        await supabase.from("maids").update({ community: newValue } as any).ilike("community", oldValue);
+        total += maidRows.length;
+      }
+      // Cascade to clients.pref_caste
+      const { data: cliRows } = await supabase.from("clients").select("id").ilike("pref_caste", oldValue);
+      if (cliRows?.length) {
+        await supabase.from("clients").update({ pref_caste: newValue } as any).ilike("pref_caste", oldValue);
+        total += cliRows.length;
+      }
+      return { count: total };
+    }
+
+    if (fieldKey === "religion") {
+      await supabase.from("religions").update({ name: newValue } as any).ilike("name", oldValue);
+      const { data: maidRows } = await supabase.from("maids").select("id").ilike("religion", oldValue);
+      if (maidRows?.length) {
+        await supabase.from("maids").update({ religion: newValue } as any).ilike("religion", oldValue);
+        total += maidRows.length;
+      }
+      const { data: cliRows } = await supabase.from("clients").select("id").ilike("pref_religion", oldValue);
+      if (cliRows?.length) {
+        await supabase.from("clients").update({ pref_religion: newValue } as any).ilike("pref_religion", oldValue);
+        total += cliRows.length;
+      }
+      return { count: total };
+    }
+
+    if (fieldKey === "lead_source") {
+      await supabase.from("lead_sources").update({ name: newValue } as any).ilike("name", oldValue);
+      const { data: m } = await supabase.from("maids").select("id").ilike("lead_source", oldValue);
+      if (m?.length) { await supabase.from("maids").update({ lead_source: newValue } as any).ilike("lead_source", oldValue); total += m.length; }
+      const { data: c } = await supabase.from("clients").select("id").ilike("lead_source", oldValue);
+      if (c?.length) { await supabase.from("clients").update({ lead_source: newValue } as any).ilike("lead_source", oldValue); total += c.length; }
+      return { count: total };
+    }
+
+    if (fieldKey === "state" || fieldKey === "city" || fieldKey === "area" || fieldKey === "location") {
+      // Cascade across address fields
+      const fieldMap: Record<string, { maid: string; cli: string; req: string }> = {
+        state: { maid: "address_state", cli: "address_state", req: "hiring_address_state" },
+        city: { maid: "address_city", cli: "address_city", req: "hiring_address_city" },
+        area: { maid: "address_area", cli: "address_area", req: "hiring_address_area" },
+        location: { maid: "work_area", cli: "location", req: "location" },
+      };
+      const map = fieldMap[fieldKey];
+      const { data: m } = await supabase.from("maids").select("id").ilike(map.maid, oldValue);
+      if (m?.length) { await supabase.from("maids").update({ [map.maid]: newValue } as any).ilike(map.maid, oldValue); total += m.length; }
+      const { data: c } = await supabase.from("clients").select("id").ilike(map.cli, oldValue);
+      if (c?.length) { await supabase.from("clients").update({ [map.cli]: newValue } as any).ilike(map.cli, oldValue); total += c.length; }
+      const { data: r } = await supabase.from("client_requirements").select("id").ilike(map.req, oldValue);
+      if (r?.length) { await supabase.from("client_requirements").update({ [map.req]: newValue } as any).ilike(map.req, oldValue); total += r.length; }
+      return { count: total };
+    }
+
+    return { count: 0 };
+  };
+
   const handleApprove = async (id: string, originalValue: string) => {
     // Use admin-corrected value if edited, otherwise original
     const finalValue = (edits[id] ?? originalValue).trim();
@@ -73,11 +145,22 @@ export default function OptionsManager() {
       fetchSuggestions();
       return;
     }
+
+    const wasCorrected = normalized.toLowerCase() !== originalValue.toLowerCase();
+
     await supabase
       .from("field_suggestions")
-      .update({ status: "approved", value: normalized, corrected_value: normalized !== originalValue ? normalized : null } as any)
+      .update({ status: "approved", value: normalized, corrected_value: wasCorrected ? normalized : null } as any)
       .eq("id", id);
-    toast({ title: `"${normalized}" approved ✅` });
+
+    // 🔁 Cascade rename across all live records using the wrong variant
+    let cascadeNote = "";
+    if (wasCorrected) {
+      const { count } = await cascadeRename(selectedField, originalValue, normalized);
+      if (count > 0) cascadeNote = ` (${count} record${count > 1 ? "s" : ""} updated)`;
+    }
+
+    toast({ title: `"${normalized}" approved ✅${cascadeNote}` });
     setEdits((prev) => { const { [id]: _, ...rest } = prev; return rest; });
     fetchSuggestions();
   };
