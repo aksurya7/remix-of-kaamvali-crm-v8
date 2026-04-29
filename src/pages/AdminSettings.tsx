@@ -112,7 +112,7 @@ async function cascadeRename(fieldKey: string, oldValue: string, newValue: strin
   const errors: string[] = [];
 
   // Helper: safe update with error capture (best-effort, never throws)
-  const safe = async (label: string, fn: () => Promise<{ error: any } | any>) => {
+  const safe = async (label: string, fn: () => any) => {
     try {
       const res: any = await fn();
       if (res?.error) errors.push(`${label}: ${res.error.message}`);
@@ -129,38 +129,38 @@ async function cascadeRename(fieldKey: string, oldValue: string, newValue: strin
     return { count: total, errors };
   }
   if (fieldKey === "religion") {
-    await supabase.from("religions").update({ name: newValue } as any).ilike("name", oldValue);
+    await safe("religions master", () => supabase.from("religions").update({ name: newValue } as any).ilike("name", oldValue));
     const { data: m } = await supabase.from("maids").select("id").ilike("religion", oldValue);
-    if (m?.length) { await supabase.from("maids").update({ religion: newValue } as any).ilike("religion", oldValue); total += m.length; }
+    if (m?.length) { await safe("maids.religion", () => supabase.from("maids").update({ religion: newValue } as any).ilike("religion", oldValue)); total += m.length; }
     const { data: c } = await supabase.from("clients").select("id").ilike("pref_religion", oldValue);
-    if (c?.length) { await supabase.from("clients").update({ pref_religion: newValue } as any).ilike("pref_religion", oldValue); total += c.length; }
-    return total;
+    if (c?.length) { await safe("clients.pref_religion", () => supabase.from("clients").update({ pref_religion: newValue } as any).ilike("pref_religion", oldValue)); total += c.length; }
+    return { count: total, errors };
   }
   if (fieldKey === "lead_source") {
-    await supabase.from("lead_sources").update({ name: newValue } as any).ilike("name", oldValue);
+    await safe("lead_sources master", () => supabase.from("lead_sources").update({ name: newValue } as any).ilike("name", oldValue));
     const { data: m } = await supabase.from("maids").select("id").ilike("lead_source", oldValue);
-    if (m?.length) { await supabase.from("maids").update({ lead_source: newValue } as any).ilike("lead_source", oldValue); total += m.length; }
+    if (m?.length) { await safe("maids.lead_source", () => supabase.from("maids").update({ lead_source: newValue } as any).ilike("lead_source", oldValue)); total += m.length; }
     const { data: c } = await supabase.from("clients").select("id").ilike("lead_source", oldValue);
-    if (c?.length) { await supabase.from("clients").update({ lead_source: newValue } as any).ilike("lead_source", oldValue); total += c.length; }
-    return total;
+    if (c?.length) { await safe("clients.lead_source", () => supabase.from("clients").update({ lead_source: newValue } as any).ilike("lead_source", oldValue)); total += c.length; }
+    return { count: total, errors };
   }
   if (fieldKey === "lost_reason") {
-    await supabase.from("lost_reasons").update({ name: newValue } as any).ilike("name", oldValue);
+    await safe("lost_reasons master", () => supabase.from("lost_reasons").update({ name: newValue } as any).ilike("name", oldValue));
     const { data: c } = await supabase.from("clients").select("id").ilike("lost_reason", oldValue);
-    if (c?.length) { await supabase.from("clients").update({ lost_reason: newValue } as any).ilike("lost_reason", oldValue); total += c.length; }
+    if (c?.length) { await safe("clients.lost_reason", () => supabase.from("clients").update({ lost_reason: newValue } as any).ilike("lost_reason", oldValue)); total += c.length; }
     const { data: r } = await supabase.from("client_requirements").select("id").ilike("pipeline_reason", oldValue);
-    if (r?.length) { await supabase.from("client_requirements").update({ pipeline_reason: newValue } as any).ilike("pipeline_reason", oldValue); total += r.length; }
-    return total;
+    if (r?.length) { await safe("requirements.pipeline_reason", () => supabase.from("client_requirements").update({ pipeline_reason: newValue } as any).ilike("pipeline_reason", oldValue)); total += r.length; }
+    return { count: total, errors };
   }
   if (fieldKey === "hold_reason") {
-    await supabase.from("hold_reasons").update({ name: newValue } as any).ilike("name", oldValue);
+    await safe("hold_reasons master", () => supabase.from("hold_reasons").update({ name: newValue } as any).ilike("name", oldValue));
     const { data: c } = await supabase.from("clients").select("id").ilike("hold_reason", oldValue);
-    if (c?.length) { await supabase.from("clients").update({ hold_reason: newValue } as any).ilike("hold_reason", oldValue); total += c.length; }
-    return total;
+    if (c?.length) { await safe("clients.hold_reason", () => supabase.from("clients").update({ hold_reason: newValue } as any).ilike("hold_reason", oldValue)); total += c.length; }
+    return { count: total, errors };
   }
   if (["state", "city", "area", "location"].includes(fieldKey)) {
     const masterTable = fieldKey === "state" ? "states" : fieldKey === "city" ? "cities" : fieldKey === "area" ? "areas" : null;
-    if (masterTable) await supabase.from(masterTable as any).update({ name: newValue } as any).ilike("name", oldValue);
+    if (masterTable) await safe(`${masterTable} master`, () => supabase.from(masterTable as any).update({ name: newValue } as any).ilike("name", oldValue));
     const fieldMap: Record<string, { maid: string; cli: string; req: string }> = {
       state: { maid: "address_state", cli: "address_state", req: "hiring_address_state" },
       city: { maid: "address_city", cli: "address_city", req: "hiring_address_city" },
@@ -169,14 +169,14 @@ async function cascadeRename(fieldKey: string, oldValue: string, newValue: strin
     };
     const map = fieldMap[fieldKey];
     const { data: m } = await supabase.from("maids").select("id").ilike(map.maid, oldValue);
-    if (m?.length) { await supabase.from("maids").update({ [map.maid]: newValue } as any).ilike(map.maid, oldValue); total += m.length; }
+    if (m?.length) { await safe(`maids.${map.maid}`, () => supabase.from("maids").update({ [map.maid]: newValue } as any).ilike(map.maid, oldValue)); total += m.length; }
     const { data: c } = await supabase.from("clients").select("id").ilike(map.cli, oldValue);
-    if (c?.length) { await supabase.from("clients").update({ [map.cli]: newValue } as any).ilike(map.cli, oldValue); total += c.length; }
+    if (c?.length) { await safe(`clients.${map.cli}`, () => supabase.from("clients").update({ [map.cli]: newValue } as any).ilike(map.cli, oldValue)); total += c.length; }
     const { data: r } = await supabase.from("client_requirements").select("id").ilike(map.req, oldValue);
-    if (r?.length) { await supabase.from("client_requirements").update({ [map.req]: newValue } as any).ilike(map.req, oldValue); total += r.length; }
-    return total;
+    if (r?.length) { await safe(`requirements.${map.req}`, () => supabase.from("client_requirements").update({ [map.req]: newValue } as any).ilike(map.req, oldValue)); total += r.length; }
+    return { count: total, errors };
   }
-  return 0;
+  return { count: 0, errors };
 }
 
 function SuggestionsManager() {
