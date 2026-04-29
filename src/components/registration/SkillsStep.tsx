@@ -8,6 +8,7 @@ import { AlertCircle } from "lucide-react";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
 import ChipInput from "@/components/shared/ChipInput";
+import CuisinePicker from "@/components/shared/CuisinePicker";
 import { useSkills } from "@/hooks/useSkills";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { useCuisines, useDishes } from "@/hooks/useGlobalData";
