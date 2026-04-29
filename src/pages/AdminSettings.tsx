@@ -106,18 +106,27 @@ function SkillsManager() {
  * Cascade rename across master tables + maids/clients/requirements
  * when admin corrects spelling on a pending suggestion.
  */
-async function cascadeRename(fieldKey: string, oldValue: string, newValue: string): Promise<number> {
-  if (oldValue.toLowerCase() === newValue.toLowerCase()) return 0;
+async function cascadeRename(fieldKey: string, oldValue: string, newValue: string): Promise<{ count: number; errors: string[] }> {
+  if (oldValue.toLowerCase() === newValue.toLowerCase()) return { count: 0, errors: [] };
   let total = 0;
+  const errors: string[] = [];
+
+  // Helper: safe update with error capture (best-effort, never throws)
+  const safe = async (label: string, fn: () => Promise<{ error: any } | any>) => {
+    try {
+      const res: any = await fn();
+      if (res?.error) errors.push(`${label}: ${res.error.message}`);
+    } catch (e: any) { errors.push(`${label}: ${e?.message || e}`); }
+  };
 
   // community: field_name = "community:<religion>"
   if (fieldKey.startsWith("community")) {
-    await supabase.from("communities").update({ name: newValue } as any).ilike("name", oldValue);
+    await safe("communities master", () => supabase.from("communities").update({ name: newValue } as any).ilike("name", oldValue));
     const { data: m } = await supabase.from("maids").select("id").ilike("community", oldValue);
-    if (m?.length) { await supabase.from("maids").update({ community: newValue } as any).ilike("community", oldValue); total += m.length; }
+    if (m?.length) { await safe("maids.community", () => supabase.from("maids").update({ community: newValue } as any).ilike("community", oldValue)); total += m.length; }
     const { data: c } = await supabase.from("clients").select("id").ilike("pref_caste", oldValue);
-    if (c?.length) { await supabase.from("clients").update({ pref_caste: newValue } as any).ilike("pref_caste", oldValue); total += c.length; }
-    return total;
+    if (c?.length) { await safe("clients.pref_caste", () => supabase.from("clients").update({ pref_caste: newValue } as any).ilike("pref_caste", oldValue)); total += c.length; }
+    return { count: total, errors };
   }
   if (fieldKey === "religion") {
     await supabase.from("religions").update({ name: newValue } as any).ilike("name", oldValue);
