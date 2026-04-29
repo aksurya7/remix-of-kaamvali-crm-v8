@@ -128,7 +128,7 @@ export default function Register() {
         cook_details = {
           diet_type: formData.diet_type || "both",
           cuisines: formData.cuisines || [],
-          best_dishes: formData.best_dishes || "",
+          best_dishes: Array.isArray(formData.best_dishes) ? formData.best_dishes : (formData.best_dishes ? String(formData.best_dishes).split(",").map((s: string) => s.trim()).filter(Boolean) : []),
           selected_dishes: formData.selected_dishes || [],
         };
       }
