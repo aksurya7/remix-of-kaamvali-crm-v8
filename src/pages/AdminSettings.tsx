@@ -292,16 +292,27 @@ function SuggestionsManager() {
           <CardHeader><CardTitle className="text-sm">History</CardTitle></CardHeader>
           <CardContent>
             <div className="space-y-1">
-              {handled.slice(0, 20).map((s) => (
-                <div key={s.id} className="flex items-center gap-2 text-xs">
-                  <Badge variant={s.status === "approved" ? "default" : "secondary"} className="text-[10px]">{s.status}</Badge>
-                  <span>{s.value}</span>
-                  <span className="text-muted-foreground">({s.field_name})</span>
-                  {s.status === "approved" && s.field_name === "location" && (
-                    <Badge variant="outline" className="text-[8px] px-1 py-0 border-green-400 text-green-600 bg-green-50">✅ Added to list</Badge>
-                  )}
-                </div>
-              ))}
+              {handled.slice(0, 20).map((s) => {
+                const corrected = (s as any).corrected_value;
+                return (
+                  <div key={s.id} className="flex items-center gap-2 text-xs">
+                    <Badge variant={s.status === "approved" ? "default" : "secondary"} className="text-[10px]">{s.status}</Badge>
+                    {corrected && corrected.toLowerCase() !== s.value.toLowerCase() ? (
+                      <span>
+                        <span className="text-muted-foreground line-through">{s.value}</span>
+                        <span className="text-muted-foreground mx-1">→</span>
+                        <span className="font-medium">{corrected}</span>
+                      </span>
+                    ) : (
+                      <span>{s.value}</span>
+                    )}
+                    <span className="text-muted-foreground">({s.field_name})</span>
+                    {s.status === "approved" && s.field_name === "location" && (
+                      <Badge variant="outline" className="text-[8px] px-1 py-0 border-green-400 text-green-600 bg-green-50">✅ Added to list</Badge>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </CardContent>
         </Card>
