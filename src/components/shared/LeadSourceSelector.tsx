@@ -12,7 +12,7 @@ interface Props {
 }
 
 export default function LeadSourceSelector({ category, value, detail, onChange, required }: Props) {
-  const { sources, loading, refetch } = useLeadSources(category);
+  const { sources, loading, refresh } = useLeadSources(category);
 
   const showDetail = ["Reference", "Existing Maid", "Other"].includes(value || "");
 
@@ -31,7 +31,7 @@ export default function LeadSourceSelector({ category, value, detail, onChange, 
             fieldName: "lead_source",
             table: "lead_sources",
             extraInsert: { category: category === "maid" ? "maid" : "client" },
-            onAdded: async () => { await (refetch as any)?.(); },
+            onAdded: async () => { await refresh(); },
             createdBy: "Caller",
           }}
         />
