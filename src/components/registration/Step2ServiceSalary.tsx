@@ -11,6 +11,9 @@ import { useSkills } from "@/hooks/useSkills";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { ServiceType } from "@/types/maid";
 import { useState } from "react";
+import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
+import ChipInput from "@/components/shared/ChipInput";
+import { useCuisines } from "@/hooks/useGlobalData";
 
 interface Props {
   data: Record<string, any>;
