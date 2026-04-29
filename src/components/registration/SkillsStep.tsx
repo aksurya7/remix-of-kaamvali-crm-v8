@@ -260,8 +260,12 @@ function CookExtras({ data, onChange, selectedCuisines, toggleCuisine }: {
       )}
 
       <div className="space-y-1.5">
-        <Label htmlFor="best_dishes">Best Dishes (or type manually)</Label>
-        <Input id="best_dishes" placeholder="e.g. Paneer Butter Masala, Biryani" value={data.best_dishes || ""} onChange={(e) => onChange("best_dishes", e.target.value)} />
+        <Label htmlFor="best_dishes">Best / Signature Dishes</Label>
+        <ChipInput
+          value={Array.isArray(data.best_dishes) ? data.best_dishes : (data.best_dishes ? String(data.best_dishes).split(",").map((s) => s.trim()).filter(Boolean) : [])}
+          onChange={(arr) => onChange("best_dishes", arr)}
+          placeholder="Type a dish, press Enter…"
+        />
       </div>
     </div>
   );
