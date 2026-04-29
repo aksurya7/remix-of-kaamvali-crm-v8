@@ -13,6 +13,7 @@ import { ServiceType } from "@/types/maid";
 import { useState } from "react";
 import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
 import ChipInput from "@/components/shared/ChipInput";
+import CuisinePicker from "@/components/shared/CuisinePicker";
 import { useCuisines } from "@/hooks/useGlobalData";
 
 interface Props {
