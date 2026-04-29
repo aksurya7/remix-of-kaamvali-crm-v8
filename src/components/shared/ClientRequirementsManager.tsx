@@ -17,6 +17,7 @@ import SmartSelect from "@/components/SmartSelect";
 import SearchableSelect from "@/components/shared/SearchableSelect";
 import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
 import ChipInput from "@/components/shared/ChipInput";
+import CuisinePicker from "@/components/shared/CuisinePicker";
 import LocationCascade from "@/components/shared/LocationCascade";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
@@ -671,26 +672,10 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-[10px]">Cuisines</Label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {dbCuisines.map((c) => (
-                      <Badge key={c.id} variant={selectedCuisines.includes(c.name) ? "default" : "outline"} className="cursor-pointer text-[10px] px-2 py-1" onClick={() => toggleCuisine(c.name)}>
-                        {c.name}
-                      </Badge>
-                    ))}
-                  </div>
-                  <SearchableSelectWithAdd
-                    value=""
-                    onChange={(v) => { if (v && !selectedCuisines.includes(v)) toggleCuisine(v); }}
-                    options={dbCuisines.map((c) => c.name).filter((n) => !selectedCuisines.includes(n))}
-                    placeholder="+ Add cuisine"
-                    searchPlaceholder="Search or type new cuisine..."
-                    addNew={{
-                      fieldName: "cuisine",
-                      table: "cuisines",
-                      extraInsert: { service_key: "cook" },
-                      onAdded: async () => { await refetchCuisines(); },
-                      createdBy: "Caller",
-                    }}
+                  <CuisinePicker
+                    value={selectedCuisines}
+                    onChange={(arr) => u("cuisines", arr)}
+                    size="sm"
                   />
                 </div>
                 {autoDishes.length > 0 && (

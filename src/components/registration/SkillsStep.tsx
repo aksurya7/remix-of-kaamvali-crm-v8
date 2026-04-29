@@ -8,6 +8,7 @@ import { AlertCircle } from "lucide-react";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
 import ChipInput from "@/components/shared/ChipInput";
+import CuisinePicker from "@/components/shared/CuisinePicker";
 import { useSkills } from "@/hooks/useSkills";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { useCuisines, useDishes } from "@/hooks/useGlobalData";
@@ -219,26 +220,9 @@ function CookExtras({ data, onChange, selectedCuisines, toggleCuisine }: {
       </div>
       <div className="space-y-1.5">
         <Label>Cuisines</Label>
-        <div className="flex flex-wrap gap-2">
-          {cuisines.map((c) => (
-            <Badge key={c.id} variant={selectedCuisines.includes(c.name) ? "default" : "outline"} className="cursor-pointer px-3 py-1.5 text-xs" onClick={() => toggleCuisine(c.name)}>
-              {c.name}
-            </Badge>
-          ))}
-        </div>
-        <SearchableSelectWithAdd
-          value=""
-          onChange={(v) => { if (v && !selectedCuisines.includes(v)) toggleCuisine(v); }}
-          options={cuisines.map((c) => c.name).filter((n) => !selectedCuisines.includes(n))}
-          placeholder="+ Add cuisine"
-          searchPlaceholder="Search or type new cuisine..."
-          addNew={{
-            fieldName: "cuisine",
-            table: "cuisines",
-            extraInsert: { service_key: "cook" },
-            onAdded: async () => { await refetchCuisines(); },
-            createdBy: "Caller",
-          }}
+        <CuisinePicker
+          value={selectedCuisines}
+          onChange={(arr) => onChange("cuisines", arr)}
         />
       </div>
 
