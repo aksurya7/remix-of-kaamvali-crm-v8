@@ -15,13 +15,14 @@ export default function CommunitySelect({ religion, value, onChange, placeholder
   const { names: options, loading, refetch } = useCommunities(religion || undefined);
   const prevReligion = useRef(religion);
 
-  // Reset community when religion changes and current value not in new list
+  // Reset community ONLY when religion actively changes (user action) — not on remount/refetch.
+  // Never clear on options mismatch (admin may have renamed; SearchableSelectWithAdd will inject the value).
   useEffect(() => {
-    if (prevReligion.current !== religion && value) {
-      if (options.length > 0 && !options.includes(value)) onChange("");
+    if (prevReligion.current && prevReligion.current !== religion && value) {
+      onChange("");
     }
     prevReligion.current = religion;
-  }, [religion, value, onChange, options]);
+  }, [religion, value, onChange]);
 
   if (!religion) {
     return (
