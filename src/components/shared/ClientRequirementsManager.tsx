@@ -677,6 +677,20 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       </Badge>
                     ))}
                   </div>
+                  <SearchableSelectWithAdd
+                    value=""
+                    onChange={(v) => { if (v && !selectedCuisines.includes(v)) toggleCuisine(v); }}
+                    options={dbCuisines.map((c) => c.name).filter((n) => !selectedCuisines.includes(n))}
+                    placeholder="+ Add cuisine"
+                    searchPlaceholder="Search or type new cuisine..."
+                    addNew={{
+                      fieldName: "cuisine",
+                      table: "cuisines",
+                      extraInsert: { service_key: "cook" },
+                      onAdded: async () => { await refetchCuisines(); },
+                      createdBy: "Caller",
+                    }}
+                  />
                 </div>
                 {autoDishes.length > 0 && (
                   <div className="space-y-1">
