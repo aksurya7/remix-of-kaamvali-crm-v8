@@ -28,6 +28,12 @@ export default function Step2ServiceSalary({ data, onChange, selectedServices, s
   const { getSkillsForService } = useSkills();
   const { labelMap } = useServiceCategories();
   const [customSkill, setCustomSkill] = useState<Record<string, string>>({});
+  const { cuisines: dbCuisines, refetch: refetchCuisines } = useCuisines("cook");
+  const selectedCuisines: string[] = data.cuisines || [];
+  const toggleCuisine = (c: string) => {
+    const updated = selectedCuisines.includes(c) ? selectedCuisines.filter((x) => x !== c) : [...selectedCuisines, c];
+    onChange("cuisines", updated);
+  };
 
   const workAreas: string[] = data.work_areas || [];
   const toggleArea = (a: string) => {
