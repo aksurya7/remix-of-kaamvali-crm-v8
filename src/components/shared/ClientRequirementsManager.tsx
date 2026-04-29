@@ -150,7 +150,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const { toast } = useToast();
   const { categories, labelMap, iconMap } = useServiceCategories();
   const { getSkillsForService } = useSkills();
-  const { cuisines: dbCuisines } = useCuisines("cook");
+  const { cuisines: dbCuisines, refetch: refetchCuisines } = useCuisines("cook");
   const { dishes: dbDishes } = useDishes();
   const { workTypes: dbWorkTypes } = useWorkTypes();
 
