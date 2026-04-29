@@ -706,8 +706,12 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                   </div>
                 )}
                 <div className="space-y-1">
-                  <Label className="text-[10px]">Best Dishes / Special Requests</Label>
-                  <Input className="h-8 text-xs" placeholder="e.g. Paneer Butter Masala, Biryani" value={form.best_dishes || ""} onChange={(e) => u("best_dishes", e.target.value)} />
+                  <Label className="text-[10px]">Best / Signature Dishes</Label>
+                  <ChipInput
+                    value={Array.isArray(form.best_dishes) ? form.best_dishes : (form.best_dishes ? String(form.best_dishes).split(",").map((s: string) => s.trim()).filter(Boolean) : [])}
+                    onChange={(arr) => u("best_dishes", arr)}
+                    placeholder="Type a dish, press Enter…"
+                  />
                 </div>
               </div>
             )}
