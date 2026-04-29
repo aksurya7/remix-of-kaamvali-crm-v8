@@ -18,6 +18,7 @@ import AssignmentManager from "@/components/shared/AssignmentManager";
 import SharePipelineView from "@/components/shared/SharePipelineView";
 import AddressBlock from "@/components/shared/AddressBlock";
 import LeadSourceSelector from "@/components/shared/LeadSourceSelector";
+import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
 
 interface Props {
   client: any;
