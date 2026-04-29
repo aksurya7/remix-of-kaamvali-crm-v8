@@ -17,6 +17,7 @@ import SmartSelect from "@/components/SmartSelect";
 import SearchableSelect from "@/components/shared/SearchableSelect";
 import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
 import ChipInput from "@/components/shared/ChipInput";
+import CuisinePicker from "@/components/shared/CuisinePicker";
 import LocationCascade from "@/components/shared/LocationCascade";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
