@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import SmartSelect from "@/components/SmartSelect";
 import SearchableSelect from "@/components/shared/SearchableSelect";
+import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
 import LocationCascade from "@/components/shared/LocationCascade";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
@@ -139,6 +140,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const [form, setForm] = useState<Record<string, any>>({ ...EMPTY_FORM });
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [pipelineStages, setPipelineStages] = useState<any[]>([]);
+  const [reasonOpts, setReasonOpts] = useState<{ lost: any[]; hold: any[] }>({ lost: [], hold: [] });
   const [clientAddress, setClientAddress] = useState<Record<string, any> | null>(null);
   const [addressSource, setAddressSource] = useState<"previous" | "profile" | null>(null);
   // Contract trigger popup state
