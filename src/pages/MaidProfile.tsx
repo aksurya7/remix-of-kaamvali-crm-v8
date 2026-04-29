@@ -273,7 +273,9 @@ export default function MaidProfile() {
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <Detail label="Diet Type" value={cookDetails.diet_type === "both" ? "Veg & Non-Veg" : cookDetails.diet_type === "veg" ? "Vegetarian" : "Non-Vegetarian"} />
                 <Detail label="Cuisines" value={(cookDetails.cuisines || []).join(", ")} />
-                {cookDetails.best_dishes && <Detail label="Best Dishes" value={cookDetails.best_dishes} />}
+                {(Array.isArray(cookDetails.best_dishes) ? cookDetails.best_dishes.length > 0 : !!cookDetails.best_dishes) && (
+                  <Detail label="Best Dishes" value={Array.isArray(cookDetails.best_dishes) ? cookDetails.best_dishes.join(", ") : cookDetails.best_dishes} />
+                )}
               </div>
             </CardContent>
           </Card>

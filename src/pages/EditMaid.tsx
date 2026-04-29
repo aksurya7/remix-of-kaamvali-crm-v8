@@ -78,7 +78,7 @@ export default function EditMaid() {
         const cd = m.cook_details as any;
         fd.diet_type = cd.diet_type || "";
         fd.cuisines = cd.cuisines || [];
-        fd.best_dishes = cd.best_dishes || "";
+        fd.best_dishes = Array.isArray(cd.best_dishes) ? cd.best_dishes : (cd.best_dishes ? String(cd.best_dishes).split(",").map((s: string) => s.trim()).filter(Boolean) : []);
         fd.selected_dishes = cd.selected_dishes || [];
         // Parse diet_type into list for checkboxes
         if (cd.diet_type) {
@@ -139,7 +139,7 @@ export default function EditMaid() {
         cook_details = {
           diet_type: formData.diet_type || "both",
           cuisines: formData.cuisines || [],
-          best_dishes: formData.best_dishes || "",
+          best_dishes: Array.isArray(formData.best_dishes) ? formData.best_dishes : (formData.best_dishes ? String(formData.best_dishes).split(",").map((s: string) => s.trim()).filter(Boolean) : []),
           selected_dishes: formData.selected_dishes || [],
         };
       }

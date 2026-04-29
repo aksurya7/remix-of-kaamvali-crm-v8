@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import SmartSelect from "@/components/SmartSelect";
 import SearchableSelect from "@/components/shared/SearchableSelect";
 import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
+import ChipInput from "@/components/shared/ChipInput";
 import LocationCascade from "@/components/shared/LocationCascade";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
@@ -705,8 +706,12 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                   </div>
                 )}
                 <div className="space-y-1">
-                  <Label className="text-[10px]">Best Dishes / Special Requests</Label>
-                  <Input className="h-8 text-xs" placeholder="e.g. Paneer Butter Masala, Biryani" value={form.best_dishes || ""} onChange={(e) => u("best_dishes", e.target.value)} />
+                  <Label className="text-[10px]">Best / Signature Dishes</Label>
+                  <ChipInput
+                    value={Array.isArray(form.best_dishes) ? form.best_dishes : (form.best_dishes ? String(form.best_dishes).split(",").map((s: string) => s.trim()).filter(Boolean) : [])}
+                    onChange={(arr) => u("best_dishes", arr)}
+                    placeholder="Type a dish, press Enter…"
+                  />
                 </div>
               </div>
             )}
@@ -1508,10 +1513,10 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                               </div>
                             </div>
                           )}
-                          {cookD.best_dishes && (
+                          {(Array.isArray(cookD.best_dishes) ? cookD.best_dishes.length > 0 : !!cookD.best_dishes) && (
                             <div className="col-span-2">
-                              <p className="text-[10px] text-muted-foreground">Special Requests</p>
-                              <p className="font-medium">{cookD.best_dishes}</p>
+                              <p className="text-[10px] text-muted-foreground">Best / Signature Dishes</p>
+                              <p className="font-medium">{Array.isArray(cookD.best_dishes) ? cookD.best_dishes.join(", ") : cookD.best_dishes}</p>
                             </div>
                           )}
                         </div>
