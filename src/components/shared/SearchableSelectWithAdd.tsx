@@ -75,7 +75,8 @@ export default function SearchableSelectWithAdd({
   }, [options, localAdded]);
 
   const normalized = useMemo(() => mergedOptions.map((o) => ({ value: o, label: o })), [mergedOptions]);
-  const selected = normalized.find((o) => o.value === value);
+  const selected = normalized.find((o) => o.value === value)
+    || (value ? normalized.find((o) => o.value.toLowerCase() === value.toLowerCase()) : undefined);
 
   const trimmed = search.trim();
   const exactMatch = trimmed && normalized.some((o) => o.label.toLowerCase() === trimmed.toLowerCase());
