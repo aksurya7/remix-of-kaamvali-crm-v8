@@ -158,6 +158,23 @@ async function cascadeRename(fieldKey: string, oldValue: string, newValue: strin
     if (c?.length) { await safe("clients.hold_reason", () => supabase.from("clients").update({ hold_reason: newValue } as any).ilike("hold_reason", oldValue)); total += c.length; }
     return { count: total, errors };
   }
+  if (fieldKey === "pipeline_stage") {
+    await safe("pipeline_stages master", () => supabase.from("pipeline_stages").update({ name: newValue } as any).ilike("name", oldValue));
+    const { data: c } = await supabase.from("clients").select("id").ilike("pipeline_stage", oldValue);
+    if (c?.length) { await safe("clients.pipeline_stage", () => supabase.from("clients").update({ pipeline_stage: newValue } as any).ilike("pipeline_stage", oldValue)); total += c.length; }
+    const { data: r } = await supabase.from("client_requirements").select("id").ilike("pipeline_stage", oldValue);
+    if (r?.length) { await safe("requirements.pipeline_stage", () => supabase.from("client_requirements").update({ pipeline_stage: newValue } as any).ilike("pipeline_stage", oldValue)); total += r.length; }
+    return { count: total, errors };
+  }
+  if (fieldKey === "cuisine") {
+    await safe("cuisines master", () => supabase.from("cuisines").update({ name: newValue } as any).ilike("name", oldValue));
+    // cuisines stored inside maids.cook_details/clients/requirements jsonb — not auto-rewritten (best effort: master only)
+    return { count: total, errors };
+  }
+  if (fieldKey === "dish") {
+    await safe("dishes master", () => supabase.from("dishes").update({ name: newValue } as any).ilike("name", oldValue));
+    return { count: total, errors };
+  }
   if (["state", "city", "area", "location"].includes(fieldKey)) {
     const masterTable = fieldKey === "state" ? "states" : fieldKey === "city" ? "cities" : fieldKey === "area" ? "areas" : null;
     if (masterTable) await safe(`${masterTable} master`, () => supabase.from(masterTable as any).update({ name: newValue } as any).ilike("name", oldValue));
