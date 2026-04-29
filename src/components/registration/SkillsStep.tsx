@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useState } from "react";
 import { AlertCircle } from "lucide-react";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
+import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
 import { useSkills } from "@/hooks/useSkills";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { useCuisines, useDishes } from "@/hooks/useGlobalData";
@@ -177,7 +178,7 @@ function CookExtras({ data, onChange, selectedCuisines, toggleCuisine }: {
   selectedCuisines: string[];
   toggleCuisine: (c: string) => void;
 }) {
-  const { cuisines } = useCuisines("cook");
+  const { cuisines, refetch: refetchCuisines } = useCuisines("cook");
   const { dishes: allDishes } = useDishes();
   
   // Get dishes for selected cuisines
@@ -224,6 +225,20 @@ function CookExtras({ data, onChange, selectedCuisines, toggleCuisine }: {
             </Badge>
           ))}
         </div>
+        <SearchableSelectWithAdd
+          value=""
+          onChange={(v) => { if (v && !selectedCuisines.includes(v)) toggleCuisine(v); }}
+          options={cuisines.map((c) => c.name).filter((n) => !selectedCuisines.includes(n))}
+          placeholder="+ Add cuisine"
+          searchPlaceholder="Search or type new cuisine..."
+          addNew={{
+            fieldName: "cuisine",
+            table: "cuisines",
+            extraInsert: { service_key: "cook" },
+            onAdded: async () => { await refetchCuisines(); },
+            createdBy: "Caller",
+          }}
+        />
       </div>
 
       {autoDishes.length > 0 && (
