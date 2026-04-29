@@ -165,6 +165,14 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     if (!data || data.length === 0) setShowForm(true);
   };
 
+  const loadReasons = async () => {
+    const [{ data: lr }, { data: hr }] = await Promise.all([
+      supabase.from("lost_reasons").select("id,name").eq("is_active", true).order("sort_order"),
+      supabase.from("hold_reasons").select("id,name").eq("is_active", true).order("sort_order"),
+    ]);
+    setReasonOpts({ lost: lr || [], hold: hr || [] });
+  };
+
   useEffect(() => {
     const init = async () => {
       const [, { data: ps }, { data: cli }] = await Promise.all([
@@ -174,6 +182,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       ]);
       if (ps) setPipelineStages(ps);
       if (cli) setClientAddress(cli);
+      await loadReasons();
     };
     init();
   }, [clientId]);
