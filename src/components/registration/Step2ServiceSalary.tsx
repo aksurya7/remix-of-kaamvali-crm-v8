@@ -122,30 +122,41 @@ export default function Step2ServiceSalary({ data, onChange, selectedServices, s
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-[11px] text-muted-foreground">Cuisines (comma-separated)</Label>
-            <Input
-              className="h-8 text-xs"
-              placeholder="e.g. North Indian, South Indian, Chinese"
-              value={(data.cuisines || []).join(", ")}
-              onChange={(e) =>
-                onChange(
-                  "cuisines",
-                  e.target.value
-                    .split(",")
-                    .map((s) => s.trim())
-                    .filter(Boolean)
-                )
-              }
+            <Label className="text-[11px] text-muted-foreground">Cuisines</Label>
+            <div className="flex flex-wrap gap-1.5">
+              {dbCuisines.map((c) => (
+                <Badge
+                  key={c.id}
+                  variant={selectedCuisines.includes(c.name) ? "default" : "outline"}
+                  className="cursor-pointer text-[11px]"
+                  onClick={() => toggleCuisine(c.name)}
+                >
+                  {c.name}
+                </Badge>
+              ))}
+            </div>
+            <SearchableSelectWithAdd
+              value=""
+              onChange={(v) => { if (v && !selectedCuisines.includes(v)) toggleCuisine(v); }}
+              options={dbCuisines.map((c) => c.name).filter((n) => !selectedCuisines.includes(n))}
+              placeholder="+ Add Cuisine"
+              searchPlaceholder="Search or type new cuisine..."
+              addNew={{
+                fieldName: "cuisine",
+                table: "cuisines",
+                extraInsert: { service_key: "cook" },
+                onAdded: async () => { await refetchCuisines(); },
+                createdBy: "Caller",
+              }}
             />
           </div>
 
           <div className="space-y-1.5">
             <Label className="text-[11px] text-muted-foreground">Best / Signature Dishes</Label>
-            <Input
-              className="h-8 text-xs"
-              placeholder="e.g. Paneer Butter Masala, Biryani, Dosa"
-              value={data.best_dishes || ""}
-              onChange={(e) => onChange("best_dishes", e.target.value)}
+            <ChipInput
+              value={Array.isArray(data.best_dishes) ? data.best_dishes : (data.best_dishes ? String(data.best_dishes).split(",").map((s) => s.trim()).filter(Boolean) : [])}
+              onChange={(arr) => onChange("best_dishes", arr)}
+              placeholder="Type a dish, press Enter…"
             />
           </div>
         </div>
