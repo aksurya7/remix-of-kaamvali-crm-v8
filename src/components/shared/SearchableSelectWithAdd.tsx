@@ -54,12 +54,17 @@ export default function SearchableSelectWithAdd({
   };
   useEffect(() => { refetchPending(); /* eslint-disable-next-line */ }, [fieldName]);
 
-  // Merge parent options with optimistic local additions (dedupe case-insensitive)
+  // Merge parent options with optimistic local additions + stored value (dedupe case-insensitive)
+  // CRITICAL: Always include the current `value` even if not in options — never reset/lose it
   const mergedOptions = useMemo(() => {
     const seen = new Set(options.map((o) => o.toLowerCase()));
     const extras = localAdded.filter((v) => !seen.has(v.toLowerCase()));
-    return [...options, ...extras];
-  }, [options, localAdded]);
+    const merged = [...options, ...extras];
+    if (value && value.trim() && !merged.some((o) => o.toLowerCase() === value.toLowerCase())) {
+      merged.push(value);
+    }
+    return merged;
+  }, [options, localAdded, value]);
 
   // Once parent refetch catches up, prune localAdded entries already present
   useEffect(() => {
