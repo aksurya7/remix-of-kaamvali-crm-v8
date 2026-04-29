@@ -234,14 +234,19 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                 </div>
                 <div className="space-y-1.5">
                   <Label>Pipeline Stage</Label>
-                  <Select value={form.pipeline_stage || "fresh"} onValueChange={(v) => u("pipeline_stage", v)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {pipelineStages.map((s) => (
-                        <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SearchableSelectWithAdd
+                    value={form.pipeline_stage || "fresh"}
+                    onChange={(v) => u("pipeline_stage", v)}
+                    options={pipelineStages.map((s) => s.name)}
+                    placeholder="Select stage"
+                    searchPlaceholder="Search or type new stage..."
+                    addNew={{
+                      fieldName: "pipeline_stage",
+                      table: "pipeline_stages",
+                      extraInsert: { category: "active", sort_order: pipelineStages.length + 1 },
+                      createdBy: "Admin",
+                    }}
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Enrollment Status</Label>
@@ -287,13 +292,37 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                 {showLostReason && (
                   <div className="space-y-1.5 sm:col-span-2">
                     <Label>Lost Reason *</Label>
-                    <SmartSelect fieldName="lost_reason" value={form.lost_reason || ""} onChange={(v) => u("lost_reason", v)} placeholder="Select reason" />
+                    <SearchableSelectWithAdd
+                      value={form.lost_reason || ""}
+                      onChange={(v) => u("lost_reason", v)}
+                      options={lostReasonOpts.map((r) => r.name)}
+                      placeholder="Select or add lost reason"
+                      searchPlaceholder="Search or type new lost reason..."
+                      addNew={{
+                        fieldName: "lost_reason",
+                        table: "lost_reasons",
+                        onAdded: async () => { await loadReasons(); },
+                        createdBy: "Admin",
+                      }}
+                    />
                   </div>
                 )}
                 {showHoldReason && (
                   <div className="space-y-1.5 sm:col-span-2">
                     <Label>Hold Reason *</Label>
-                    <Textarea value={form.hold_reason || ""} onChange={(e) => u("hold_reason", e.target.value)} rows={2} />
+                    <SearchableSelectWithAdd
+                      value={form.hold_reason || ""}
+                      onChange={(v) => u("hold_reason", v)}
+                      options={holdReasonOpts.map((r) => r.name)}
+                      placeholder="Select or add hold reason"
+                      searchPlaceholder="Search or type new hold reason..."
+                      addNew={{
+                        fieldName: "hold_reason",
+                        table: "hold_reasons",
+                        onAdded: async () => { await loadReasons(); },
+                        createdBy: "Admin",
+                      }}
+                    />
                   </div>
                 )}
               </div>
