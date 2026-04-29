@@ -234,20 +234,29 @@ function SuggestionsManager() {
                   <div key={s.id} className="flex items-center justify-between gap-2 rounded-md border p-2">
                     <div className="flex-1 min-w-0 space-y-1">
                       {isEditing ? (
-                        <Input
-                          autoFocus
-                          value={editVal}
-                          onChange={(e) => setEdits((p) => ({ ...p, [s.id]: e.target.value }))}
-                          onKeyDown={(e) => { if (e.key === "Enter") handleApprove(s); if (e.key === "Escape") setEditingId(null); }}
-                          className="h-7 text-sm font-medium"
-                          placeholder="Edit value..."
-                        />
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-muted-foreground line-through truncate max-w-[35%]">{s.value}</span>
+                          <span className="text-muted-foreground">→</span>
+                          <Input
+                            autoFocus
+                            value={editVal}
+                            onChange={(e) => setEdits((p) => ({ ...p, [s.id]: e.target.value }))}
+                            onKeyDown={(e) => { if (e.key === "Enter") handleApprove(s); if (e.key === "Escape") setEditingId(null); }}
+                            className="h-7 text-sm font-medium flex-1"
+                            placeholder="Corrected value..."
+                          />
+                        </div>
+                      ) : isEdited ? (
+                        <p className="text-sm font-medium truncate">
+                          <span className="text-muted-foreground line-through mr-1.5">{s.value}</span>
+                          <span className="text-muted-foreground mr-1.5">→</span>
+                          <span className="text-primary">{editVal}</span>
+                        </p>
                       ) : (
                         <p className="text-sm font-medium truncate">{editVal}</p>
                       )}
                       <p className="text-[10px] text-muted-foreground">
                         Field: {s.field_name} · By: {s.created_by}
-                        {isEdited && <span className="ml-2 text-amber-600">✏️ Edited from "{s.value}"</span>}
                         {s.field_name === "location" && (
                           <Badge variant="outline" className="ml-2 text-[8px] px-1 py-0 border-amber-400 text-amber-600 bg-amber-50">📍 Location</Badge>
                         )}
