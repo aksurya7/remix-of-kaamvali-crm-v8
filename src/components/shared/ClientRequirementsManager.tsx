@@ -1109,12 +1109,22 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
 
               <div className="space-y-1">
                 <Label className="text-xs">Requirement Status</Label>
-                <SearchableSelect
+                <SearchableSelectWithAdd
                   value={form.pipeline_stage || "Fresh"}
                   onChange={(v) => u("pipeline_stage", v)}
-                  options={pipelineStages.map((s: any) => ({ value: s.name, label: s.name }))}
+                  options={pipelineStages.map((s: any) => s.name)}
                   placeholder="Select stage"
-                  className="h-9 text-xs"
+                  searchPlaceholder="Search or type new stage..."
+                  addNew={{
+                    fieldName: "pipeline_stage",
+                    table: "pipeline_stages",
+                    extraInsert: { category: "active", sort_order: (pipelineStages?.length || 0) + 1 },
+                    onAdded: async () => {
+                      const { data: ps } = await supabase.from("pipeline_stages").select("*").order("sort_order");
+                      if (ps) setPipelineStages(ps);
+                    },
+                    createdBy: "Caller",
+                  }}
                 />
                 {(() => {
                   const stage = pipelineStages.find((s: any) => s.name === form.pipeline_stage);
@@ -1128,11 +1138,18 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       <Label className="text-[10px] text-muted-foreground">
                         {isLost ? "Lost Reason *" : "Hold Reason *"}
                       </Label>
-                      <Input
-                        className="h-8 text-xs"
-                        placeholder={isLost ? "Why was this lost?" : "Why on hold?"}
+                      <SearchableSelectWithAdd
                         value={form.pipeline_reason || ""}
-                        onChange={(e) => u("pipeline_reason", e.target.value)}
+                        onChange={(v) => u("pipeline_reason", v)}
+                        options={(reasonOpts[isLost ? "lost" : "hold"] || []).map((r: any) => r.name)}
+                        placeholder={isLost ? "Select lost reason" : "Select hold reason"}
+                        searchPlaceholder={isLost ? "Search or add lost reason..." : "Search or add hold reason..."}
+                        addNew={{
+                          fieldName: isLost ? "lost_reason" : "hold_reason",
+                          table: isLost ? "lost_reasons" : "hold_reasons",
+                          onAdded: async () => { await loadReasons(); },
+                          createdBy: "Caller",
+                        }}
                       />
                     </div>
                   );
