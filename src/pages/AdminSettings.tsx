@@ -200,8 +200,15 @@ function SuggestionsManager() {
 
     let cascadeNote = "";
     if (wasCorrected) {
-      const count = await cascadeRename(s.field_name, s.value, finalValue);
+      const { count, errors } = await cascadeRename(s.field_name, s.value, finalValue);
       if (count > 0) cascadeNote = ` (${count} record${count > 1 ? "s" : ""} updated)`;
+      if (errors.length > 0) {
+        toast({
+          title: "Cascade had partial errors",
+          description: errors.slice(0, 3).join(" · "),
+          variant: "destructive",
+        });
+      }
     }
 
     toast({ title: `"${finalValue}" approved ✅${cascadeNote}` });
