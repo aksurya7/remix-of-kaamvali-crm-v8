@@ -42,11 +42,22 @@ const LOST_REASONS = [
 export default function EditClientDialog({ client, open, onClose, onSaved, pipelineStages }: Props) {
   const [form, setForm] = useState<any>({ ...client });
   const [showReason, setShowReason] = useState(false);
+  const [lostReasonOpts, setLostReasonOpts] = useState<{ id: string; name: string }[]>([]);
+  const [holdReasonOpts, setHoldReasonOpts] = useState<{ id: string; name: string }[]>([]);
   const { toast } = useToast();
 
-  useEffect(() => {
-    setForm({ ...client });
-  }, [client]);
+  useEffect(() => { setForm({ ...client }); }, [client]);
+
+  const loadReasons = async () => {
+    const [{ data: lr }, { data: hr }] = await Promise.all([
+      supabase.from("lost_reasons").select("id,name").eq("is_active", true).order("sort_order"),
+      supabase.from("hold_reasons").select("id,name").eq("is_active", true).order("sort_order"),
+    ]);
+    setLostReasonOpts(lr || []);
+    setHoldReasonOpts(hr || []);
+  };
+
+  useEffect(() => { if (open) loadReasons(); }, [open]);
 
   const u = (k: string, v: any) => setForm((p: any) => ({ ...p, [k]: v }));
 
