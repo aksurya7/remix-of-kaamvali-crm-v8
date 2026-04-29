@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import SmartSelect from "@/components/SmartSelect";
 import SearchableSelect from "@/components/shared/SearchableSelect";
+import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
 import LocationCascade from "@/components/shared/LocationCascade";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
@@ -139,6 +140,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const [form, setForm] = useState<Record<string, any>>({ ...EMPTY_FORM });
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [pipelineStages, setPipelineStages] = useState<any[]>([]);
+  const [reasonOpts, setReasonOpts] = useState<{ lost: any[]; hold: any[] }>({ lost: [], hold: [] });
   const [clientAddress, setClientAddress] = useState<Record<string, any> | null>(null);
   const [addressSource, setAddressSource] = useState<"previous" | "profile" | null>(null);
   // Contract trigger popup state
@@ -148,7 +150,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
   const { toast } = useToast();
   const { categories, labelMap, iconMap } = useServiceCategories();
   const { getSkillsForService } = useSkills();
-  const { cuisines: dbCuisines } = useCuisines("cook");
+  const { cuisines: dbCuisines, refetch: refetchCuisines } = useCuisines("cook");
   const { dishes: dbDishes } = useDishes();
   const { workTypes: dbWorkTypes } = useWorkTypes();
 
@@ -163,6 +165,14 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
     if (!data || data.length === 0) setShowForm(true);
   };
 
+  const loadReasons = async () => {
+    const [{ data: lr }, { data: hr }] = await Promise.all([
+      supabase.from("lost_reasons").select("id,name").eq("is_active", true).order("sort_order"),
+      supabase.from("hold_reasons").select("id,name").eq("is_active", true).order("sort_order"),
+    ]);
+    setReasonOpts({ lost: lr || [], hold: hr || [] });
+  };
+
   useEffect(() => {
     const init = async () => {
       const [, { data: ps }, { data: cli }] = await Promise.all([
@@ -172,6 +182,7 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
       ]);
       if (ps) setPipelineStages(ps);
       if (cli) setClientAddress(cli);
+      await loadReasons();
     };
     init();
   }, [clientId]);
@@ -666,6 +677,20 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       </Badge>
                     ))}
                   </div>
+                  <SearchableSelectWithAdd
+                    value=""
+                    onChange={(v) => { if (v && !selectedCuisines.includes(v)) toggleCuisine(v); }}
+                    options={dbCuisines.map((c) => c.name).filter((n) => !selectedCuisines.includes(n))}
+                    placeholder="+ Add cuisine"
+                    searchPlaceholder="Search or type new cuisine..."
+                    addNew={{
+                      fieldName: "cuisine",
+                      table: "cuisines",
+                      extraInsert: { service_key: "cook" },
+                      onAdded: async () => { await refetchCuisines(); },
+                      createdBy: "Caller",
+                    }}
+                  />
                 </div>
                 {autoDishes.length > 0 && (
                   <div className="space-y-1">
@@ -1109,12 +1134,22 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
 
               <div className="space-y-1">
                 <Label className="text-xs">Requirement Status</Label>
-                <SearchableSelect
+                <SearchableSelectWithAdd
                   value={form.pipeline_stage || "Fresh"}
                   onChange={(v) => u("pipeline_stage", v)}
-                  options={pipelineStages.map((s: any) => ({ value: s.name, label: s.name }))}
+                  options={pipelineStages.map((s: any) => s.name)}
                   placeholder="Select stage"
-                  className="h-9 text-xs"
+                  searchPlaceholder="Search or type new stage..."
+                  addNew={{
+                    fieldName: "pipeline_stage",
+                    table: "pipeline_stages",
+                    extraInsert: { category: "active", sort_order: (pipelineStages?.length || 0) + 1 },
+                    onAdded: async () => {
+                      const { data: ps } = await supabase.from("pipeline_stages").select("*").order("sort_order");
+                      if (ps) setPipelineStages(ps);
+                    },
+                    createdBy: "Caller",
+                  }}
                 />
                 {(() => {
                   const stage = pipelineStages.find((s: any) => s.name === form.pipeline_stage);
@@ -1128,11 +1163,18 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                       <Label className="text-[10px] text-muted-foreground">
                         {isLost ? "Lost Reason *" : "Hold Reason *"}
                       </Label>
-                      <Input
-                        className="h-8 text-xs"
-                        placeholder={isLost ? "Why was this lost?" : "Why on hold?"}
+                      <SearchableSelectWithAdd
                         value={form.pipeline_reason || ""}
-                        onChange={(e) => u("pipeline_reason", e.target.value)}
+                        onChange={(v) => u("pipeline_reason", v)}
+                        options={(reasonOpts[isLost ? "lost" : "hold"] || []).map((r: any) => r.name)}
+                        placeholder={isLost ? "Select lost reason" : "Select hold reason"}
+                        searchPlaceholder={isLost ? "Search or add lost reason..." : "Search or add hold reason..."}
+                        addNew={{
+                          fieldName: isLost ? "lost_reason" : "hold_reason",
+                          table: isLost ? "lost_reasons" : "hold_reasons",
+                          onAdded: async () => { await loadReasons(); },
+                          createdBy: "Caller",
+                        }}
                       />
                     </div>
                   );

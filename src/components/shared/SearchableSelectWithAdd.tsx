@@ -21,7 +21,7 @@ interface Props {
   triggerClassName?: string;
   addNew?: {
     fieldName: string;
-    table?: "religions" | "communities" | "lead_sources" | "lost_reasons" | "hold_reasons" | "cuisines" | "states" | "cities" | "areas";
+    table?: "religions" | "communities" | "lead_sources" | "lost_reasons" | "hold_reasons" | "cuisines" | "dishes" | "states" | "cities" | "areas" | "pipeline_stages";
     extraInsert?: Record<string, any>;
     onAdded?: (newValue: string) => void | Promise<void>;
     createdBy?: string;

@@ -18,6 +18,7 @@ import AssignmentManager from "@/components/shared/AssignmentManager";
 import SharePipelineView from "@/components/shared/SharePipelineView";
 import AddressBlock from "@/components/shared/AddressBlock";
 import LeadSourceSelector from "@/components/shared/LeadSourceSelector";
+import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
 
 interface Props {
   client: any;
@@ -41,11 +42,22 @@ const LOST_REASONS = [
 export default function EditClientDialog({ client, open, onClose, onSaved, pipelineStages }: Props) {
   const [form, setForm] = useState<any>({ ...client });
   const [showReason, setShowReason] = useState(false);
+  const [lostReasonOpts, setLostReasonOpts] = useState<{ id: string; name: string }[]>([]);
+  const [holdReasonOpts, setHoldReasonOpts] = useState<{ id: string; name: string }[]>([]);
   const { toast } = useToast();
 
-  useEffect(() => {
-    setForm({ ...client });
-  }, [client]);
+  useEffect(() => { setForm({ ...client }); }, [client]);
+
+  const loadReasons = async () => {
+    const [{ data: lr }, { data: hr }] = await Promise.all([
+      supabase.from("lost_reasons").select("id,name").eq("is_active", true).order("sort_order"),
+      supabase.from("hold_reasons").select("id,name").eq("is_active", true).order("sort_order"),
+    ]);
+    setLostReasonOpts(lr || []);
+    setHoldReasonOpts(hr || []);
+  };
+
+  useEffect(() => { if (open) loadReasons(); }, [open]);
 
   const u = (k: string, v: any) => setForm((p: any) => ({ ...p, [k]: v }));
 
@@ -222,14 +234,19 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                 </div>
                 <div className="space-y-1.5">
                   <Label>Pipeline Stage</Label>
-                  <Select value={form.pipeline_stage || "fresh"} onValueChange={(v) => u("pipeline_stage", v)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {pipelineStages.map((s) => (
-                        <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SearchableSelectWithAdd
+                    value={form.pipeline_stage || "fresh"}
+                    onChange={(v) => u("pipeline_stage", v)}
+                    options={pipelineStages.map((s) => s.name)}
+                    placeholder="Select stage"
+                    searchPlaceholder="Search or type new stage..."
+                    addNew={{
+                      fieldName: "pipeline_stage",
+                      table: "pipeline_stages",
+                      extraInsert: { category: "active", sort_order: pipelineStages.length + 1 },
+                      createdBy: "Admin",
+                    }}
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Enrollment Status</Label>
@@ -275,13 +292,37 @@ export default function EditClientDialog({ client, open, onClose, onSaved, pipel
                 {showLostReason && (
                   <div className="space-y-1.5 sm:col-span-2">
                     <Label>Lost Reason *</Label>
-                    <SmartSelect fieldName="lost_reason" value={form.lost_reason || ""} onChange={(v) => u("lost_reason", v)} placeholder="Select reason" />
+                    <SearchableSelectWithAdd
+                      value={form.lost_reason || ""}
+                      onChange={(v) => u("lost_reason", v)}
+                      options={lostReasonOpts.map((r) => r.name)}
+                      placeholder="Select or add lost reason"
+                      searchPlaceholder="Search or type new lost reason..."
+                      addNew={{
+                        fieldName: "lost_reason",
+                        table: "lost_reasons",
+                        onAdded: async () => { await loadReasons(); },
+                        createdBy: "Admin",
+                      }}
+                    />
                   </div>
                 )}
                 {showHoldReason && (
                   <div className="space-y-1.5 sm:col-span-2">
                     <Label>Hold Reason *</Label>
-                    <Textarea value={form.hold_reason || ""} onChange={(e) => u("hold_reason", e.target.value)} rows={2} />
+                    <SearchableSelectWithAdd
+                      value={form.hold_reason || ""}
+                      onChange={(v) => u("hold_reason", v)}
+                      options={holdReasonOpts.map((r) => r.name)}
+                      placeholder="Select or add hold reason"
+                      searchPlaceholder="Search or type new hold reason..."
+                      addNew={{
+                        fieldName: "hold_reason",
+                        table: "hold_reasons",
+                        onAdded: async () => { await loadReasons(); },
+                        createdBy: "Admin",
+                      }}
+                    />
                   </div>
                 )}
               </div>
