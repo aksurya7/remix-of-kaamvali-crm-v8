@@ -1513,10 +1513,10 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
                               </div>
                             </div>
                           )}
-                          {cookD.best_dishes && (
+                          {(Array.isArray(cookD.best_dishes) ? cookD.best_dishes.length > 0 : !!cookD.best_dishes) && (
                             <div className="col-span-2">
-                              <p className="text-[10px] text-muted-foreground">Special Requests</p>
-                              <p className="font-medium">{cookD.best_dishes}</p>
+                              <p className="text-[10px] text-muted-foreground">Best / Signature Dishes</p>
+                              <p className="font-medium">{Array.isArray(cookD.best_dishes) ? cookD.best_dishes.join(", ") : cookD.best_dishes}</p>
                             </div>
                           )}
                         </div>
