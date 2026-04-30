@@ -40,12 +40,24 @@ export const TOP_WORK_SKILLS: string[] = TOP_WORK_PRESETS.house_maid;
 
 const norm = (s: string) => s.trim().toLowerCase();
 
+/**
+ * Normalize UI service labels to internal keys.
+ * "House Maid" → "house_maid", "Patient Care" → "patient_care", etc.
+ */
+export function normalizeService(service?: string | null): string {
+  if (!service) return "";
+  return String(service).trim().toLowerCase().replace(/\s+/g, "_");
+}
+
 export function isTopWorkService(service: string): service is TopWorkService {
-  return (TOP_WORK_SERVICES as readonly string[]).includes(service);
+  return (TOP_WORK_SERVICES as readonly string[]).includes(normalizeService(service));
 }
 
 export function getTopWorkPreset(service: string): string[] {
-  return isTopWorkService(service) ? TOP_WORK_PRESETS[service] : [];
+  const key = normalizeService(service);
+  return (TOP_WORK_SERVICES as readonly string[]).includes(key)
+    ? TOP_WORK_PRESETS[key as TopWorkService]
+    : [];
 }
 
 /**
