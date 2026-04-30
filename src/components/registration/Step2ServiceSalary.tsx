@@ -83,7 +83,7 @@ export default function Step2ServiceSalary({ data, onChange, selectedServices, s
             return (
               <div key={svc} className="space-y-1.5">
                 <p className="text-[11px] font-medium text-muted-foreground">{labelMap[svc] || svc}</p>
-                {isTopWorkService(svc) && intersectTopWork(dbSkills, svc).length > 0 && (() => {
+                {isTopWorkService(svc, "maid") && intersectTopWork(dbSkills, svc).length > 0 && (() => {
                   const state = topWorkState(dbSkills, selected, svc);
                   const variant = state === "all" ? "default" : "outline";
                   const label = state === "all" ? "✓ Top Work" : state === "partial" ? "Top Work (partial)" : "Top Work";
