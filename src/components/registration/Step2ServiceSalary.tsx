@@ -6,17 +6,12 @@ import LeadSourceSelector from "@/components/shared/LeadSourceSelector";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import SmartCombobox from "@/components/SmartCombobox";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { useSkills } from "@/hooks/useSkills";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { ServiceType } from "@/types/maid";
-import { useState } from "react";
-import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
 import ChipInput from "@/components/shared/ChipInput";
 import CuisinePicker from "@/components/shared/CuisinePicker";
 import { useCuisines } from "@/hooks/useGlobalData";
-import { Sparkles } from "lucide-react";
-import { isTopWorkService, applyTopWorkToggle, topWorkState, intersectTopWork } from "@/data/topWork";
+import SkillSelector from "@/components/shared/SkillSelector";
 
 interface Props {
   data: Record<string, any>;
@@ -28,9 +23,7 @@ interface Props {
 }
 
 export default function Step2ServiceSalary({ data, onChange, selectedServices, setSelectedServices, primaryService, setPrimaryService }: Props) {
-  const { getSkillsForService } = useSkills();
   const { labelMap } = useServiceCategories();
-  const [customSkill, setCustomSkill] = useState<Record<string, string>>({});
   const { cuisines: dbCuisines, refetch: refetchCuisines } = useCuisines("cook");
   const selectedCuisines: string[] = data.cuisines || [];
   const toggleCuisine = (c: string) => {
@@ -42,21 +35,6 @@ export default function Step2ServiceSalary({ data, onChange, selectedServices, s
   const toggleArea = (a: string) => {
     const updated = workAreas.includes(a) ? workAreas.filter((x) => x !== a) : [...workAreas, a];
     onChange("work_areas", updated);
-  };
-
-  const toggleSkill = (svc: string, sk: string) => {
-    const key = `skills_${svc}`;
-    const cur: string[] = data[key] || [];
-    onChange(key, cur.includes(sk) ? cur.filter((x) => x !== sk) : [...cur, sk]);
-  };
-
-  const addCustom = (svc: string) => {
-    const v = customSkill[svc]?.trim();
-    if (!v) return;
-    const key = `skills_${svc}`;
-    const cur: string[] = data[key] || [];
-    if (!cur.includes(v)) onChange(key, [...cur, v]);
-    setCustomSkill((p) => ({ ...p, [svc]: "" }));
   };
 
   return (
@@ -76,39 +54,17 @@ export default function Step2ServiceSalary({ data, onChange, selectedServices, s
         <div className="rounded-lg border border-border bg-card p-3 space-y-3">
           <Label className="text-xs font-semibold">Skills *</Label>
           {selectedServices.map((svc) => {
-            const dbSkills = getSkillsForService(svc as any);
             const selected: string[] = data[`skills_${svc}`] || [];
-            const customs = selected.filter((s) => !dbSkills.includes(s));
-            const all = [...dbSkills, ...customs];
             return (
               <div key={svc} className="space-y-1.5">
                 <p className="text-[11px] font-medium text-muted-foreground">{labelMap[svc] || svc}</p>
-                {isTopWorkService(svc, "maid") && intersectTopWork(dbSkills, svc).length > 0 && (() => {
-                  const state = topWorkState(dbSkills, selected, svc);
-                  const variant = state === "all" ? "default" : "outline";
-                  const label = state === "all" ? "✓ Top Work" : state === "partial" ? "Top Work (partial)" : "Top Work";
-                  return (
-                    <Badge
-                      variant={variant}
-                      className="cursor-pointer px-2 py-1 text-[11px] gap-1 inline-flex items-center"
-                      onClick={() => onChange(`skills_${svc}`, applyTopWorkToggle(dbSkills, selected, svc))}
-                      title="Quick-select common tasks"
-                    >
-                      <Sparkles className="h-3 w-3" />
-                      {label}
-                    </Badge>
-                  );
-                })()}
-                <div className="flex flex-wrap gap-1.5">
-                  {all.length === 0 && <span className="text-[10px] italic text-muted-foreground">No skills configured. Add custom →</span>}
-                  {all.map((sk) => (
-                    <Badge key={sk} variant={selected.includes(sk) ? "default" : "outline"} className="cursor-pointer text-[11px]" onClick={() => toggleSkill(svc, sk)}>{sk}</Badge>
-                  ))}
-                </div>
-                <div className="flex gap-1">
-                  <Input className="h-7 text-xs" placeholder="+ custom skill" value={customSkill[svc] || ""} onChange={(e) => setCustomSkill((p) => ({ ...p, [svc]: e.target.value }))} />
-                  {customSkill[svc]?.trim() && <button type="button" className="text-[11px] font-medium text-primary" onClick={() => addCustom(svc)}>Add</button>}
-                </div>
+                <SkillSelector
+                  service={svc}
+                  selected={selected}
+                  onChange={(next) => onChange(`skills_${svc}`, next)}
+                  scope="maid"
+                  size="sm"
+                />
               </div>
             );
           })}
