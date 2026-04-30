@@ -49,8 +49,20 @@ export function normalizeService(service?: string | null): string {
   return String(service).trim().toLowerCase().replace(/\s+/g, "_");
 }
 
-export function isTopWorkService(service: string): service is TopWorkService {
-  return (TOP_WORK_SERVICES as readonly string[]).includes(normalizeService(service));
+export type TopWorkScope = "maid" | "client";
+
+/**
+ * Maid module: only "house_maid" gets Top Work.
+ * Client module: all 3 services (house_maid, babysitter, patient_care) get Top Work,
+ * because a client may want household work alongside the main service.
+ */
+export function isTopWorkService(
+  service: string,
+  scope: TopWorkScope = "client"
+): service is TopWorkService {
+  const key = normalizeService(service);
+  if (scope === "maid") return key === "house_maid";
+  return (TOP_WORK_SERVICES as readonly string[]).includes(key);
 }
 
 export function getTopWorkPreset(service: string): string[] {
