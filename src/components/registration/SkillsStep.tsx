@@ -109,54 +109,6 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
   );
 }
 
-function TopWorkChip({ service, available, selected, onApply }: { service: string; available: string[]; selected: string[]; onApply: () => void }) {
-  if (!isTopWorkService(service, "maid")) return null;
-  if (intersectTopWork(available, service).length === 0) return null;
-  const state = topWorkState(available, selected, service);
-  const variant = state === "all" ? "default" : "outline";
-  const label = state === "all" ? "✓ Top Work" : state === "partial" ? "Top Work (partial)" : "Top Work";
-  return (
-    <div className="mb-2">
-      <Badge
-        variant={variant}
-        className="cursor-pointer px-3 py-1.5 text-xs gap-1 inline-flex items-center"
-        onClick={onApply}
-        title="Quick-select common household tasks"
-      >
-        <Sparkles className="h-3 w-3" />
-        {label}
-      </Badge>
-    </div>
-  );
-}
-
-function SkillGrid({ skills, selected, onToggle }: { service: string; skills: string[]; selected: string[]; onToggle: (s: string) => void }) {
-  const customSelected = selected.filter((s) => !skills.includes(s));
-  const allSkills = [...skills, ...customSelected];
-
-  if (allSkills.length === 0) {
-    return (
-      <div className="rounded-md border border-dashed border-border bg-muted/30 p-3 text-center text-xs text-muted-foreground">
-        No skills configured for this service yet. Use the input below to add one, or ask an admin to add skills in Admin → Global Modules.
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-wrap gap-2">
-      {allSkills.map((skill) => (
-        <Badge
-          key={skill}
-          variant={selected.includes(skill) ? "default" : "outline"}
-          className="cursor-pointer px-3 py-1.5 text-xs transition-colors"
-          onClick={() => onToggle(skill)}
-        >
-          {skill}
-        </Badge>
-      ))}
-    </div>
-  );
-}
 
 function CookExtras({ data, onChange, selectedCuisines, toggleCuisine }: {
   data: Record<string, any>;
