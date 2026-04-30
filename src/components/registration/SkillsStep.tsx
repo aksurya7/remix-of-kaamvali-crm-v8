@@ -167,7 +167,7 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
 }
 
 function TopWorkChip({ service, available, selected, onApply }: { service: string; available: string[]; selected: string[]; onApply: () => void }) {
-  if (!isTopWorkService(service)) return null;
+  if (!isTopWorkService(service, "maid")) return null;
   if (intersectTopWork(available, service).length === 0) return null;
   const state = topWorkState(available, selected, service);
   const variant = state === "all" ? "default" : "outline";
