@@ -60,6 +60,12 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
 
   const getLabel = (s: string) => labelMap[s] || s;
 
+  const applyTopWork = (service: string) => {
+    const available = getSkillsForService(service as any);
+    const current: string[] = data[`skills_${service}`] || [];
+    onChange(`skills_${service}`, applyTopWorkToggle(available, current));
+  };
+
   return (
     <div className="space-y-5">
       <WorkTypeHoursSelector
@@ -93,6 +99,12 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
                   <AlertCircle className="h-3 w-3" /> Select at least 1 skill for {getLabel(service)}
                 </p>
               )}
+              <TopWorkChip
+                service={service}
+                available={getSkillsForService(service as any)}
+                selected={getSkills(service)}
+                onApply={() => applyTopWork(service)}
+              />
               <SkillGrid
                 service={service}
                 skills={getSkillsForService(service as any)}
@@ -122,6 +134,12 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
               <AlertCircle className="h-3 w-3" /> Select at least 1 skill
             </p>
           )}
+          <TopWorkChip
+            service={services[0]}
+            available={getSkillsForService(services[0] as any)}
+            selected={getSkills(services[0])}
+            onApply={() => applyTopWork(services[0])}
+          />
           <SkillGrid
             service={services[0]}
             skills={getSkillsForService(services[0] as any)}
