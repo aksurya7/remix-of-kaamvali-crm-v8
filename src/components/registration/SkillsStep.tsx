@@ -166,6 +166,27 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
   );
 }
 
+function TopWorkChip({ service, available, selected, onApply }: { service: string; available: string[]; selected: string[]; onApply: () => void }) {
+  if (service !== TOP_WORK_SERVICE) return null;
+  if (intersectTopWork(available).length === 0) return null;
+  const state = topWorkState(available, selected);
+  const variant = state === "all" ? "default" : "outline";
+  const label = state === "all" ? "✓ Top Work" : state === "partial" ? "Top Work (partial)" : "Top Work";
+  return (
+    <div className="mb-2">
+      <Badge
+        variant={variant}
+        className="cursor-pointer px-3 py-1.5 text-xs gap-1 inline-flex items-center"
+        onClick={onApply}
+        title="Quick-select common household tasks"
+      >
+        <Sparkles className="h-3 w-3" />
+        {label}
+      </Badge>
+    </div>
+  );
+}
+
 function SkillGrid({ skills, selected, onToggle }: { service: string; skills: string[]; selected: string[]; onToggle: (s: string) => void }) {
   const customSelected = selected.filter((s) => !skills.includes(s));
   const allSkills = [...skills, ...customSelected];
