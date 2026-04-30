@@ -638,41 +638,16 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
             </div>
 
             {/* Skills for selected service */}
-            {form.service_type && allSkillsForService.length > 0 && (
+            {form.service_type && (
               <div className="space-y-1.5 rounded-md border p-3">
                 <Label className="text-xs font-medium">Skills Needed</Label>
-                {isTopWorkService(form.service_type) && intersectTopWork(allSkillsForService, form.service_type).length > 0 && (() => {
-                  const state = topWorkState(allSkillsForService, selectedSkills, form.service_type);
-                  const variant = state === "all" ? "default" : "outline";
-                  const label = state === "all" ? "✓ Top Work" : state === "partial" ? "Top Work (partial)" : "Top Work";
-                  return (
-                    <Badge
-                      variant={variant}
-                      className="cursor-pointer text-[10px] px-2 py-1 gap-1 inline-flex items-center mr-1"
-                      onClick={() => {
-                        const svc = form.service_type;
-                        const updated = applyTopWorkToggle(allSkillsForService, selectedSkills, svc);
-                        u("skills", { ...form.skills, [svc]: updated });
-                      }}
-                      title="Quick-select common household tasks"
-                    >
-                      <Sparkles className="h-3 w-3" />
-                      {label}
-                    </Badge>
-                  );
-                })()}
-                <div className="flex flex-wrap gap-1.5">
-                  {allSkillsForService.map((skill) => (
-                    <Badge
-                      key={skill}
-                      variant={selectedSkills.includes(skill) ? "default" : "outline"}
-                      className="cursor-pointer text-[10px] px-2 py-1 transition-colors"
-                      onClick={() => toggleSkill(skill)}
-                    >
-                      {skill}
-                    </Badge>
-                  ))}
-                </div>
+                <SkillSelector
+                  service={form.service_type}
+                  selected={selectedSkills}
+                  onChange={(next) => u("skills", { ...form.skills, [form.service_type]: next })}
+                  scope="client"
+                  size="sm"
+                />
               </div>
             )}
 
