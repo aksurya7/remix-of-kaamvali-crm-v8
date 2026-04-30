@@ -10,7 +10,7 @@ import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd
 import ChipInput from "@/components/shared/ChipInput";
 import CuisinePicker from "@/components/shared/CuisinePicker";
 import { Sparkles } from "lucide-react";
-import { TOP_WORK_SERVICE, applyTopWorkToggle, topWorkState, intersectTopWork } from "@/data/topWork";
+import { isTopWorkService, applyTopWorkToggle, topWorkState, intersectTopWork } from "@/data/topWork";
 import { useSkills } from "@/hooks/useSkills";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { useCuisines, useDishes } from "@/hooks/useGlobalData";
@@ -63,7 +63,7 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
   const applyTopWork = (service: string) => {
     const available = getSkillsForService(service as any);
     const current: string[] = data[`skills_${service}`] || [];
-    onChange(`skills_${service}`, applyTopWorkToggle(available, current));
+    onChange(`skills_${service}`, applyTopWorkToggle(available, current, service));
   };
 
   return (
@@ -167,9 +167,9 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
 }
 
 function TopWorkChip({ service, available, selected, onApply }: { service: string; available: string[]; selected: string[]; onApply: () => void }) {
-  if (service !== TOP_WORK_SERVICE) return null;
-  if (intersectTopWork(available).length === 0) return null;
-  const state = topWorkState(available, selected);
+  if (!isTopWorkService(service)) return null;
+  if (intersectTopWork(available, service).length === 0) return null;
+  const state = topWorkState(available, selected, service);
   const variant = state === "all" ? "default" : "outline";
   const label = state === "all" ? "✓ Top Work" : state === "partial" ? "Top Work (partial)" : "Top Work";
   return (
