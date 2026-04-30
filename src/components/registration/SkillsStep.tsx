@@ -9,6 +9,8 @@ import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
 import ChipInput from "@/components/shared/ChipInput";
 import CuisinePicker from "@/components/shared/CuisinePicker";
+import { Sparkles } from "lucide-react";
+import { TOP_WORK_SERVICE, applyTopWorkToggle, topWorkState, intersectTopWork } from "@/data/topWork";
 import { useSkills } from "@/hooks/useSkills";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { useCuisines, useDishes } from "@/hooks/useGlobalData";
