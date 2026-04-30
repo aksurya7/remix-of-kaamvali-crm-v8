@@ -23,6 +23,7 @@ import ServiceSelector from "@/components/shared/ServiceSelector";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import SalaryRangeSelector from "@/components/shared/SalaryRangeSelector";
 import MaidPreferencesForm from "@/components/shared/MaidPreferencesForm";
+import SkillSelector from "@/components/shared/SkillSelector";
 import PipelineStageBadge from "@/components/shared/PipelineStageBadge";
 import SuggestedMaids from "@/components/shared/SuggestedMaids";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
