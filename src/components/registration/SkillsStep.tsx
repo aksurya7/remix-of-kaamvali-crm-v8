@@ -1,17 +1,12 @@
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useState } from "react";
 import { AlertCircle } from "lucide-react";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
-import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
 import ChipInput from "@/components/shared/ChipInput";
 import CuisinePicker from "@/components/shared/CuisinePicker";
-import { Sparkles } from "lucide-react";
-import { isTopWorkService, applyTopWorkToggle, topWorkState, intersectTopWork } from "@/data/topWork";
-import { useSkills } from "@/hooks/useSkills";
+import SkillSelector from "@/components/shared/SkillSelector";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { useCuisines, useDishes } from "@/hooks/useGlobalData";
 
@@ -31,26 +26,8 @@ const DIET_OPTIONS = [
 ];
 
 export default function SkillsStep({ services, data, onChange, showValidation }: SkillsStepProps) {
-  const { getSkillsForService } = useSkills();
   const { labelMap } = useServiceCategories();
   const getSkills = (service: string): string[] => data[`skills_${service}`] || [];
-  const [customSkillInputs, setCustomSkillInputs] = useState<Record<string, string>>({});
-
-  const toggleSkill = (service: string, skill: string) => {
-    const key = `skills_${service}`;
-    const current: string[] = data[key] || [];
-    const updated = current.includes(skill) ? current.filter((s) => s !== skill) : [...current, skill];
-    onChange(key, updated);
-  };
-
-  const addCustomSkill = (service: string) => {
-    const val = customSkillInputs[service]?.trim();
-    if (!val) return;
-    const key = `skills_${service}`;
-    const current: string[] = data[key] || [];
-    if (!current.includes(val)) onChange(key, [...current, val]);
-    setCustomSkillInputs((p) => ({ ...p, [service]: "" }));
-  };
 
   const selectedCuisines: string[] = data.cuisines || [];
   const toggleCuisine = (c: string) => {
@@ -59,12 +36,6 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
   };
 
   const getLabel = (s: string) => labelMap[s] || s;
-
-  const applyTopWork = (service: string) => {
-    const available = getSkillsForService(service as any);
-    const current: string[] = data[`skills_${service}`] || [];
-    onChange(`skills_${service}`, applyTopWorkToggle(available, current, service));
-  };
 
   return (
     <div className="space-y-5">
@@ -99,27 +70,13 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
                   <AlertCircle className="h-3 w-3" /> Select at least 1 skill for {getLabel(service)}
                 </p>
               )}
-              <TopWorkChip
+              <SkillSelector
                 service={service}
-                available={getSkillsForService(service as any)}
                 selected={getSkills(service)}
-                onApply={() => applyTopWork(service)}
+                onChange={(next) => onChange(`skills_${service}`, next)}
+                scope="maid"
+                size="md"
               />
-              <SkillGrid
-                service={service}
-                skills={getSkillsForService(service as any)}
-                selected={getSkills(service)}
-                onToggle={(skill) => toggleSkill(service, skill)}
-              />
-              <div className="mt-2 flex gap-2">
-                <Input
-                  placeholder={`Add custom ${getLabel(service)} skill...`}
-                  value={customSkillInputs[service] || ""}
-                  onChange={(e) => setCustomSkillInputs((p) => ({ ...p, [service]: e.target.value }))}
-                  className="text-xs h-8"
-                />
-                <button type="button" className="text-xs text-primary font-medium whitespace-nowrap" onClick={() => addCustomSkill(service)}>+ Add</button>
-              </div>
               {service === "cook" && (
                 <CookExtras data={data} onChange={onChange} selectedCuisines={selectedCuisines} toggleCuisine={toggleCuisine} />
               )}
@@ -134,27 +91,13 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
               <AlertCircle className="h-3 w-3" /> Select at least 1 skill
             </p>
           )}
-          <TopWorkChip
+          <SkillSelector
             service={services[0]}
-            available={getSkillsForService(services[0] as any)}
             selected={getSkills(services[0])}
-            onApply={() => applyTopWork(services[0])}
+            onChange={(next) => onChange(`skills_${services[0]}`, next)}
+            scope="maid"
+            size="md"
           />
-          <SkillGrid
-            service={services[0]}
-            skills={getSkillsForService(services[0] as any)}
-            selected={getSkills(services[0])}
-            onToggle={(skill) => toggleSkill(services[0], skill)}
-          />
-          <div className="flex gap-2">
-            <Input
-              placeholder={`Add custom skill...`}
-              value={customSkillInputs[services[0]] || ""}
-              onChange={(e) => setCustomSkillInputs((p) => ({ ...p, [services[0]]: e.target.value }))}
-              className="text-xs h-8"
-            />
-            <button type="button" className="text-xs text-primary font-medium whitespace-nowrap" onClick={() => addCustomSkill(services[0])}>+ Add</button>
-          </div>
           {services[0] === "cook" && (
             <CookExtras data={data} onChange={onChange} selectedCuisines={selectedCuisines} toggleCuisine={toggleCuisine} />
           )}
