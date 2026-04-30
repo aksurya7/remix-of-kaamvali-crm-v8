@@ -15,6 +15,8 @@ import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd
 import ChipInput from "@/components/shared/ChipInput";
 import CuisinePicker from "@/components/shared/CuisinePicker";
 import { useCuisines } from "@/hooks/useGlobalData";
+import { Sparkles } from "lucide-react";
+import { isTopWorkService, applyTopWorkToggle, topWorkState, intersectTopWork } from "@/data/topWork";
 
 interface Props {
   data: Record<string, any>;
