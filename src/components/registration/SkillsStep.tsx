@@ -9,6 +9,8 @@ import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
 import ChipInput from "@/components/shared/ChipInput";
 import CuisinePicker from "@/components/shared/CuisinePicker";
+import { Sparkles } from "lucide-react";
+import { TOP_WORK_SERVICE, applyTopWorkToggle, topWorkState, intersectTopWork } from "@/data/topWork";
 import { useSkills } from "@/hooks/useSkills";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { useCuisines, useDishes } from "@/hooks/useGlobalData";
@@ -58,6 +60,12 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
 
   const getLabel = (s: string) => labelMap[s] || s;
 
+  const applyTopWork = (service: string) => {
+    const available = getSkillsForService(service as any);
+    const current: string[] = data[`skills_${service}`] || [];
+    onChange(`skills_${service}`, applyTopWorkToggle(available, current));
+  };
+
   return (
     <div className="space-y-5">
       <WorkTypeHoursSelector
@@ -91,6 +99,12 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
                   <AlertCircle className="h-3 w-3" /> Select at least 1 skill for {getLabel(service)}
                 </p>
               )}
+              <TopWorkChip
+                service={service}
+                available={getSkillsForService(service as any)}
+                selected={getSkills(service)}
+                onApply={() => applyTopWork(service)}
+              />
               <SkillGrid
                 service={service}
                 skills={getSkillsForService(service as any)}
@@ -120,6 +134,12 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
               <AlertCircle className="h-3 w-3" /> Select at least 1 skill
             </p>
           )}
+          <TopWorkChip
+            service={services[0]}
+            available={getSkillsForService(services[0] as any)}
+            selected={getSkills(services[0])}
+            onApply={() => applyTopWork(services[0])}
+          />
           <SkillGrid
             service={services[0]}
             skills={getSkillsForService(services[0] as any)}
@@ -142,6 +162,27 @@ export default function SkillsStep({ services, data, onChange, showValidation }:
       ) : (
         <p className="text-sm text-muted-foreground">Go back and select at least one service.</p>
       )}
+    </div>
+  );
+}
+
+function TopWorkChip({ service, available, selected, onApply }: { service: string; available: string[]; selected: string[]; onApply: () => void }) {
+  if (service !== TOP_WORK_SERVICE) return null;
+  if (intersectTopWork(available).length === 0) return null;
+  const state = topWorkState(available, selected);
+  const variant = state === "all" ? "default" : "outline";
+  const label = state === "all" ? "✓ Top Work" : state === "partial" ? "Top Work (partial)" : "Top Work";
+  return (
+    <div className="mb-2">
+      <Badge
+        variant={variant}
+        className="cursor-pointer px-3 py-1.5 text-xs gap-1 inline-flex items-center"
+        onClick={onApply}
+        title="Quick-select common household tasks"
+      >
+        <Sparkles className="h-3 w-3" />
+        {label}
+      </Badge>
     </div>
   );
 }
