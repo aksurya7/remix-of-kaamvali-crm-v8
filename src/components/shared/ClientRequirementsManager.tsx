@@ -30,6 +30,7 @@ import CreateContractDialog from "@/components/shared/CreateContractDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Plus, Trash2, Edit, Check, X, Loader2, MapPin, IndianRupee, CheckCircle2, Circle, Search, Sparkles, FileText } from "lucide-react";
+import { TOP_WORK_SERVICE, applyTopWorkToggle, topWorkState, intersectTopWork } from "@/data/topWork";
 import { useNavigate } from "react-router-dom";
 
 interface Requirement {
@@ -640,6 +641,26 @@ export default function ClientRequirementsManager({ clientId, compact = false }:
             {form.service_type && allSkillsForService.length > 0 && (
               <div className="space-y-1.5 rounded-md border p-3">
                 <Label className="text-xs font-medium">Skills Needed</Label>
+                {form.service_type === TOP_WORK_SERVICE && intersectTopWork(allSkillsForService).length > 0 && (() => {
+                  const state = topWorkState(allSkillsForService, selectedSkills);
+                  const variant = state === "all" ? "default" : "outline";
+                  const label = state === "all" ? "✓ Top Work" : state === "partial" ? "Top Work (partial)" : "Top Work";
+                  return (
+                    <Badge
+                      variant={variant}
+                      className="cursor-pointer text-[10px] px-2 py-1 gap-1 inline-flex items-center mr-1"
+                      onClick={() => {
+                        const svc = form.service_type;
+                        const updated = applyTopWorkToggle(allSkillsForService, selectedSkills);
+                        u("skills", { ...form.skills, [svc]: updated });
+                      }}
+                      title="Quick-select common household tasks"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      {label}
+                    </Badge>
+                  );
+                })()}
                 <div className="flex flex-wrap gap-1.5">
                   {allSkillsForService.map((skill) => (
                     <Badge
