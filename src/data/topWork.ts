@@ -19,6 +19,8 @@ export const TOP_WORK_PRESETS: Record<TopWorkService, string[]> = {
     "Ironing",
     "Bathroom Cleaning",
     "Kitchen Cleaning",
+    "Floor Cleaning",
+    "Grocery Shopping",
   ],
   babysitter: [
     "Feeding",
