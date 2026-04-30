@@ -6,17 +6,12 @@ import LeadSourceSelector from "@/components/shared/LeadSourceSelector";
 import WorkTypeHoursSelector from "@/components/shared/WorkTypeHoursSelector";
 import SmartCombobox from "@/components/SmartCombobox";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { useSkills } from "@/hooks/useSkills";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { ServiceType } from "@/types/maid";
-import { useState } from "react";
-import SearchableSelectWithAdd from "@/components/shared/SearchableSelectWithAdd";
 import ChipInput from "@/components/shared/ChipInput";
 import CuisinePicker from "@/components/shared/CuisinePicker";
 import { useCuisines } from "@/hooks/useGlobalData";
-import { Sparkles } from "lucide-react";
-import { isTopWorkService, applyTopWorkToggle, topWorkState, intersectTopWork } from "@/data/topWork";
+import SkillSelector from "@/components/shared/SkillSelector";
 
 interface Props {
   data: Record<string, any>;
@@ -28,9 +23,7 @@ interface Props {
 }
 
 export default function Step2ServiceSalary({ data, onChange, selectedServices, setSelectedServices, primaryService, setPrimaryService }: Props) {
-  const { getSkillsForService } = useSkills();
   const { labelMap } = useServiceCategories();
-  const [customSkill, setCustomSkill] = useState<Record<string, string>>({});
   const { cuisines: dbCuisines, refetch: refetchCuisines } = useCuisines("cook");
   const selectedCuisines: string[] = data.cuisines || [];
   const toggleCuisine = (c: string) => {
@@ -42,21 +35,6 @@ export default function Step2ServiceSalary({ data, onChange, selectedServices, s
   const toggleArea = (a: string) => {
     const updated = workAreas.includes(a) ? workAreas.filter((x) => x !== a) : [...workAreas, a];
     onChange("work_areas", updated);
-  };
-
-  const toggleSkill = (svc: string, sk: string) => {
-    const key = `skills_${svc}`;
-    const cur: string[] = data[key] || [];
-    onChange(key, cur.includes(sk) ? cur.filter((x) => x !== sk) : [...cur, sk]);
-  };
-
-  const addCustom = (svc: string) => {
-    const v = customSkill[svc]?.trim();
-    if (!v) return;
-    const key = `skills_${svc}`;
-    const cur: string[] = data[key] || [];
-    if (!cur.includes(v)) onChange(key, [...cur, v]);
-    setCustomSkill((p) => ({ ...p, [svc]: "" }));
   };
 
   return (
