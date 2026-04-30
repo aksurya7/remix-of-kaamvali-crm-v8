@@ -83,6 +83,22 @@ export default function Step2ServiceSalary({ data, onChange, selectedServices, s
             return (
               <div key={svc} className="space-y-1.5">
                 <p className="text-[11px] font-medium text-muted-foreground">{labelMap[svc] || svc}</p>
+                {isTopWorkService(svc) && intersectTopWork(dbSkills, svc).length > 0 && (() => {
+                  const state = topWorkState(dbSkills, selected, svc);
+                  const variant = state === "all" ? "default" : "outline";
+                  const label = state === "all" ? "✓ Top Work" : state === "partial" ? "Top Work (partial)" : "Top Work";
+                  return (
+                    <Badge
+                      variant={variant}
+                      className="cursor-pointer px-2 py-1 text-[11px] gap-1 inline-flex items-center"
+                      onClick={() => onChange(`skills_${svc}`, applyTopWorkToggle(dbSkills, selected, svc))}
+                      title="Quick-select common tasks"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      {label}
+                    </Badge>
+                  );
+                })()}
                 <div className="flex flex-wrap gap-1.5">
                   {all.length === 0 && <span className="text-[10px] italic text-muted-foreground">No skills configured. Add custom →</span>}
                   {all.map((sk) => (
