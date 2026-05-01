@@ -3,14 +3,13 @@ import { useState, useEffect } from "react";
 import { format, differenceInDays } from "date-fns";
 import AppLayout from "@/components/layout/AppLayout";
 import { toast as sonnerToast } from "sonner";
-import { SERVICE_LABELS, SERVICE_ICONS, ServiceType, MaidProfile as MaidProfileType, MaidStatus } from "@/types/maid";
-import { SERVICE_SKILLS } from "@/data/serviceSkills";
+import { SERVICE_LABELS, ServiceType, MaidProfile as MaidProfileType, MaidStatus } from "@/types/maid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
-import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History, RefreshCw, ShieldBan, Eye, Download, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, Phone, FileText, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History, RefreshCw, ShieldBan } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
@@ -109,11 +108,8 @@ export default function MaidProfile() {
   }
 
   const services = (maid.services || []) as ServiceType[];
-  const skills = (maid.skills || {}) as Record<string, string[]>;
-  const documents = (maid.documents || []) as any[];
-  const languages = (maid.languages || []) as string[];
-  const cookDetails = maid.cook_details as any;
   const completion = getMaidCompletion(maid);
+
 
   const shareUrl = `${window.location.origin}/share/maid/${maid.id}`;
 
@@ -328,21 +324,5 @@ export default function MaidProfile() {
   );
 }
 
-function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return (
-    <div className="flex items-center gap-1.5 text-muted-foreground">
-      {icon}
-      <span className="text-xs">{label}:</span>
-      <span className="text-xs font-medium text-foreground">{value}</span>
-    </div>
-  );
-}
 
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-[10px] text-muted-foreground">{label}</p>
-      <p className="text-xs font-medium text-foreground">{value}</p>
-    </div>
-  );
-}
+
