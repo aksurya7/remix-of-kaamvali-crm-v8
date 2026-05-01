@@ -100,9 +100,11 @@ function Section({ label, children }: { label: string; children: React.ReactNode
 function SectionBody({
   items,
   canDownload,
+  viewer = "internal",
 }: {
   items: Array<{ field: any; value: any }>;
   canDownload: boolean;
+  viewer?: "internal" | "client";
 }) {
   const scalarKV: Array<{ label: string; value: string }> = [];
   const blocks: React.ReactNode[] = [];
@@ -111,10 +113,10 @@ function SectionBody({
     const shape = shapeOf(value);
     switch (shape) {
       case "groups":
-        blocks.push(<SkillGroups key={`g-${idx}`} groups={(value as any).groups} />);
+        blocks.push(<SkillGroups key={`g-${idx}`} groups={(value as any).groups} viewer={viewer} />);
         break;
       case "coupleSkills":
-        blocks.push(<SkillGroups key={`cs-${idx}`} coupleSkills={(value as any).coupleSkills} />);
+        blocks.push(<SkillGroups key={`cs-${idx}`} coupleSkills={(value as any).coupleSkills} viewer={viewer} />);
         break;
       case "kv":
         blocks.push(<KVBlock key={`k-${idx}`} items={(value as any).kv} />);
