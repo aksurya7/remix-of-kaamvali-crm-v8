@@ -18,6 +18,8 @@ export const CLIENT_IMPORT_COLUMNS = [
   "lead_source",
   "work_type",
   "hours_needed",
+  "payment_screenshot_url",
+  "contract_document_url",
 ] as const;
 
 export type ClientImportColumn = (typeof CLIENT_IMPORT_COLUMNS)[number];
@@ -59,6 +61,8 @@ export interface ParsedClientRow {
     lead_source: string | null;
     work_type: string;
     hours_needed: string;
+    payment_screenshot_url: string | null;
+    contract_document_url: string | null;
   };
   errors: string[];
   warnings: string[];
@@ -78,6 +82,15 @@ export interface ClientParseSummary {
 // ---------- Helpers ----------
 const normPhone = (v: string): string => v.replace(/\D/g, "");
 const isPhone = (v: string): boolean => /^[6-9]\d{9}$/.test(normPhone(v));
+const isUrl = (v: string): boolean => {
+  if (!v) return false;
+  try {
+    const u = new URL(v);
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
 
 const splitPipe = (v?: string): string[] =>
   (v || "")
@@ -249,6 +262,18 @@ export async function parseAndValidateClientCSV(file: File): Promise<ClientParse
       seenInFile.add(key);
     }
 
+    // Media URLs (invalid → warning + skip; future-ready for direct uploads)
+    let payment_screenshot_url = (r.payment_screenshot_url || "").trim() || null;
+    if (payment_screenshot_url && !isUrl(payment_screenshot_url)) {
+      warnings.push("payment_screenshot_url is not a valid http(s) URL — skipped");
+      payment_screenshot_url = null;
+    }
+    let contract_document_url = (r.contract_document_url || "").trim() || null;
+    if (contract_document_url && !isUrl(contract_document_url)) {
+      warnings.push("contract_document_url is not a valid http(s) URL — skipped");
+      contract_document_url = null;
+    }
+
     return {
       rowNumber: idx + 2,
       raw: r,
@@ -264,6 +289,8 @@ export async function parseAndValidateClientCSV(file: File): Promise<ClientParse
         lead_source,
         work_type,
         hours_needed,
+        payment_screenshot_url,
+        contract_document_url,
       },
       errors,
       warnings,
@@ -336,6 +363,8 @@ export async function importValidClientRows(
       hours_needed: d.hours_needed || "8",
       work_type: d.work_type || "full_time",
       lead_source: d.lead_source || undefined,
+      payment_screenshot_url: d.payment_screenshot_url || undefined,
+      contract_document_url: d.contract_document_url || undefined,
       status: "open",
       pipeline_stage: "fresh",
     };
@@ -405,6 +434,8 @@ export function buildClientTemplateCSV(): string {
     "Referral",
     "full_time",
     "8",
+    "https://example.com/payment.jpg",
+    "https://example.com/contract.pdf",
   ]);
   const sample2 = csvRow([
     "Priya Mehta",
@@ -421,6 +452,8 @@ export function buildClientTemplateCSV(): string {
     "Instagram",
     "live_in",
     "24",
+    "",
+    "",
   ]);
 
   return [header, sample1, sample2].join("\n");

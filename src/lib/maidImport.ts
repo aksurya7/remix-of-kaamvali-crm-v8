@@ -29,6 +29,7 @@ export const IMPORT_COLUMNS = [
   "pet_types_handled",
   "photo_url",
   "aadhaar_url",
+  "document_url",
 ] as const;
 
 export type ImportColumn = (typeof IMPORT_COLUMNS)[number];
@@ -88,6 +89,7 @@ export interface ParsedRow {
     pet_types_handled: string[];
     photo_url: string | null;
     aadhaar_url: string | null;
+    document_url: string | null;
   };
   errors: string[];
   warnings: string[];
@@ -339,12 +341,22 @@ export async function parseAndValidateCSV(file: File): Promise<ParseSummary> {
       warnings.push("pet_types_handled provided but pet_friendly is false — kept");
     }
 
-    // URLs
-    const photo_url = (r.photo_url || "").trim() || null;
-    if (photo_url && !isUrl(photo_url)) errors.push("photo_url must be a valid http(s) URL");
-    const aadhaar_url = (r.aadhaar_url || "").trim() || null;
-    if (aadhaar_url && !isUrl(aadhaar_url))
-      errors.push("aadhaar_url must be a valid http(s) URL");
+    // URLs (invalid → warning + skip; future-ready: same column may later accept upload tokens)
+    let photo_url = (r.photo_url || "").trim() || null;
+    if (photo_url && !isUrl(photo_url)) {
+      warnings.push(`photo_url is not a valid http(s) URL — skipped`);
+      photo_url = null;
+    }
+    let aadhaar_url = (r.aadhaar_url || "").trim() || null;
+    if (aadhaar_url && !isUrl(aadhaar_url)) {
+      warnings.push(`aadhaar_url is not a valid http(s) URL — skipped`);
+      aadhaar_url = null;
+    }
+    let document_url = (r.document_url || "").trim() || null;
+    if (document_url && !isUrl(document_url)) {
+      warnings.push(`document_url is not a valid http(s) URL — skipped`);
+      document_url = null;
+    }
 
     const work_area = (r.work_area || "").trim() || null;
 
@@ -372,6 +384,7 @@ export async function parseAndValidateCSV(file: File): Promise<ParseSummary> {
         pet_types_handled,
         photo_url,
         aadhaar_url,
+        document_url,
       },
       errors,
       warnings,
@@ -433,6 +446,8 @@ export async function importValidRows(rows: ParsedRow[]): Promise<ImportResult> 
       documents.push({ type: "photo", url: r.data.photo_url, name: "photo" });
     if (r.data.aadhaar_url)
       documents.push({ type: "aadhaar_front", url: r.data.aadhaar_url, name: "aadhaar" });
+    if (r.data.document_url)
+      documents.push({ type: "other", url: r.data.document_url, name: "document" });
 
     const insertData: any = {
       name: r.data.name,
@@ -510,6 +525,7 @@ export function buildTemplateCSV(): string {
     "Dog|Cat",
     "https://example.com/photo.jpg",
     "https://example.com/aadhaar.jpg",
+    "https://example.com/police_verification.pdf",
   ]);
 
   const sample2 = csvRow([
@@ -535,6 +551,7 @@ export function buildTemplateCSV(): string {
     "false",
     "2026-06-01",
     "false",
+    "",
     "",
     "",
     "",
