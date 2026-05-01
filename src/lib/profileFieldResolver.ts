@@ -335,10 +335,30 @@ export function resolveField(
       return kv.length ? { kv } : null;
     }
 
+    // ---------- Boolean flags → meaningful text or hidden ----------
+    case "pet_friendly":
+      return entity.pet_friendly ? "Pet friendly" : null;
+    case "negotiable":
+    case "salary_negotiable":
+      return entity.salary_negotiable || entity.negotiable ? "Salary negotiable" : null;
+    case "both_live_in":
+      return entity.both_live_in ? "Both partners live-in" : null;
+    case "available_now":
+      return entity.available_now ? "Available now" : null;
+    case "has_passport":
+      return entity.has_passport ? "Has passport" : null;
+    case "willing_to_travel":
+      return entity.willing_to_travel ? "Willing to travel" : null;
+    case "is_vaccinated":
+      return entity.is_vaccinated ? "Vaccinated" : null;
+
     // ---------- Generic fallback ----------
     default: {
       const v = getNested(entity, field_key);
       if (v == null || v === "") return null;
+      // Hide raw booleans by default — they should have explicit cases above
+      // or be configured with a label_override in profile_fields.
+      if (typeof v === "boolean") return v ? "Yes" : null;
       return v;
     }
   }
