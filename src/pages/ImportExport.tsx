@@ -411,6 +411,24 @@ export default function ImportExport() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
+              {/* Profile */}
+              <div className="space-y-1">
+                <Label className="text-xs">Export profile</Label>
+                <Select value={profileId} onValueChange={setProfileId}>
+                  <SelectTrigger className="h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {profiles.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="px-1 text-[11px] text-muted-foreground">
+                  Manage profiles in Admin Settings → Export Fields.
+                </p>
+              </div>
+
               {/* Entity */}
               <div className="space-y-1">
                 <Label className="text-xs">Entity</Label>
