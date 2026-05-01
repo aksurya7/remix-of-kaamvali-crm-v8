@@ -25,6 +25,7 @@ import SharePipelineView from "@/components/shared/SharePipelineView";
 import ShareWithClientDialog from "@/components/shared/ShareWithClientDialog";
 import BlacklistDialog from "@/components/shared/BlacklistDialog";
 import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
+import DynamicProfile from "@/components/profile/DynamicProfile";
 
 import { useTheme } from "@/components/ThemeProvider";
 import { useUserRole } from "@/hooks/useUserRole";
