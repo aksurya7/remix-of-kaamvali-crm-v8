@@ -3,14 +3,13 @@ import { useState, useEffect } from "react";
 import { format, differenceInDays } from "date-fns";
 import AppLayout from "@/components/layout/AppLayout";
 import { toast as sonnerToast } from "sonner";
-import { SERVICE_LABELS, SERVICE_ICONS, ServiceType, MaidProfile as MaidProfileType, MaidStatus } from "@/types/maid";
-import { SERVICE_SKILLS } from "@/data/serviceSkills";
+import { SERVICE_LABELS, ServiceType, MaidProfile as MaidProfileType, MaidStatus } from "@/types/maid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
-import { ArrowLeft, Phone, FileText, MapPin, Clock, IndianRupee, Star, CheckCircle2, Circle, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History, RefreshCw, ShieldBan, Eye, Download, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, Phone, FileText, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History, RefreshCw, ShieldBan } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
@@ -25,6 +24,7 @@ import SharePipelineView from "@/components/shared/SharePipelineView";
 import ShareWithClientDialog from "@/components/shared/ShareWithClientDialog";
 import BlacklistDialog from "@/components/shared/BlacklistDialog";
 import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
+import DynamicProfile from "@/components/profile/DynamicProfile";
 
 import { useTheme } from "@/components/ThemeProvider";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -108,11 +108,8 @@ export default function MaidProfile() {
   }
 
   const services = (maid.services || []) as ServiceType[];
-  const skills = (maid.skills || {}) as Record<string, string[]>;
-  const documents = (maid.documents || []) as any[];
-  const languages = (maid.languages || []) as string[];
-  const cookDetails = maid.cook_details as any;
   const completion = getMaidCompletion(maid);
+
 
   const shareUrl = `${window.location.origin}/share/maid/${maid.id}`;
 
@@ -176,110 +173,35 @@ export default function MaidProfile() {
           </Button>
         </div>
 
-        <Card className="mb-4 overflow-hidden">
-          <div className="bg-gradient-to-r from-primary/10 to-primary/5 p-6">
-            <div className="flex gap-5">
-              <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-4xl font-bold text-primary">
-                {maid.photo_url ? (
-                  <img src={maid.photo_url} alt={maid.name} className="h-full w-full rounded-xl object-cover" />
-                ) : (
-                  maid.name.charAt(0)
-                )}
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-2xl font-bold text-foreground">{maid.name}</h1>
-                  {(maid as any).maid_id && (
-                    <Badge
-                      variant="outline"
-                      className="text-[10px] font-mono cursor-pointer hover:bg-muted"
-                      onClick={() => { navigator.clipboard.writeText((maid as any).maid_id); sonnerToast("Copied", { description: (maid as any).maid_id }); }}
-                    >
-                      {(maid as any).maid_id} 📋
-                    </Badge>
-                  )}
-                  <Badge variant={maid.status === "active" ? "default" : maid.status === "on_hold" ? "secondary" : "destructive"}>{maid.status}</Badge>
-                  {(maid as any).is_blacklisted && (
-                    <Badge variant="destructive" className="gap-1"><ShieldBan className="h-3 w-3" /> 🚫 Blacklisted</Badge>
-                  )}
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {services.map((s) => (
-                    <Badge key={s} className="text-xs">{SERVICE_ICONS[s]} {SERVICE_LABELS[s]}</Badge>
-                  ))}
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-                  <InfoRow icon={<MapPin className="h-3.5 w-3.5" />} label="Location" value={maid.work_area} />
-                  <InfoRow icon={<Clock className="h-3.5 w-3.5" />} label="Hours" value={maid.work_hours === "24" ? "24 Hrs (Live-in)" : `${maid.work_hours} Hrs`} />
-                  <InfoRow icon={<IndianRupee className="h-3.5 w-3.5" />} label="Salary" value={maid.salary_expectation ? `₹${maid.salary_expectation.toLocaleString()}` : "—"} />
-                  <InfoRow icon={<Star className="h-3.5 w-3.5" />} label="Experience" value={maid.experience_years ? `${maid.experience_years} years` : "—"} />
-                </div>
-              </div>
-            </div>
-            <div className="mt-4">
-              <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} />
-            </div>
-          </div>
+        {/* Status / ID badges row (preserved from old hero) */}
+        <div className="mb-2 flex items-center gap-2 flex-wrap">
+          {(maid as any).maid_id && (
+            <Badge
+              variant="outline"
+              className="text-[10px] font-mono cursor-pointer hover:bg-muted"
+              onClick={() => { navigator.clipboard.writeText((maid as any).maid_id); sonnerToast("Copied", { description: (maid as any).maid_id }); }}
+            >
+              {(maid as any).maid_id} 📋
+            </Badge>
+          )}
+          <Badge variant={maid.status === "active" ? "default" : maid.status === "on_hold" ? "secondary" : "destructive"}>{maid.status}</Badge>
+          {(maid as any).is_blacklisted && (
+            <Badge variant="destructive" className="gap-1"><ShieldBan className="h-3 w-3" /> 🚫 Blacklisted</Badge>
+          )}
+        </div>
 
+        {/* Dynamic profile: hero, identity, skills (grouped), cook details, documents, etc. */}
+        <div className="mb-3">
+          <DynamicProfile entity={maid} entityType="maid" viewer="internal" canDownloadDocs={canDownloadDocs} />
+        </div>
+
+        {/* Profile completion (preserved) */}
+        <Card className="mb-3">
           <CardContent className="p-4">
-            <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-              <Detail label="Phone" value={maid.phone} />
-              {maid.alt_phone && <Detail label="Alt Phone" value={maid.alt_phone} />}
-              {maid.age && <Detail label="Age" value={`${maid.age} years`} />}
-              <Detail label="Gender" value={maid.gender.charAt(0).toUpperCase() + maid.gender.slice(1)} />
-              {maid.religion && <Detail label="Religion" value={maid.religion} />}
-              {(maid as any).community && <Detail label="Community" value={(maid as any).community} />}
-              {languages.length > 0 && <Detail label="Languages" value={languages.join(", ")} />}
-              <Detail label="Work Type" value={maid.work_type.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())} />
-              <Detail label="Current Address" value={maid.current_address} />
-              {maid.native_place && <Detail label="Native Place" value={maid.native_place} />}
-              {maid.lead_source && <Detail label="Lead Source" value={maid.lead_source.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())} />}
-              {(maid as any).email && <Detail label="Email" value={(maid as any).email} />}
-              {(maid as any).aadhaar_number && <Detail label="Aadhaar" value={(maid as any).aadhaar_number} />}
-            </div>
-
-            {/* Documents are now shown in their own role-gated card below */}
+            <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} />
           </CardContent>
         </Card>
 
-        {services.map((service) => {
-          const allSkills = SERVICE_SKILLS[service] || [];
-          const maidSkills: string[] = skills[service] || [];
-
-          return (
-            <Card key={service} className="mb-3">
-              <CardContent className="p-4">
-                <h3 className="mb-3 text-sm font-semibold text-primary">Can help in {SERVICE_LABELS[service]}</h3>
-                <div className="grid grid-cols-2 gap-2">
-                  {allSkills.map((skill) => {
-                    const has = maidSkills.includes(skill);
-                    return (
-                      <div key={skill} className={`flex items-center gap-1.5 text-xs ${has ? "text-foreground" : "text-muted-foreground/50"}`}>
-                        {has ? <CheckCircle2 className="h-3.5 w-3.5 text-green-500" /> : <Circle className="h-3.5 w-3.5" />}
-                        {skill}
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-
-        {cookDetails && (
-          <Card className="mb-3">
-            <CardContent className="p-4">
-              <h3 className="mb-2 text-sm font-semibold text-primary">Cooking Details</h3>
-              <div className="grid grid-cols-2 gap-2 text-sm">
-                <Detail label="Diet Type" value={cookDetails.diet_type === "both" ? "Veg & Non-Veg" : cookDetails.diet_type === "veg" ? "Vegetarian" : "Non-Vegetarian"} />
-                <Detail label="Cuisines" value={(cookDetails.cuisines || []).join(", ")} />
-                {(Array.isArray(cookDetails.best_dishes) ? cookDetails.best_dishes.length > 0 : !!cookDetails.best_dishes) && (
-                  <Detail label="Best Dishes" value={Array.isArray(cookDetails.best_dishes) ? cookDetails.best_dishes.join(", ") : cookDetails.best_dishes} />
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        )}
 
         <Card className="mb-3">
           <CardContent className="p-4">
@@ -402,21 +324,5 @@ export default function MaidProfile() {
   );
 }
 
-function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return (
-    <div className="flex items-center gap-1.5 text-muted-foreground">
-      {icon}
-      <span className="text-xs">{label}:</span>
-      <span className="text-xs font-medium text-foreground">{value}</span>
-    </div>
-  );
-}
 
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-[10px] text-muted-foreground">{label}</p>
-      <p className="text-xs font-medium text-foreground">{value}</p>
-    </div>
-  );
-}
+
