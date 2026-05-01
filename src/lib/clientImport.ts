@@ -16,6 +16,8 @@ export const CLIENT_IMPORT_COLUMNS = [
   "location",
   "urgency",
   "lead_source",
+  "work_type",
+  "hours_needed",
 ] as const;
 
 export type ClientImportColumn = (typeof CLIENT_IMPORT_COLUMNS)[number];
@@ -28,6 +30,7 @@ export const VALID_REQ_SERVICES: ServiceType[] = [
 ];
 
 export const VALID_URGENCY = ["urgent", "normal", "flexible"] as const;
+export const VALID_CLIENT_WORK_TYPES = ["full_time", "part_time", "live_in"] as const;
 
 const SKILL_COL_TO_SERVICE: Record<string, ServiceType> = {
   required_skills_house_maid: "house_maid",
@@ -54,6 +57,8 @@ export interface ParsedClientRow {
     location: string;
     urgency: string;
     lead_source: string | null;
+    work_type: string;
+    hours_needed: string;
   };
   errors: string[];
   warnings: string[];
