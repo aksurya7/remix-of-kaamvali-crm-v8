@@ -439,3 +439,15 @@ export default function MaidList() {
     </AppLayout>
   );
 }
+
+function ImportCsvButton() {
+  const { isAdmin, isManager } = useUserRole();
+  if (!isAdmin && !isManager) return null;
+  return (
+    <Link to="/import/maids">
+      <Button variant="outline" size="sm">
+        <FileUp className="mr-1 h-3 w-3" /> Import CSV
+      </Button>
+    </Link>
+  );
+}
