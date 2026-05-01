@@ -47,12 +47,55 @@ export default function DynamicProfile({
   const couple = entityType === "maid" && isCouple(entity);
   const renderable = sections.filter((s) => s.section_key !== "hero");
 
+  // CLIENT viewer → each section becomes its own card (clean, mobile-friendly)
+  if (viewer === "client") {
+    return (
+      <div className="space-y-3">
+        <Card className="overflow-hidden">
+          <ProfileHero entity={entity} viewer={viewer} entityType={entityType} />
+        </Card>
+
+        {couple && (
+          <Card className="overflow-hidden">
+            <CardSection label="Couple" viewer={viewer}>
+              <CoupleCard
+                a={{ name: entity.name, age: entity.age, role: entity.primary_service }}
+                b={{ name: entity.partner_name, age: entity.partner_age, role: entity.partner_primary_service || "Partner" }}
+              />
+            </CardSection>
+          </Card>
+        )}
+
+        {renderable.map((section) => {
+          const resolved = section.fields.map((f) => ({
+            field: f,
+            value: resolveField(entity, f.field_key, { masterSkillsByService }),
+          }));
+          const visible = resolved.filter((r) => shapeOf(r.value) !== "empty");
+          if (!visible.length) return null;
+
+          if (section.section_key === "documents") {
+            const allowed = visible.filter((r) => r.field.is_visible_client);
+            if (!allowed.length) return null;
+          }
+
+          return (
+            <Card key={section.id} className="overflow-hidden">
+              <CardSection label={section.label} viewer={viewer}>
+                <SectionBody items={visible} canDownload={canDownloadDocs} viewer={viewer} />
+              </CardSection>
+            </Card>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // INTERNAL viewer → single card with dividers (existing dense layout)
   return (
     <Card className="overflow-hidden">
-      {/* HERO */}
       <ProfileHero entity={entity} viewer={viewer} entityType={entityType} />
 
-      {/* COUPLE — soft inline block, no nested card */}
       {couple && (
         <Section label="Couple">
           <CoupleCard
@@ -62,7 +105,6 @@ export default function DynamicProfile({
         </Section>
       )}
 
-      {/* DYNAMIC SECTIONS */}
       {renderable.map((section) => {
         const resolved = section.fields.map((f) => ({
           field: f,
@@ -70,11 +112,6 @@ export default function DynamicProfile({
         }));
         const visible = resolved.filter((r) => shapeOf(r.value) !== "empty");
         if (!visible.length) return null;
-
-        if (section.section_key === "documents" && viewer === "client") {
-          const allowed = visible.filter((r) => r.field.is_visible_client);
-          if (!allowed.length) return null;
-        }
 
         return (
           <Section key={section.id} label={section.label}>
@@ -92,6 +129,15 @@ function Section({ label, children }: { label: string; children: React.ReactNode
       <h3 className="text-[11px] font-semibold uppercase tracking-wide text-primary/90 mb-3">
         {label}
       </h3>
+      {children}
+    </section>
+  );
+}
+
+function CardSection({ label, viewer, children }: { label: string; viewer: "internal" | "client"; children: React.ReactNode }) {
+  return (
+    <section className="px-4 py-4 sm:px-5">
+      <h3 className="text-base font-semibold text-primary mb-3">{label}</h3>
       {children}
     </section>
   );
