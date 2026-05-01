@@ -103,16 +103,28 @@ export function resolveField(
     case "skills": {
       const skills: Record<string, string[]> | null = entity.skills || null;
       if (!skills || typeof skills !== "object") return null;
-      const groups: Record<string, string[]> = {};
+      const master = ctx.masterSkillsByService || {};
+      const groups: Record<string, SkillGroup> = {};
+
+      const toGroup = (svcKey: string, selected: string[]): SkillGroup => {
+        const all = master[svcKey];
+        if (!all || !all.length) return { selected };
+        // Union: master + any selected not in master (preserve custom entries)
+        const union = Array.from(new Set([...all, ...selected]));
+        return { selected, all: union };
+      };
+
       for (const [svc, list] of Object.entries(skills)) {
-        if (Array.isArray(list) && list.length) groups[svcLabel(svc)] = list as string[];
+        if (Array.isArray(list) && list.length) {
+          groups[svcLabel(svc)] = toGroup(svc, list as string[]);
+        }
       }
       // Couple: merge worker B skills under "Partner — <Service>" labels
       if (isCouple(entity) && entity.partner_skills_detailed) {
         for (const [svc, list] of Object.entries(entity.partner_skills_detailed as any)) {
           if (svc === "__meta") continue;
           if (Array.isArray(list) && (list as any[]).length) {
-            groups[`Partner — ${svcLabel(svc)}`] = list as string[];
+            groups[`Partner — ${svcLabel(svc)}`] = toGroup(svc, list as string[]);
           }
         }
       }
