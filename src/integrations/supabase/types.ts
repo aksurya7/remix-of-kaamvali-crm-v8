@@ -1097,6 +1097,45 @@ export type Database = {
         }
         Relationships: []
       }
+      import_logs: {
+        Row: {
+          created_at: string
+          created_by: string
+          entity: string
+          id: string
+          notes: string | null
+          rows_failed: number
+          rows_success: number
+          rows_total: number
+          rows_updated: number
+          suggestions_logged: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          entity: string
+          id?: string
+          notes?: string | null
+          rows_failed?: number
+          rows_success?: number
+          rows_total?: number
+          rows_updated?: number
+          suggestions_logged?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          entity?: string
+          id?: string
+          notes?: string | null
+          rows_failed?: number
+          rows_success?: number
+          rows_total?: number
+          rows_updated?: number
+          suggestions_logged?: number
+        }
+        Relationships: []
+      }
       knowledge_base: {
         Row: {
           category: string
