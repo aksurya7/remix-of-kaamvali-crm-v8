@@ -150,6 +150,8 @@ export default function ImportExport() {
         "Lead Source": c.lead_source ?? "",
         Status: c.status ?? "",
         "Pipeline Stage": c.pipeline_stage ?? "",
+        "Payment Screenshot URL": c.payment_screenshot_url ?? "",
+        "Contract Document URL": c.contract_document_url ?? "",
         "Created At": c.created_at ?? "",
       });
 
@@ -165,13 +167,36 @@ export default function ImportExport() {
         "Requirement Created At": r.created_at ?? "",
       });
 
+      const shapeMaid = (m: any) => {
+        const docs = Array.isArray(m.documents) ? m.documents : [];
+        const docUrls = docs
+          .map((d: any) => (typeof d === "string" ? d : d?.url))
+          .filter(Boolean)
+          .join(" | ");
+        return {
+          Name: m.name ?? "",
+          Phone: m.phone ?? "",
+          "Work Area": m.work_area ?? "",
+          Services: Array.isArray(m.services) ? m.services.join(", ") : "",
+          "Worker Type": m.worker_type ?? "",
+          "Salary Min": m.salary_min ?? "",
+          "Salary Max": m.salary_max ?? "",
+          "Experience Years": m.experience_years ?? "",
+          Languages: Array.isArray(m.languages) ? m.languages.join(", ") : "",
+          Status: m.status ?? "",
+          "Photo URL": m.photo_url ?? "",
+          Documents: docUrls,
+          "Created At": m.created_at ?? "",
+        };
+      };
+
       if (entity === "maids") {
         let q = supabase.from("maids").select("*").order("created_at", { ascending: false });
         if (from) q = q.gte("created_at", from.toISOString());
         if (to) q = q.lte("created_at", to.toISOString());
         const { data, error } = await q;
         if (error) throw error;
-        rows = (data || []).map(flattenRow);
+        rows = (data || []).map((m: any) => flattenRow(shapeMaid(m)));
       } else if (entity === "clients" && !includeRequirements) {
         let q = supabase.from("clients").select("*").order("created_at", { ascending: false });
         if (from) q = q.gte("created_at", from.toISOString());
