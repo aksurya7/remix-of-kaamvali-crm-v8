@@ -56,6 +56,14 @@ export const EXPORT_FIELDS: Record<ExportEntityKey, string[]> = {
 
 export type ExportFieldConfig = Partial<Record<ExportEntityKey, Record<string, boolean>>>;
 
+export interface ExportFieldProfile {
+  id: string;
+  name: string;
+  config: ExportFieldConfig;
+}
+
+export const DEFAULT_PROFILE_NAME = "Internal";
+
 /** Build a default config with every field enabled. */
 export function defaultExportFieldConfig(): ExportFieldConfig {
   const out: ExportFieldConfig = {};
@@ -63,6 +71,48 @@ export function defaultExportFieldConfig(): ExportFieldConfig {
     out[ent] = Object.fromEntries(EXPORT_FIELDS[ent].map((f) => [f, true]));
   }
   return out;
+}
+
+/** Generate a stable-ish id for a new profile. */
+export function newProfileId(): string {
+  return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+/** Build the seed list with a single "Internal" profile (all fields ON). */
+export function seedProfiles(): ExportFieldProfile[] {
+  return [
+    {
+      id: newProfileId(),
+      name: DEFAULT_PROFILE_NAME,
+      config: defaultExportFieldConfig(),
+    },
+  ];
+}
+
+/** Migrate legacy single-config storage into the profile list when needed. */
+export function normalizeProfiles(
+  rawProfiles: unknown,
+  legacyConfig: unknown,
+): ExportFieldProfile[] {
+  if (Array.isArray(rawProfiles) && rawProfiles.length > 0) {
+    return rawProfiles
+      .filter((p: any) => p && typeof p.name === "string")
+      .map((p: any) => ({
+        id: typeof p.id === "string" && p.id ? p.id : newProfileId(),
+        name: p.name,
+        config: (p.config && typeof p.config === "object" ? p.config : {}) as ExportFieldConfig,
+      }));
+  }
+  if (legacyConfig && typeof legacyConfig === "object" && Object.keys(legacyConfig as any).length > 0) {
+    return [
+      {
+        id: newProfileId(),
+        name: DEFAULT_PROFILE_NAME,
+        config: legacyConfig as ExportFieldConfig,
+      },
+    ];
+  }
+  return seedProfiles();
 }
 
 /** Returns true when the field should be included for the given entity.
