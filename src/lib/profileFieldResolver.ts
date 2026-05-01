@@ -19,13 +19,15 @@ import { SERVICE_LABELS, ServiceType } from "@/types/maid";
 import { composeAddress } from "@/components/shared/AddressBlock";
 import { displayName, isCouple, flattenSkills } from "@/lib/coupleDisplay";
 
+export type SkillGroup = { selected: string[]; all?: string[] };
+
 export type ResolvedValue =
   | string
   | number
   | boolean
   | null
   | string[]
-  | { groups: Record<string, string[]> }
+  | { groups: Record<string, string[] | SkillGroup> }
   | { kv: Array<{ label: string; value: string }> }
   | { items: Array<{ label: string; url?: string; type?: string }> };
 
