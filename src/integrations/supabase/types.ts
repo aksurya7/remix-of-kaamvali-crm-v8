@@ -1572,6 +1572,90 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_fields: {
+        Row: {
+          created_at: string
+          display_type: string
+          entity_type: string
+          field_key: string
+          id: string
+          is_active: boolean
+          is_visible_client: boolean
+          is_visible_internal: boolean
+          label: string
+          order_index: number
+          section_key: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          display_type?: string
+          entity_type: string
+          field_key: string
+          id?: string
+          is_active?: boolean
+          is_visible_client?: boolean
+          is_visible_internal?: boolean
+          label: string
+          order_index?: number
+          section_key: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_type?: string
+          entity_type?: string
+          field_key?: string
+          id?: string
+          is_active?: boolean
+          is_visible_client?: boolean
+          is_visible_internal?: boolean
+          label?: string
+          order_index?: number
+          section_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      profile_sections: {
+        Row: {
+          created_at: string
+          entity_type: string
+          id: string
+          is_active: boolean
+          is_visible_client: boolean
+          is_visible_internal: boolean
+          label: string
+          order_index: number
+          section_key: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          entity_type: string
+          id?: string
+          is_active?: boolean
+          is_visible_client?: boolean
+          is_visible_internal?: boolean
+          label: string
+          order_index?: number
+          section_key: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          entity_type?: string
+          id?: string
+          is_active?: boolean
+          is_visible_client?: boolean
+          is_visible_internal?: boolean
+          label?: string
+          order_index?: number
+          section_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profile_shares: {
         Row: {
           client_id: string
