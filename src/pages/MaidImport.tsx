@@ -223,13 +223,22 @@ export default function MaidImport() {
                       <th className="p-2 text-left">Phone</th>
                       <th className="p-2 text-left">Services</th>
                       <th className="p-2 text-left">Skills</th>
+                      <th className="p-2 text-left">Partner skills</th>
+                      <th className="p-2 text-left">Languages</th>
+                      <th className="p-2 text-left">Exp</th>
+                      <th className="p-2 text-left">Avail</th>
+                      <th className="p-2 text-left">Pets</th>
                       <th className="p-2 text-left">Worker</th>
                       <th className="p-2 text-left">Salary</th>
                       <th className="p-2 text-left">Issues</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {visibleRows.map((r) => (
+                    {visibleRows.map((r) => {
+                      const partnerSkillTotal = Object.values(
+                        r.data.partner_skills_detailed
+                      ).reduce((s, v) => s + (v?.length || 0), 0);
+                      return (
                       <tr
                         key={r.rowNumber}
                         className={`border-b border-border ${
@@ -257,11 +266,50 @@ export default function MaidImport() {
                           {Object.entries(r.data.skills)
                             .map(([k, v]) => `${k}: ${v?.length || 0}`)
                             .join(" · ") || "—"}
-                          {r.unknownSkills.length > 0 && (
+                          {r.unknownSkills.filter((u) => !u.partner).length > 0 && (
                             <Badge variant="secondary" className="ml-1 text-[10px]">
-                              +{r.unknownSkills.length} new
+                              +{r.unknownSkills.filter((u) => !u.partner).length} new
                             </Badge>
                           )}
+                        </td>
+                        <td className="p-2">
+                          {r.data.worker_type === "couple"
+                            ? partnerSkillTotal > 0
+                              ? Object.entries(r.data.partner_skills_detailed)
+                                  .map(([k, v]) => `${k}: ${v?.length || 0}`)
+                                  .join(" · ")
+                              : "—"
+                            : "n/a"}
+                          {r.unknownSkills.filter((u) => u.partner).length > 0 && (
+                            <Badge variant="secondary" className="ml-1 text-[10px]">
+                              +{r.unknownSkills.filter((u) => u.partner).length} new
+                            </Badge>
+                          )}
+                        </td>
+                        <td className="p-2">
+                          {r.data.languages.length > 0
+                            ? r.data.languages.join(", ")
+                            : "—"}
+                        </td>
+                        <td className="p-2">
+                          {r.data.experience_years !== null
+                            ? `${r.data.experience_years}y`
+                            : "—"}
+                        </td>
+                        <td className="p-2">
+                          {r.data.available_now === true && "Now"}
+                          {r.data.available_now === false &&
+                            (r.data.available_from || "Later")}
+                          {r.data.available_now === null && "—"}
+                        </td>
+                        <td className="p-2">
+                          {r.data.pet_friendly === true
+                            ? r.data.pet_types_handled.length > 0
+                              ? `Yes (${r.data.pet_types_handled.join(", ")})`
+                              : "Yes"
+                            : r.data.pet_friendly === false
+                            ? "No"
+                            : "—"}
                         </td>
                         <td className="p-2">{r.data.worker_type}</td>
                         <td className="p-2">
@@ -288,10 +336,11 @@ export default function MaidImport() {
                           )}
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                     {visibleRows.length === 0 && (
                       <tr>
-                        <td colSpan={9} className="p-6 text-center text-muted-foreground">
+                        <td colSpan={14} className="p-6 text-center text-muted-foreground">
                           No rows to show.
                         </td>
                       </tr>
