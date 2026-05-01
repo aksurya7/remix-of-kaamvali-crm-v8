@@ -1,6 +1,6 @@
 import { CheckCircle2, Circle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { SkillGroup } from "@/lib/profileFieldResolver";
+import type { SkillGroup, CoupleSkills } from "@/lib/profileFieldResolver";
 
 // Friendly service label mapping (resolver returns "House Maid" etc.)
 const FRIENDLY: Record<string, string> = {
@@ -11,20 +11,13 @@ const FRIENDLY: Record<string, string> = {
   "Elder Care": "elder care",
   "Japa Maid": "japa care",
   "Housekeeping": "housekeeping",
-  // also support raw keys, just in case
   house_maid: "cleaning",
   cook: "cooking",
   babysitter: "baby care",
   patient_care: "patient care",
 };
 
-const friendly = (k: string) => {
-  if (k.startsWith("Partner — ")) {
-    const rest = k.replace("Partner — ", "");
-    return `Partner can help in ${FRIENDLY[rest] || rest.toLowerCase()}`;
-  }
-  return `Can help in ${FRIENDLY[k] || k.toLowerCase()}`;
-};
+const friendlyService = (k: string) => FRIENDLY[k] || k.toLowerCase();
 
 type GroupValue = string[] | SkillGroup;
 
@@ -35,11 +28,14 @@ function normalize(v: GroupValue): { selected: string[]; all: string[] } {
   return { selected, all };
 }
 
-export default function SkillGroups({ groups }: { groups: Record<string, GroupValue> }) {
-  const entries = Object.entries(groups).filter(([, v]) => {
-    const { all } = normalize(v);
-    return all.length > 0;
-  });
+function PersonGroups({
+  personName,
+  groups,
+}: {
+  personName?: string;
+  groups: Record<string, GroupValue>;
+}) {
+  const entries = Object.entries(groups).filter(([, v]) => normalize(v).all.length > 0);
   if (!entries.length) return null;
 
   return (
@@ -47,19 +43,17 @@ export default function SkillGroups({ groups }: { groups: Record<string, GroupVa
       {entries.map(([cat, raw], idx) => {
         const { selected, all } = normalize(raw);
         const sel = new Set(selected);
-        // Selected first, then unselected — alphabetical within each
+        // Selected first, unselected after — alphabetical within each
         const ordered = [
           ...all.filter((s) => sel.has(s)).sort((a, b) => a.localeCompare(b)),
           ...all.filter((s) => !sel.has(s)).sort((a, b) => a.localeCompare(b)),
         ];
+        const heading = personName
+          ? `${personName} can help in ${friendlyService(cat)}`
+          : `Can help in ${friendlyService(cat)}`;
         return (
           <div key={cat}>
-            <h4 className="text-sm font-medium text-foreground/90 mb-2">
-              {friendly(cat)}
-              <span className="ml-2 text-xs font-normal text-muted-foreground">
-                {selected.length}/{all.length}
-              </span>
-            </h4>
+            <h4 className="text-sm font-medium text-foreground/90 mb-2">{heading}</h4>
             <ul className="grid grid-cols-2 sm:grid-cols-3 gap-y-1 gap-x-4">
               {ordered.map((s) => {
                 const isOn = sel.has(s);
@@ -68,7 +62,7 @@ export default function SkillGroups({ groups }: { groups: Record<string, GroupVa
                     key={s}
                     className={cn(
                       "flex items-center gap-1.5 text-xs",
-                      isOn ? "text-foreground/90" : "text-muted-foreground/70"
+                      isOn ? "text-foreground/90" : "text-muted-foreground/60"
                     )}
                   >
                     {isOn ? (
@@ -76,17 +70,41 @@ export default function SkillGroups({ groups }: { groups: Record<string, GroupVa
                     ) : (
                       <Circle className="h-3.5 w-3.5 text-muted-foreground/40 shrink-0" />
                     )}
-                    <span className={cn("truncate", !isOn && "line-through decoration-muted-foreground/30")}>
-                      {s}
-                    </span>
+                    <span className="truncate">{s}</span>
                   </li>
                 );
               })}
             </ul>
-            {idx < entries.length - 1 && <div className="mt-3 border-t border-border/50" />}
+            {idx < entries.length - 1 && <div className="mt-3 border-t border-border/40" />}
           </div>
         );
       })}
     </div>
   );
+}
+
+export default function SkillGroups({
+  groups,
+  coupleSkills,
+}: {
+  groups?: Record<string, GroupValue>;
+  coupleSkills?: CoupleSkills;
+}) {
+  if (coupleSkills) {
+    const { primary, partner } = coupleSkills;
+    const showPartner = partner && Object.keys(partner.groups || {}).length > 0;
+    return (
+      <div className="space-y-5">
+        <PersonGroups personName={primary.name} groups={primary.groups} />
+        {showPartner && (
+          <>
+            <div className="border-t border-border/60" />
+            <PersonGroups personName={partner!.name} groups={partner!.groups} />
+          </>
+        )}
+      </div>
+    );
+  }
+  if (groups) return <PersonGroups groups={groups} />;
+  return null;
 }
