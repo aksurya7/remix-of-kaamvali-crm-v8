@@ -314,14 +314,18 @@ export default function ImportExport() {
         if (to) q = q.lte("created_at", to.toISOString());
         const { data, error } = await q;
         if (error) throw error;
-        rows = (data || []).map((m: any) => flattenRow(shapeMaid(m)));
+        rows = (data || []).map((m: any) =>
+          filterRowByConfig(flattenRow(shapeMaid(m)), fieldConfig, "maids"),
+        );
       } else if (entity === "clients" && !includeRequirements) {
         let q = supabase.from("clients").select("*").order("created_at", { ascending: false });
         if (from) q = q.gte("created_at", from.toISOString());
         if (to) q = q.lte("created_at", to.toISOString());
         const { data, error } = await q;
         if (error) throw error;
-        rows = (data || []).map((c: any) => flattenRow(shapeClient(c)));
+        rows = (data || []).map((c: any) =>
+          filterRowByConfig(flattenRow(shapeClient(c)), fieldConfig, "clients"),
+        );
       } else {
         // clients + requirements: 1 row per requirement, sorted latest first
         let q = supabase
@@ -334,10 +338,9 @@ export default function ImportExport() {
         if (error) throw error;
         rows = (data || []).map((r: any) => {
           const { client, ...req } = r;
-          return flattenRow({
-            ...shapeClient(client || {}),
-            ...shapeRequirement(req),
-          });
+          const clientPart = filterRowByConfig(flattenRow(shapeClient(client || {})), fieldConfig, "clients");
+          const reqPart = filterRowByConfig(flattenRow(shapeRequirement(req)), fieldConfig, "requirements");
+          return { ...clientPart, ...reqPart };
         });
         baseName = "clients_with_requirements";
       }
