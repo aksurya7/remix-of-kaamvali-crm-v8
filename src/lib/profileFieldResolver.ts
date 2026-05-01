@@ -373,13 +373,19 @@ function getNested(obj: any, path: string): any {
 /**
  * Detect the resolved value's shape — useful for UI branching.
  */
-export type ResolvedShape = "empty" | "scalar" | "list" | "groups" | "kv" | "items";
+export type ResolvedShape = "empty" | "scalar" | "list" | "groups" | "coupleSkills" | "kv" | "items";
 
 export function shapeOf(v: ResolvedValue): ResolvedShape {
   if (v == null || v === "") return "empty";
   if (Array.isArray(v)) return v.length ? "list" : "empty";
   if (typeof v === "object") {
     if ("groups" in v) return Object.keys(v.groups).length ? "groups" : "empty";
+    if ("coupleSkills" in v) {
+      const cs = (v as any).coupleSkills as CoupleSkills;
+      const a = Object.keys(cs.primary?.groups || {}).length;
+      const b = Object.keys(cs.partner?.groups || {}).length;
+      return a + b > 0 ? "coupleSkills" : "empty";
+    }
     if ("kv" in v) return v.kv.length ? "kv" : "empty";
     if ("items" in v) return v.items.length ? "items" : "empty";
   }
