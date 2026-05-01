@@ -24,6 +24,7 @@ import {
   CLIENT_IMPORT_COLUMNS,
   VALID_REQ_SERVICES,
   VALID_URGENCY,
+  VALID_CLIENT_WORK_TYPES,
 } from "@/lib/clientImport";
 import { SERVICE_LABELS } from "@/types/maid";
 
@@ -129,6 +130,9 @@ export default function ClientImport() {
                     <div>• <b>budget_min / budget_max</b> — numbers; min ≤ max</div>
                     <div>• <b>urgency</b> — {VALID_URGENCY.join(" | ")} (default: normal)</div>
                     <div>• <b>lead_source</b> — free text (optional)</div>
+                    <div>• <b>work_type</b> — {VALID_CLIENT_WORK_TYPES.join(" | ")} (default: full_time)</div>
+                    <div>• <b>hours_needed</b> — e.g. 4, 8, 12, 24 (default: 8)</div>
+                    <div>• Duplicate check: same phone + same service → warning (row still imports)</div>
                     <div>• Each row creates 1 client + 1 requirement</div>
                   </div>
                 </AlertDescription>

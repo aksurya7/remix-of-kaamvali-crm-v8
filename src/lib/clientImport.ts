@@ -16,6 +16,8 @@ export const CLIENT_IMPORT_COLUMNS = [
   "location",
   "urgency",
   "lead_source",
+  "work_type",
+  "hours_needed",
 ] as const;
 
 export type ClientImportColumn = (typeof CLIENT_IMPORT_COLUMNS)[number];
@@ -28,6 +30,7 @@ export const VALID_REQ_SERVICES: ServiceType[] = [
 ];
 
 export const VALID_URGENCY = ["urgent", "normal", "flexible"] as const;
+export const VALID_CLIENT_WORK_TYPES = ["full_time", "part_time", "live_in"] as const;
 
 const SKILL_COL_TO_SERVICE: Record<string, ServiceType> = {
   required_skills_house_maid: "house_maid",
@@ -54,6 +57,8 @@ export interface ParsedClientRow {
     location: string;
     urgency: string;
     lead_source: string | null;
+    work_type: string;
+    hours_needed: string;
   };
   errors: string[];
   warnings: string[];
@@ -123,6 +128,30 @@ export async function parseAndValidateClientCSV(file: File): Promise<ClientParse
       (s: any) => `${s.service_type}::${s.name.toLowerCase()}`
     )
   );
+
+  // Pre-fetch existing (phone, services_needed) for duplicate detection
+  const phones = Array.from(
+    new Set(
+      raw
+        .map((r) => normPhone((r.phone || "").trim()))
+        .filter((p) => /^[6-9]\d{9}$/.test(p))
+    )
+  );
+  const dupPairs = new Set<string>(); // `${phone}::${service}`
+  if (phones.length > 0) {
+    const { data: existing } = await supabase
+      .from("clients")
+      .select("phone, services_needed")
+      .in("phone", phones);
+    (existing || []).forEach((c: any) => {
+      (c.services_needed || []).forEach((s: string) =>
+        dupPairs.add(`${c.phone}::${s}`)
+      );
+    });
+  }
+
+  // Track in-file duplicates too
+  const seenInFile = new Set<string>();
 
   const rows: ParsedClientRow[] = raw.map((r, idx) => {
     const errors: string[] = [];
@@ -194,6 +223,32 @@ export async function parseAndValidateClientCSV(file: File): Promise<ClientParse
 
     const lead_source = (r.lead_source || "").trim() || null;
 
+    // Work type
+    const work_type = ((r.work_type || "").trim() || "full_time").toLowerCase();
+    if (!VALID_CLIENT_WORK_TYPES.includes(work_type as any)) {
+      errors.push(
+        `Invalid work_type "${work_type}". Allowed: ${VALID_CLIENT_WORK_TYPES.join(", ")}`
+      );
+    }
+
+    // Hours needed (free text — typically "8", "12", "24")
+    const hours_needed = (r.hours_needed || "").trim() || "8";
+
+    // Duplicate check (phone + service) → warning, not error
+    if (phone && requirement_service) {
+      const key = `${phone}::${requirement_service}`;
+      if (dupPairs.has(key)) {
+        warnings.push(
+          `Possible duplicate: client with phone ${phone} already has "${SERVICE_LABELS[requirement_service]}"`
+        );
+      } else if (seenInFile.has(key)) {
+        warnings.push(
+          `Possible duplicate within this file: phone ${phone} + "${SERVICE_LABELS[requirement_service]}" repeated`
+        );
+      }
+      seenInFile.add(key);
+    }
+
     return {
       rowNumber: idx + 2,
       raw: r,
@@ -207,6 +262,8 @@ export async function parseAndValidateClientCSV(file: File): Promise<ClientParse
         location,
         urgency,
         lead_source,
+        work_type,
+        hours_needed,
       },
       errors,
       warnings,
@@ -276,7 +333,8 @@ export async function importValidClientRows(
       primary_service: d.requirement_service,
       budget_min: d.budget_min ?? 0,
       budget_max: d.budget_max ?? 0,
-      hours_needed: "8",
+      hours_needed: d.hours_needed || "8",
+      work_type: d.work_type || "full_time",
       lead_source: d.lead_source || undefined,
       status: "open",
       pipeline_stage: "fresh",
@@ -302,8 +360,8 @@ export async function importValidClientRows(
         location: d.location,
         budget_min: d.budget_min ?? 0,
         budget_max: d.budget_max ?? 0,
-        hours_needed: "8",
-        work_type: "full_time",
+        hours_needed: d.hours_needed || "8",
+        work_type: d.work_type || "full_time",
         urgency: d.urgency,
         skills: d.skills,
         status: "open",
@@ -345,6 +403,8 @@ export function buildClientTemplateCSV(): string {
     "Andheri",
     "urgent",
     "Referral",
+    "full_time",
+    "8",
   ]);
   const sample2 = csvRow([
     "Priya Mehta",
@@ -359,6 +419,8 @@ export function buildClientTemplateCSV(): string {
     "Bandra",
     "normal",
     "Instagram",
+    "live_in",
+    "24",
   ]);
 
   return [header, sample1, sample2].join("\n");
