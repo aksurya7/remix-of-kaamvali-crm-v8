@@ -17,6 +17,16 @@ export const IMPORT_COLUMNS = [
   "salary_max",
   "worker_type",
   "partner_name",
+  "skills_partner_house_maid",
+  "skills_partner_cook",
+  "skills_partner_babysitter",
+  "skills_partner_patient_care",
+  "languages",
+  "experience_years",
+  "available_now",
+  "available_from",
+  "pet_friendly",
+  "pet_types_handled",
   "photo_url",
   "aadhaar_url",
 ] as const;
@@ -43,6 +53,13 @@ const SKILL_COL_TO_SERVICE: Record<string, ServiceType> = {
   skills_patient_care: "patient_care",
 };
 
+const PARTNER_SKILL_COL_TO_SERVICE: Record<string, ServiceType> = {
+  skills_partner_house_maid: "house_maid",
+  skills_partner_cook: "cook",
+  skills_partner_babysitter: "babysitter",
+  skills_partner_patient_care: "patient_care",
+};
+
 // ---------- Types ----------
 export interface RawRow {
   [key: string]: string | undefined;
@@ -62,12 +79,19 @@ export interface ParsedRow {
     salary_max: number | null;
     worker_type: string;
     partner_name: string | null;
+    partner_skills_detailed: Partial<Record<ServiceType, string[]>>;
+    languages: string[];
+    experience_years: number | null;
+    available_now: boolean | null;
+    available_from: string | null; // ISO date
+    pet_friendly: boolean | null;
+    pet_types_handled: string[];
     photo_url: string | null;
     aadhaar_url: string | null;
   };
   errors: string[];
   warnings: string[];
-  unknownSkills: { service: ServiceType; name: string }[];
+  unknownSkills: { service: ServiceType; name: string; partner?: boolean }[];
   isValid: boolean;
 }
 
@@ -100,6 +124,40 @@ const splitPipe = (v?: string): string[] =>
     .map((s) => s.trim())
     .filter(Boolean);
 
+const parseBool = (v?: string): boolean | null => {
+  const t = (v || "").trim().toLowerCase();
+  if (!t) return null;
+  if (["true", "yes", "y", "1"].includes(t)) return true;
+  if (["false", "no", "n", "0"].includes(t)) return false;
+  return undefined as any; // signal invalid
+};
+
+const parseDate = (v?: string): { value: string | null; valid: boolean } => {
+  const t = (v || "").trim();
+  if (!t) return { value: null, valid: true };
+  // Accept YYYY-MM-DD or DD/MM/YYYY or DD-MM-YYYY
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  if (iso.test(t)) {
+    const d = new Date(t);
+    return { value: isNaN(d.getTime()) ? null : t, valid: !isNaN(d.getTime()) };
+  }
+  const m = t.match(/^(\d{2})[/-](\d{2})[/-](\d{4})$/);
+  if (m) {
+    const [, dd, mm, yyyy] = m;
+    const iso2 = `${yyyy}-${mm}-${dd}`;
+    const d = new Date(iso2);
+    return { value: isNaN(d.getTime()) ? null : iso2, valid: !isNaN(d.getTime()) };
+  }
+  return { value: null, valid: false };
+};
+
+const parseInt0 = (v?: string): number | null => {
+  const t = (v || "").trim();
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : NaN;
+};
+
 // ---------- Parse + Validate ----------
 export async function parseAndValidateCSV(file: File): Promise<ParseSummary> {
   const raw = await new Promise<RawRow[]>((resolve, reject) => {
@@ -112,14 +170,32 @@ export async function parseAndValidateCSV(file: File): Promise<ParseSummary> {
     });
   });
 
-  // Header check
+  // Header check — only the originally-required columns are mandatory.
+  // New columns are optional, so don't fail older templates.
+  const REQUIRED_COLUMNS: ImportColumn[] = [
+    "name",
+    "phone",
+    "services",
+    "skills_house_maid",
+    "skills_cook",
+    "skills_babysitter",
+    "skills_patient_care",
+    "work_type",
+    "work_area",
+    "salary_min",
+    "salary_max",
+    "worker_type",
+    "partner_name",
+    "photo_url",
+    "aadhaar_url",
+  ];
   const headers = raw.length > 0 ? Object.keys(raw[0]) : [];
-  const missingColumns = IMPORT_COLUMNS.filter((c) => !headers.includes(c));
+  const missingColumns = REQUIRED_COLUMNS.filter((c) => !headers.includes(c));
   const extraColumns = headers.filter(
     (h) => !IMPORT_COLUMNS.includes(h as ImportColumn)
   );
 
-  // Load known skills for soft matching
+  // Load known skills for soft matching (used for both maid + partner)
   const { data: knownSkills } = await supabase
     .from("custom_skills")
     .select("name, service_type")
@@ -134,7 +210,7 @@ export async function parseAndValidateCSV(file: File): Promise<ParseSummary> {
   const rows: ParsedRow[] = raw.map((r, idx) => {
     const errors: string[] = [];
     const warnings: string[] = [];
-    const unknownSkills: { service: ServiceType; name: string }[] = [];
+    const unknownSkills: ParsedRow["unknownSkills"] = [];
 
     const name = (r.name || "").trim();
     if (!name) errors.push("Name is required");
@@ -198,13 +274,32 @@ export async function parseAndValidateCSV(file: File): Promise<ParseSummary> {
       errors.push("partner_name is required when worker_type is couple");
     }
 
+    // Partner skills
+    const partner_skills_detailed: Partial<Record<ServiceType, string[]>> = {};
+    Object.entries(PARTNER_SKILL_COL_TO_SERVICE).forEach(([col, svc]) => {
+      const list = splitPipe(r[col]);
+      if (list.length === 0) return;
+      if (worker_type !== "couple") {
+        warnings.push(
+          `Partner skills provided ("${col}") but worker_type is not couple — ignored`
+        );
+        return;
+      }
+      if (!services.includes(svc)) {
+        warnings.push(
+          `Partner skills for "${SERVICE_LABELS[svc]}" but service not selected — ignored`
+        );
+        return;
+      }
+      partner_skills_detailed[svc] = list;
+      list.forEach((skillName) => {
+        if (!knownSet.has(`${svc}::${skillName.toLowerCase()}`)) {
+          unknownSkills.push({ service: svc, name: skillName, partner: true });
+        }
+      });
+    });
+
     // Salary
-    const parseInt0 = (v?: string): number | null => {
-      const t = (v || "").trim();
-      if (!t) return null;
-      const n = Number(t);
-      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : NaN;
-    };
     const salary_min = parseInt0(r.salary_min);
     const salary_max = parseInt0(r.salary_max);
     if (Number.isNaN(salary_min as number)) errors.push("salary_min is not a valid number");
@@ -215,6 +310,33 @@ export async function parseAndValidateCSV(file: File): Promise<ParseSummary> {
       salary_min > salary_max
     ) {
       errors.push("salary_min cannot be greater than salary_max");
+    }
+
+    // Languages
+    const languages = splitPipe(r.languages);
+
+    // Experience
+    const experience_years = parseInt0(r.experience_years);
+    if (Number.isNaN(experience_years as number))
+      errors.push("experience_years is not a valid number");
+    if (typeof experience_years === "number" && experience_years > 80)
+      errors.push("experience_years seems too large (max 80)");
+
+    // Availability
+    const available_now = parseBool(r.available_now);
+    if (available_now === undefined)
+      errors.push("available_now must be true/false (or yes/no, 1/0)");
+    const availFrom = parseDate(r.available_from);
+    if (!availFrom.valid)
+      errors.push("available_from must be YYYY-MM-DD or DD/MM/YYYY");
+
+    // Pets
+    const pet_friendly = parseBool(r.pet_friendly);
+    if (pet_friendly === undefined)
+      errors.push("pet_friendly must be true/false (or yes/no, 1/0)");
+    const pet_types_handled = splitPipe(r.pet_types_handled);
+    if (pet_friendly === false && pet_types_handled.length > 0) {
+      warnings.push("pet_types_handled provided but pet_friendly is false — kept");
     }
 
     // URLs
@@ -240,6 +362,14 @@ export async function parseAndValidateCSV(file: File): Promise<ParseSummary> {
         salary_max: typeof salary_max === "number" ? salary_max : null,
         worker_type,
         partner_name,
+        partner_skills_detailed,
+        languages,
+        experience_years:
+          typeof experience_years === "number" ? experience_years : null,
+        available_now: available_now === undefined ? null : available_now,
+        available_from: availFrom.value,
+        pet_friendly: pet_friendly === undefined ? null : pet_friendly,
+        pet_types_handled,
         photo_url,
         aadhaar_url,
       },
@@ -276,7 +406,10 @@ export async function importValidRows(rows: ParsedRow[]): Promise<ImportResult> 
   const suggestionMap = new Map<string, { service: ServiceType; name: string }>();
   valid.forEach((r) =>
     r.unknownSkills.forEach((u) => {
-      suggestionMap.set(`${u.service}::${u.name.toLowerCase()}`, u);
+      suggestionMap.set(`${u.service}::${u.name.toLowerCase()}`, {
+        service: u.service,
+        name: u.name,
+      });
     })
   );
 
@@ -315,11 +448,20 @@ export async function importValidRows(rows: ParsedRow[]): Promise<ImportResult> 
       salary_expectation: r.data.salary_max,
       worker_type: r.data.worker_type,
       partner_name: r.data.partner_name,
+      partner_skills_detailed:
+        r.data.worker_type === "couple" ? r.data.partner_skills_detailed : {},
+      languages: r.data.languages,
+      experience_years: r.data.experience_years,
       photo_url: r.data.photo_url,
       documents,
       lead_source: "other",
       gender: r.data.worker_type === "single_male" ? "male" : "female",
+      pet_friendly: r.data.pet_friendly === null ? false : r.data.pet_friendly,
+      pet_types_handled: r.data.pet_types_handled,
     };
+
+    if (r.data.available_now !== null) insertData.available_now = r.data.available_now;
+    if (r.data.available_from) insertData.available_from = r.data.available_from;
 
     const { error } = await supabase.from("maids").insert(insertData);
     if (error) {
@@ -335,7 +477,14 @@ export async function importValidRows(rows: ParsedRow[]): Promise<ImportResult> 
 // ---------- Template ----------
 export function buildTemplateCSV(): string {
   const header = IMPORT_COLUMNS.join(",");
-  const sample1 = [
+
+  const csvRow = (vals: string[]): string =>
+    vals
+      .map((v) => (v.includes(",") || v.includes('"') ? `"${v.replace(/"/g, '""')}"` : v))
+      .join(",");
+
+  // Order MUST match IMPORT_COLUMNS exactly
+  const sample1 = csvRow([
     "Sunita Devi",
     "9876543210",
     "house_maid|cook",
@@ -349,12 +498,21 @@ export function buildTemplateCSV(): string {
     "16000",
     "single_female",
     "",
+    "", // skills_partner_house_maid
+    "", // skills_partner_cook
+    "", // skills_partner_babysitter
+    "", // skills_partner_patient_care
+    "Hindi|Marathi|English",
+    "5",
+    "true",
+    "",
+    "true",
+    "Dog|Cat",
     "https://example.com/photo.jpg",
     "https://example.com/aadhaar.jpg",
-  ]
-    .map((v) => (v.includes(",") ? `"${v}"` : v))
-    .join(",");
-  const sample2 = [
+  ]);
+
+  const sample2 = csvRow([
     "Ravi & Meera",
     "9876501234",
     "cook|house_maid",
@@ -368,10 +526,19 @@ export function buildTemplateCSV(): string {
     "40000",
     "couple",
     "Meera",
+    "Bathroom Cleaning|Floor Cleaning (Mopping)", // partner house_maid
+    "Daal|Rice", // partner cook
     "",
     "",
-  ]
-    .map((v) => (v.includes(",") ? `"${v}"` : v))
-    .join(",");
+    "Hindi|English",
+    "8",
+    "false",
+    "2026-06-01",
+    "false",
+    "",
+    "",
+    "",
+  ]);
+
   return [header, sample1, sample2].join("\n");
 }

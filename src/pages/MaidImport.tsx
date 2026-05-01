@@ -126,8 +126,12 @@ export default function MaidImport() {
                   <code className="break-all">{IMPORT_COLUMNS.join(", ")}</code>
                   <div className="mt-2 space-y-0.5">
                     <div>• <b>services</b> — pipe-separated, e.g. <code>house_maid|cook</code></div>
-                    <div>• <b>skills_*</b> — pipe-separated per service column</div>
-                    <div>• <b>worker_type</b> — {VALID_WORKER_TYPES.join(" | ")}</div>
+                    <div>• <b>skills_*</b> / <b>skills_partner_*</b> — pipe-separated per service column</div>
+                    <div>• <b>languages</b> / <b>pet_types_handled</b> — pipe-separated</div>
+                    <div>• <b>available_now</b> / <b>pet_friendly</b> — true/false (or yes/no, 1/0)</div>
+                    <div>• <b>available_from</b> — YYYY-MM-DD or DD/MM/YYYY</div>
+                    <div>• <b>experience_years</b> — number (years)</div>
+                    <div>• <b>worker_type</b> — {VALID_WORKER_TYPES.join(" | ")} (partner_name + skills_partner_* required if couple)</div>
                     <div>• <b>work_type</b> — {VALID_WORK_TYPES.join(" | ")}</div>
                     <div>• <b>photo_url / aadhaar_url</b> — http(s) URL only (no file upload yet)</div>
                   </div>
@@ -223,13 +227,22 @@ export default function MaidImport() {
                       <th className="p-2 text-left">Phone</th>
                       <th className="p-2 text-left">Services</th>
                       <th className="p-2 text-left">Skills</th>
+                      <th className="p-2 text-left">Partner skills</th>
+                      <th className="p-2 text-left">Languages</th>
+                      <th className="p-2 text-left">Exp</th>
+                      <th className="p-2 text-left">Avail</th>
+                      <th className="p-2 text-left">Pets</th>
                       <th className="p-2 text-left">Worker</th>
                       <th className="p-2 text-left">Salary</th>
                       <th className="p-2 text-left">Issues</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {visibleRows.map((r) => (
+                    {visibleRows.map((r) => {
+                      const partnerSkillTotal = Object.values(
+                        r.data.partner_skills_detailed
+                      ).reduce((s, v) => s + (v?.length || 0), 0);
+                      return (
                       <tr
                         key={r.rowNumber}
                         className={`border-b border-border ${
@@ -257,11 +270,50 @@ export default function MaidImport() {
                           {Object.entries(r.data.skills)
                             .map(([k, v]) => `${k}: ${v?.length || 0}`)
                             .join(" · ") || "—"}
-                          {r.unknownSkills.length > 0 && (
+                          {r.unknownSkills.filter((u) => !u.partner).length > 0 && (
                             <Badge variant="secondary" className="ml-1 text-[10px]">
-                              +{r.unknownSkills.length} new
+                              +{r.unknownSkills.filter((u) => !u.partner).length} new
                             </Badge>
                           )}
+                        </td>
+                        <td className="p-2">
+                          {r.data.worker_type === "couple"
+                            ? partnerSkillTotal > 0
+                              ? Object.entries(r.data.partner_skills_detailed)
+                                  .map(([k, v]) => `${k}: ${v?.length || 0}`)
+                                  .join(" · ")
+                              : "—"
+                            : "n/a"}
+                          {r.unknownSkills.filter((u) => u.partner).length > 0 && (
+                            <Badge variant="secondary" className="ml-1 text-[10px]">
+                              +{r.unknownSkills.filter((u) => u.partner).length} new
+                            </Badge>
+                          )}
+                        </td>
+                        <td className="p-2">
+                          {r.data.languages.length > 0
+                            ? r.data.languages.join(", ")
+                            : "—"}
+                        </td>
+                        <td className="p-2">
+                          {r.data.experience_years !== null
+                            ? `${r.data.experience_years}y`
+                            : "—"}
+                        </td>
+                        <td className="p-2">
+                          {r.data.available_now === true && "Now"}
+                          {r.data.available_now === false &&
+                            (r.data.available_from || "Later")}
+                          {r.data.available_now === null && "—"}
+                        </td>
+                        <td className="p-2">
+                          {r.data.pet_friendly === true
+                            ? r.data.pet_types_handled.length > 0
+                              ? `Yes (${r.data.pet_types_handled.join(", ")})`
+                              : "Yes"
+                            : r.data.pet_friendly === false
+                            ? "No"
+                            : "—"}
                         </td>
                         <td className="p-2">{r.data.worker_type}</td>
                         <td className="p-2">
@@ -288,10 +340,11 @@ export default function MaidImport() {
                           )}
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                     {visibleRows.length === 0 && (
                       <tr>
-                        <td colSpan={9} className="p-6 text-center text-muted-foreground">
+                        <td colSpan={14} className="p-6 text-center text-muted-foreground">
                           No rows to show.
                         </td>
                       </tr>
