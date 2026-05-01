@@ -403,6 +403,8 @@ export function buildClientTemplateCSV(): string {
     "Andheri",
     "urgent",
     "Referral",
+    "full_time",
+    "8",
   ]);
   const sample2 = csvRow([
     "Priya Mehta",
