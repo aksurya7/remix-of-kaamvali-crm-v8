@@ -1,4 +1,6 @@
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Circle } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { SkillGroup } from "@/lib/profileFieldResolver";
 
 // Friendly service label mapping (resolver returns "House Maid" etc.)
 const FRIENDLY: Record<string, string> = {
@@ -6,6 +8,9 @@ const FRIENDLY: Record<string, string> = {
   "Cook": "cooking",
   "Babysitter": "baby care",
   "Patient Care": "patient care",
+  "Elder Care": "elder care",
+  "Japa Maid": "japa care",
+  "Housekeeping": "housekeeping",
   // also support raw keys, just in case
   house_maid: "cleaning",
   cook: "cooking",
@@ -21,26 +26,67 @@ const friendly = (k: string) => {
   return `Can help in ${FRIENDLY[k] || k.toLowerCase()}`;
 };
 
-export default function SkillGroups({ groups }: { groups: Record<string, string[]> }) {
-  const entries = Object.entries(groups).filter(([, v]) => Array.isArray(v) && v.length);
+type GroupValue = string[] | SkillGroup;
+
+function normalize(v: GroupValue): { selected: string[]; all: string[] } {
+  if (Array.isArray(v)) return { selected: v, all: v };
+  const selected = v.selected || [];
+  const all = v.all && v.all.length ? v.all : selected;
+  return { selected, all };
+}
+
+export default function SkillGroups({ groups }: { groups: Record<string, GroupValue> }) {
+  const entries = Object.entries(groups).filter(([, v]) => {
+    const { all } = normalize(v);
+    return all.length > 0;
+  });
   if (!entries.length) return null;
 
   return (
     <div className="space-y-4">
-      {entries.map(([cat, items], idx) => (
-        <div key={cat}>
-          <h4 className="text-sm font-medium text-foreground/90 mb-2">{friendly(cat)}</h4>
-          <ul className="grid grid-cols-2 sm:grid-cols-3 gap-y-1 gap-x-4">
-            {items.map((s) => (
-              <li key={s} className="flex items-center gap-1.5 text-xs text-foreground/80">
-                <CheckCircle2 className="h-3.5 w-3.5 text-green-500 shrink-0" />
-                <span className="truncate">{s}</span>
-              </li>
-            ))}
-          </ul>
-          {idx < entries.length - 1 && <div className="mt-3 border-t border-border/50" />}
-        </div>
-      ))}
+      {entries.map(([cat, raw], idx) => {
+        const { selected, all } = normalize(raw);
+        const sel = new Set(selected);
+        // Selected first, then unselected — alphabetical within each
+        const ordered = [
+          ...all.filter((s) => sel.has(s)).sort((a, b) => a.localeCompare(b)),
+          ...all.filter((s) => !sel.has(s)).sort((a, b) => a.localeCompare(b)),
+        ];
+        return (
+          <div key={cat}>
+            <h4 className="text-sm font-medium text-foreground/90 mb-2">
+              {friendly(cat)}
+              <span className="ml-2 text-xs font-normal text-muted-foreground">
+                {selected.length}/{all.length}
+              </span>
+            </h4>
+            <ul className="grid grid-cols-2 sm:grid-cols-3 gap-y-1 gap-x-4">
+              {ordered.map((s) => {
+                const isOn = sel.has(s);
+                return (
+                  <li
+                    key={s}
+                    className={cn(
+                      "flex items-center gap-1.5 text-xs",
+                      isOn ? "text-foreground/90" : "text-muted-foreground/70"
+                    )}
+                  >
+                    {isOn ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-green-500 shrink-0" />
+                    ) : (
+                      <Circle className="h-3.5 w-3.5 text-muted-foreground/40 shrink-0" />
+                    )}
+                    <span className={cn("truncate", !isOn && "line-through decoration-muted-foreground/30")}>
+                      {s}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            {idx < entries.length - 1 && <div className="mt-3 border-t border-border/50" />}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -19,13 +19,15 @@ import { SERVICE_LABELS, ServiceType } from "@/types/maid";
 import { composeAddress } from "@/components/shared/AddressBlock";
 import { displayName, isCouple, flattenSkills } from "@/lib/coupleDisplay";
 
+export type SkillGroup = { selected: string[]; all?: string[] };
+
 export type ResolvedValue =
   | string
   | number
   | boolean
   | null
   | string[]
-  | { groups: Record<string, string[]> }
+  | { groups: Record<string, string[] | SkillGroup> }
   | { kv: Array<{ label: string; value: string }> }
   | { items: Array<{ label: string; url?: string; type?: string }> };
 
@@ -48,9 +50,22 @@ const fmtTime = (t: any) => {
 };
 
 /**
+ * Optional context passed to the resolver for fields that need extra data
+ * (e.g. master skill lists from the global custom_skills table).
+ */
+export interface ResolverContext {
+  /** Map of service_key (e.g. "house_maid") -> all available skill names. */
+  masterSkillsByService?: Record<string, string[]>;
+}
+
+/**
  * Core resolver. Returns a UI-ready value, or null when nothing to show.
  */
-export function resolveField(entity: any, field_key: string): ResolvedValue {
+export function resolveField(
+  entity: any,
+  field_key: string,
+  ctx: ResolverContext = {}
+): ResolvedValue {
   if (!entity) return null;
 
   switch (field_key) {
@@ -88,16 +103,28 @@ export function resolveField(entity: any, field_key: string): ResolvedValue {
     case "skills": {
       const skills: Record<string, string[]> | null = entity.skills || null;
       if (!skills || typeof skills !== "object") return null;
-      const groups: Record<string, string[]> = {};
+      const master = ctx.masterSkillsByService || {};
+      const groups: Record<string, SkillGroup> = {};
+
+      const toGroup = (svcKey: string, selected: string[]): SkillGroup => {
+        const all = master[svcKey];
+        if (!all || !all.length) return { selected };
+        // Union: master + any selected not in master (preserve custom entries)
+        const union = Array.from(new Set([...all, ...selected]));
+        return { selected, all: union };
+      };
+
       for (const [svc, list] of Object.entries(skills)) {
-        if (Array.isArray(list) && list.length) groups[svcLabel(svc)] = list as string[];
+        if (Array.isArray(list) && list.length) {
+          groups[svcLabel(svc)] = toGroup(svc, list as string[]);
+        }
       }
       // Couple: merge worker B skills under "Partner — <Service>" labels
       if (isCouple(entity) && entity.partner_skills_detailed) {
         for (const [svc, list] of Object.entries(entity.partner_skills_detailed as any)) {
           if (svc === "__meta") continue;
           if (Array.isArray(list) && (list as any[]).length) {
-            groups[`Partner — ${svcLabel(svc)}`] = list as string[];
+            groups[`Partner — ${svcLabel(svc)}`] = toGroup(svc, list as string[]);
           }
         }
       }
