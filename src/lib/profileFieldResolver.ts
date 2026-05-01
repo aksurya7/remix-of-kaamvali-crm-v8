@@ -206,7 +206,7 @@ export function resolveField(
       if (!cd || typeof cd !== "object") return null;
       const kv: Array<{ label: string; value: string }> = [];
       const dietValue = formatDiet(cd.diet_type_list ?? cd.diet_type);
-      if (dietValue) kv.push({ label: "Diet", value: dietValue });
+      if (dietValue) kv.push({ label: "Can Cook", value: dietValue });
       if (Array.isArray(cd.cuisines) && cd.cuisines.length)
         kv.push({ label: "Cuisines", value: cd.cuisines.join(", ") });
       if (cd.best_dishes) kv.push({ label: "Best Dishes", value: String(cd.best_dishes) });
