@@ -140,7 +140,7 @@ export default function ImportExport() {
     setLoading(true);
     try {
       let rows: Record<string, any>[] = [];
-      let baseName = entity;
+      let baseName: string = entity;
 
       if (entity === "maids") {
         let q = supabase.from("maids").select("*").order("created_at", { ascending: false });
