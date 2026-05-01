@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { resolveField, shapeOf, type ResolvedValue } from "@/lib/profileFieldResolver";
+
+export { resolveField, shapeOf };
+export type { ResolvedValue };
 
 export type DisplayType =
   | "text" | "chip" | "list" | "badge"
