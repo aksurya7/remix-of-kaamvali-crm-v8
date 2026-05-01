@@ -106,36 +106,42 @@ export function resolveField(
         ? svcLabel(entity.primary_service || entity.service_type)
         : null;
 
-    // ---------- Skills (grouped by service) ----------
+    // ---------- Skills (couple-aware, grouped by service) ----------
     case "skills": {
-      const skills: Record<string, string[]> | null = entity.skills || null;
-      if (!skills || typeof skills !== "object") return null;
       const master = ctx.masterSkillsByService || {};
-      const groups: Record<string, SkillGroup> = {};
-
       const toGroup = (svcKey: string, selected: string[]): SkillGroup => {
         const all = master[svcKey];
         if (!all || !all.length) return { selected };
-        // Union: master + any selected not in master (preserve custom entries)
         const union = Array.from(new Set([...all, ...selected]));
         return { selected, all: union };
       };
-
-      for (const [svc, list] of Object.entries(skills)) {
-        if (Array.isArray(list) && list.length) {
-          groups[svcLabel(svc)] = toGroup(svc, list as string[]);
-        }
-      }
-      // Couple: merge worker B skills under "Partner — <Service>" labels
-      if (isCouple(entity) && entity.partner_skills_detailed) {
-        for (const [svc, list] of Object.entries(entity.partner_skills_detailed as any)) {
+      const buildGroups = (src: any): Record<string, SkillGroup> => {
+        if (!src || typeof src !== "object") return {};
+        const out: Record<string, SkillGroup> = {};
+        for (const [svc, list] of Object.entries(src)) {
           if (svc === "__meta") continue;
-          if (Array.isArray(list) && (list as any[]).length) {
-            groups[`Partner — ${svcLabel(svc)}`] = toGroup(svc, list as string[]);
+          if (Array.isArray(list) && list.length) {
+            out[svcLabel(svc)] = toGroup(svc, list as string[]);
           }
         }
+        return out;
+      };
+
+      const primaryGroups = buildGroups(entity.skills);
+
+      if (isCouple(entity)) {
+        const partnerGroups = buildGroups(entity.partner_skills_detailed);
+        const hasAny = Object.keys(primaryGroups).length || Object.keys(partnerGroups).length;
+        if (!hasAny) return null;
+        return {
+          coupleSkills: {
+            primary: { name: entity.name || "Worker A", groups: primaryGroups },
+            partner: { name: entity.partner_name || "Partner", groups: partnerGroups },
+          },
+        };
       }
-      return Object.keys(groups).length ? { groups } : null;
+
+      return Object.keys(primaryGroups).length ? { groups: primaryGroups } : null;
     }
 
     case "skills_flat":
