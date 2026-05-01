@@ -78,7 +78,7 @@ export default function DynamicProfile({
 
         return (
           <Section key={section.id} label={section.label}>
-            <SectionBody items={visible} canDownload={canDownloadDocs} />
+            <SectionBody items={visible} canDownload={canDownloadDocs} viewer={viewer} />
           </Section>
         );
       })}
