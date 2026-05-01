@@ -19,9 +19,9 @@ import MaidProfile from "./pages/MaidProfile";
 import Clients from "./pages/Clients";
 import ClientProfile from "./pages/ClientProfile";
 import ChatAssistant from "./pages/ChatAssistant";
-import BulkUpload from "./pages/BulkUpload";
 import MaidImport from "./pages/MaidImport";
 import ClientImport from "./pages/ClientImport";
+import ImportExport from "./pages/ImportExport";
 import AdminSettings from "./pages/AdminSettings";
 import ActivityLogs from "./pages/ActivityLogs";
 import PublicMaidProfile from "./pages/PublicMaidProfile";
@@ -65,7 +65,8 @@ const App = () => (
                 <Route path="/clients" element={<ProtectedRoute><Clients /></ProtectedRoute>} />
                 <Route path="/client/:id" element={<ProtectedRoute><ClientProfile /></ProtectedRoute>} />
                 <Route path="/chat" element={<ProtectedRoute><ChatAssistant /></ProtectedRoute>} />
-                <Route path="/upload" element={<ProtectedRoute><BulkUpload /></ProtectedRoute>} />
+                <Route path="/upload" element={<ProtectedRoute><RoleGuard allow={["admin", "manager_head", "manager"]}><ImportExport /></RoleGuard></ProtectedRoute>} />
+                <Route path="/import-export" element={<ProtectedRoute><RoleGuard allow={["admin", "manager_head", "manager"]}><ImportExport /></RoleGuard></ProtectedRoute>} />
                 <Route path="/import/maids" element={<ProtectedRoute><RoleGuard allow={["admin", "manager_head", "manager"]}><MaidImport /></RoleGuard></ProtectedRoute>} />
                 <Route path="/import/clients" element={<ProtectedRoute><RoleGuard allow={["admin", "manager_head", "manager"]}><ClientImport /></RoleGuard></ProtectedRoute>} />
                 <Route path="/admin/settings" element={<ProtectedRoute><AdminSettings /></ProtectedRoute>} />
