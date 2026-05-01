@@ -118,6 +118,7 @@ export default function ImportExport() {
   const [from, setFrom] = useState<Date | undefined>(initial.from);
   const [to, setTo] = useState<Date | undefined>(initial.to);
   const [fmt, setFmt] = useState<FormatType>("csv");
+  const [includeRequirements, setIncludeRequirements] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const dateLabel = useMemo(() => {
@@ -138,17 +139,44 @@ export default function ImportExport() {
   const handleExport = async () => {
     setLoading(true);
     try {
-      const table = entity; // maids | clients | client_requirements
-      const tableName = entity === "requirements" ? "client_requirements" : entity;
+      let rows: Record<string, any>[] = [];
+      let baseName = entity;
 
-      let q = supabase.from(tableName as any).select("*").order("created_at", { ascending: false });
-      if (from) q = q.gte("created_at", from.toISOString());
-      if (to) q = q.lte("created_at", to.toISOString());
+      if (entity === "maids") {
+        let q = supabase.from("maids").select("*").order("created_at", { ascending: false });
+        if (from) q = q.gte("created_at", from.toISOString());
+        if (to) q = q.lte("created_at", to.toISOString());
+        const { data, error } = await q;
+        if (error) throw error;
+        rows = (data || []).map(flattenRow);
+      } else if (entity === "clients" && !includeRequirements) {
+        let q = supabase.from("clients").select("*").order("created_at", { ascending: false });
+        if (from) q = q.gte("created_at", from.toISOString());
+        if (to) q = q.lte("created_at", to.toISOString());
+        const { data, error } = await q;
+        if (error) throw error;
+        rows = (data || []).map(flattenRow);
+      } else {
+        // clients + requirements: filter by requirement created_at, one row per requirement
+        let q = supabase
+          .from("client_requirements")
+          .select("*, client:clients(*)")
+          .order("created_at", { ascending: false });
+        if (from) q = q.gte("created_at", from.toISOString());
+        if (to) q = q.lte("created_at", to.toISOString());
+        const { data, error } = await q;
+        if (error) throw error;
+        rows = (data || []).map((r: any) => {
+          const { client, ...req } = r;
+          const clientFlat: Record<string, any> = {};
+          if (client) {
+            for (const [k, v] of Object.entries(client)) clientFlat[`client_${k}`] = v;
+          }
+          return flattenRow({ ...clientFlat, ...req });
+        });
+        baseName = "clients_with_requirements";
+      }
 
-      const { data, error } = await q;
-      if (error) throw error;
-
-      const rows = (data || []).map(flattenRow);
       if (rows.length === 0) {
         toast({
           title: "No records found",
@@ -158,15 +186,16 @@ export default function ImportExport() {
       }
 
       const stamp = format(new Date(), "yyyy-MM-dd_HHmm");
-      const base = `${table}_export_${stamp}`;
+      const base = `${baseName}_export_${stamp}`;
+      const sheetName = entity === "clients" && includeRequirements ? "Clients+Requirements" : ENTITY_LABEL[entity];
       if (fmt === "csv") {
         downloadCSV(rows, `${base}.csv`);
       } else {
-        downloadXLSX(rows, `${base}.xlsx`, ENTITY_LABEL[entity]);
+        downloadXLSX(rows, `${base}.xlsx`, sheetName);
       }
       toast({
         title: "Export ready",
-        description: `${rows.length} ${ENTITY_LABEL[entity].toLowerCase()} exported.`,
+        description: `${rows.length} row${rows.length === 1 ? "" : "s"} exported.`,
       });
     } catch (e: any) {
       toast({
@@ -224,10 +253,22 @@ export default function ImportExport() {
                   <SelectContent>
                     <SelectItem value="maids">Maids</SelectItem>
                     <SelectItem value="clients">Clients</SelectItem>
-                    <SelectItem value="requirements">Requirements</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
+
+              {entity === "clients" && (
+                <label className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-2.5 py-2 text-xs cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeRequirements}
+                    onChange={(e) => setIncludeRequirements(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-border accent-primary"
+                  />
+                  <span className="text-foreground">Include Requirements Data</span>
+                  <span className="ml-auto text-[10px] text-muted-foreground">1 row per requirement</span>
+                </label>
+              )}
 
               {/* Preset */}
               <div className="space-y-1">
