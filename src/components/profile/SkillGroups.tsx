@@ -111,21 +111,21 @@ function ClientChipsByService({
   if (!entries.length) return null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {entries.map(([cat, skills]) => (
         <div key={cat}>
-          <h4 className="text-sm font-semibold text-foreground mb-2">
+          <h4 className="text-base font-semibold text-primary mb-3">
             {serviceTitle(cat)}
           </h4>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {skills.map((s) => (
-              <Badge
+              <span
                 key={s}
-                variant="secondary"
-                className="rounded-full px-3 py-1 text-xs font-normal bg-secondary/60 border-0"
+                className="inline-flex items-center gap-1.5 rounded-full bg-muted/60 px-3 py-1 text-xs font-medium text-foreground"
               >
+                <CheckCircle2 className="h-3.5 w-3.5 text-green-600 shrink-0" strokeWidth={2.25} />
                 {s}
-              </Badge>
+              </span>
             ))}
           </div>
         </div>
