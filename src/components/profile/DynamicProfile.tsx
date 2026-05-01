@@ -6,9 +6,11 @@ import { resolveField, shapeOf } from "@/lib/profileFieldResolver";
 import { isCouple } from "@/lib/coupleDisplay";
 import { useSkills } from "@/hooks/useSkills";
 import ProfileHero from "./ProfileHero";
+import ClientHero from "./ClientHero";
 import CoupleCard from "./CoupleCard";
 import SkillGroups from "./SkillGroups";
 import KVBlock from "./KVBlock";
+import ClientKVBlock from "./ClientKVBlock";
 import DocumentList from "./DocumentList";
 
 interface DynamicProfileProps {
@@ -16,18 +18,16 @@ interface DynamicProfileProps {
   entityType: "maid" | "client";
   viewer?: "internal" | "client";
   canDownloadDocs?: boolean;
+  /** Brand color (hex/CSS) sourced from company_settings.primary_color — used for client view accents. */
+  brandColor?: string;
 }
 
-/**
- * Renders an entity profile using profile_sections / profile_fields config
- * + resolveField + shapeOf. Single outer card with light internal dividers
- * — no nested boxes.
- */
 export default function DynamicProfile({
   entity,
   entityType,
   viewer = "internal",
   canDownloadDocs = true,
+  brandColor,
 }: DynamicProfileProps) {
   const { sections, loading } = useProfileConfig(entityType, viewer);
   const { dbSkills } = useSkills();
@@ -47,22 +47,26 @@ export default function DynamicProfile({
   const couple = entityType === "maid" && isCouple(entity);
   const renderable = sections.filter((s) => s.section_key !== "hero");
 
-  // CLIENT viewer → each section becomes its own card (clean, mobile-friendly)
+  // CLIENT viewer → light-themed, premium, separate cards per section
   if (viewer === "client") {
+    const accent = brandColor || "#1e2a4a";
     return (
-      <div className="space-y-3">
-        <Card className="overflow-hidden">
-          <ProfileHero entity={entity} viewer={viewer} entityType={entityType} />
+      <div
+        className="space-y-3 text-neutral-900"
+        style={{ ["--brand" as any]: accent }}
+      >
+        <Card className="overflow-hidden bg-white border-neutral-200 shadow-sm">
+          <ClientHero entity={entity} entityType={entityType} brandColor={accent} />
         </Card>
 
         {couple && (
-          <Card className="overflow-hidden">
-            <CardSection label="Couple" viewer={viewer}>
+          <Card className="overflow-hidden bg-white border-neutral-200 shadow-sm">
+            <ClientCardSection label="Couple" accent={accent}>
               <CoupleCard
                 a={{ name: entity.name, age: entity.age, role: entity.primary_service }}
                 b={{ name: entity.partner_name, age: entity.partner_age, role: entity.partner_primary_service || "Partner" }}
               />
-            </CardSection>
+            </ClientCardSection>
           </Card>
         )}
 
@@ -79,11 +83,19 @@ export default function DynamicProfile({
             if (!allowed.length) return null;
           }
 
+          // Skills section: omit the outer "Skills" heading — service titles serve as headings
+          const isSkills = section.section_key === "skills";
+
           return (
-            <Card key={section.id} className="overflow-hidden">
-              <CardSection label={section.label} viewer={viewer}>
-                <SectionBody items={visible} canDownload={canDownloadDocs} viewer={viewer} />
-              </CardSection>
+            <Card key={section.id} className="overflow-hidden bg-white border-neutral-200 shadow-sm">
+              <ClientCardSection label={isSkills ? undefined : section.label} accent={accent}>
+                <SectionBody
+                  items={visible}
+                  canDownload={canDownloadDocs}
+                  viewer={viewer}
+                  accent={accent}
+                />
+              </ClientCardSection>
             </Card>
           );
         })}
@@ -91,7 +103,7 @@ export default function DynamicProfile({
     );
   }
 
-  // INTERNAL viewer → single card with dividers (existing dense layout)
+  // INTERNAL viewer → dense single card with dividers (existing layout)
   return (
     <Card className="overflow-hidden">
       <ProfileHero entity={entity} viewer={viewer} entityType={entityType} />
@@ -134,10 +146,22 @@ function Section({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
-function CardSection({ label, viewer, children }: { label: string; viewer: "internal" | "client"; children: React.ReactNode }) {
+function ClientCardSection({
+  label,
+  accent,
+  children,
+}: {
+  label?: string;
+  accent: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="px-4 py-4 sm:px-5">
-      <h3 className="text-base font-semibold text-primary mb-3">{label}</h3>
+    <section className="px-4 py-4 sm:px-5 sm:py-5">
+      {label && (
+        <h3 className="text-base font-semibold mb-3" style={{ color: accent }}>
+          {label}
+        </h3>
+      )}
       {children}
     </section>
   );
@@ -147,10 +171,12 @@ function SectionBody({
   items,
   canDownload,
   viewer = "internal",
+  accent,
 }: {
   items: Array<{ field: any; value: any }>;
   canDownload: boolean;
   viewer?: "internal" | "client";
+  accent?: string;
 }) {
   const scalarKV: Array<{ label: string; value: string }> = [];
   const blocks: React.ReactNode[] = [];
@@ -159,13 +185,17 @@ function SectionBody({
     const shape = shapeOf(value);
     switch (shape) {
       case "groups":
-        blocks.push(<SkillGroups key={`g-${idx}`} groups={(value as any).groups} viewer={viewer} />);
+        blocks.push(<SkillGroups key={`g-${idx}`} groups={(value as any).groups} viewer={viewer} accent={accent} />);
         break;
       case "coupleSkills":
-        blocks.push(<SkillGroups key={`cs-${idx}`} coupleSkills={(value as any).coupleSkills} viewer={viewer} />);
+        blocks.push(<SkillGroups key={`cs-${idx}`} coupleSkills={(value as any).coupleSkills} viewer={viewer} accent={accent} />);
         break;
       case "kv":
-        blocks.push(<KVBlock key={`k-${idx}`} items={(value as any).kv} />);
+        blocks.push(
+          viewer === "client"
+            ? <ClientKVBlock key={`k-${idx}`} items={(value as any).kv} />
+            : <KVBlock key={`k-${idx}`} items={(value as any).kv} />
+        );
         break;
       case "items":
         blocks.push(<DocumentList key={`d-${idx}`} items={(value as any).items} canDownload={canDownload} />);
@@ -195,8 +225,12 @@ function SectionBody({
   });
 
   return (
-    <div className="space-y-4">
-      {scalarKV.length > 0 && <KVBlock items={scalarKV} columns={3} />}
+    <div className="space-y-5">
+      {scalarKV.length > 0 && (
+        viewer === "client"
+          ? <ClientKVBlock items={scalarKV} />
+          : <KVBlock items={scalarKV} columns={3} />
+      )}
       {blocks}
     </div>
   );
