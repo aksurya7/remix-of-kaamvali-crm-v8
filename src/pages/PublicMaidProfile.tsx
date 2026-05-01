@@ -69,7 +69,7 @@ export default function PublicMaidProfile() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-neutral-50 text-neutral-900">
       {/* Compact Header */}
       <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-border bg-card/90 px-3 backdrop-blur-sm">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -90,7 +90,7 @@ export default function PublicMaidProfile() {
 
       <div className="mx-auto max-w-lg px-3 py-3 space-y-3">
         {/* Dynamic client-facing profile */}
-        <DynamicProfile entity={maid} entityType="maid" viewer="client" canDownloadDocs={false} />
+        <DynamicProfile entity={maid} entityType="maid" viewer="client" canDownloadDocs={false} brandColor={settings?.primary_color} />
 
 
         {/* Contact - Sticky Bottom on Mobile */}
