@@ -1,4 +1,4 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useProfileConfig } from "@/hooks/useProfileConfig";
 import { resolveField, shapeOf } from "@/lib/profileFieldResolver";
@@ -17,10 +17,9 @@ interface DynamicProfileProps {
 }
 
 /**
- * Renders an entity profile using:
- *  - profile_sections / profile_fields config (admin-controlled)
- *  - resolveField + shapeOf for value transformation
- *  - reusable sub-components per shape
+ * Renders an entity profile using profile_sections / profile_fields config
+ * + resolveField + shapeOf. Single outer card with light internal dividers
+ * — no nested boxes.
  */
 export default function DynamicProfile({
   entity,
@@ -34,55 +33,52 @@ export default function DynamicProfile({
   if (!entity) return null;
 
   const couple = entityType === "maid" && isCouple(entity);
-
-  // Hero is always rendered first; we skip the config "hero" section so it doesn't double.
   const renderable = sections.filter((s) => s.section_key !== "hero");
 
   return (
-    <div className="space-y-3">
+    <Card className="overflow-hidden">
       {/* HERO */}
-      <Card className="overflow-hidden">
-        <ProfileHero entity={entity} viewer={viewer} entityType={entityType} />
-      </Card>
+      <ProfileHero entity={entity} viewer={viewer} entityType={entityType} />
 
-      {/* COUPLE MINI CARDS */}
+      {/* COUPLE — soft inline block, no nested card */}
       {couple && (
-        <Card>
-          <CardContent className="p-4 space-y-3">
-            <h3 className="text-xs font-semibold text-primary uppercase tracking-wide">Couple</h3>
-            <CoupleCard
-              a={{ name: entity.name, age: entity.age, role: entity.primary_service }}
-              b={{ name: entity.partner_name, age: entity.partner_age, role: entity.partner_primary_service || "Partner" }}
-            />
-          </CardContent>
-        </Card>
+        <Section label="Couple">
+          <CoupleCard
+            a={{ name: entity.name, age: entity.age, role: entity.primary_service }}
+            b={{ name: entity.partner_name, age: entity.partner_age, role: entity.partner_primary_service || "Partner" }}
+          />
+        </Section>
       )}
 
       {/* DYNAMIC SECTIONS */}
       {renderable.map((section) => {
-        // Resolve all fields up-front to know if section has any content
         const resolved = section.fields.map((f) => ({ field: f, value: resolveField(entity, f.field_key) }));
         const visible = resolved.filter((r) => shapeOf(r.value) !== "empty");
         if (!visible.length) return null;
 
-        // Documents section additional gating
         if (section.section_key === "documents" && viewer === "client") {
           const allowed = visible.filter((r) => r.field.is_visible_client);
           if (!allowed.length) return null;
         }
 
         return (
-          <Card key={section.id}>
-            <CardContent className="p-4 space-y-3">
-              <h3 className="text-xs font-semibold text-primary uppercase tracking-wide">{section.label}</h3>
-
-              {/* Group scalars/lists into a KV grid; render groups/kv/items inline */}
-              <SectionBody items={visible} canDownload={canDownloadDocs} />
-            </CardContent>
-          </Card>
+          <Section key={section.id} label={section.label}>
+            <SectionBody items={visible} canDownload={canDownloadDocs} />
+          </Section>
         );
       })}
-    </div>
+    </Card>
+  );
+}
+
+function Section({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <section className="px-5 py-4 border-t border-border/60">
+      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-primary/90 mb-3">
+        {label}
+      </h3>
+      {children}
+    </section>
   );
 }
 
@@ -113,7 +109,7 @@ function SectionBody({
         if (field.display_type === "chip") {
           blocks.push(
             <div key={`l-${idx}`}>
-              <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1">{field.label}</div>
+              <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1.5">{field.label}</div>
               <div className="flex flex-wrap gap-1.5">
                 {arr.map((v) => (
                   <Badge key={v} variant="secondary" className="text-[11px] font-normal">{v}</Badge>
@@ -133,7 +129,7 @@ function SectionBody({
   });
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {scalarKV.length > 0 && <KVBlock items={scalarKV} columns={3} />}
       {blocks}
     </div>

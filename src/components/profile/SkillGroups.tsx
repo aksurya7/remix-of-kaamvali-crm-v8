@@ -1,34 +1,44 @@
-import { Badge } from "@/components/ui/badge";
+import { CheckCircle2 } from "lucide-react";
 
-const ICONS: Record<string, string> = {
-  "House Maid": "🧹",
-  "Cook": "👨‍🍳",
-  "Babysitter": "👶",
-  "Patient Care": "🩺",
-  "Cleaning": "🧹",
-  "Cooking": "👨‍🍳",
-  "Baby Care": "👶",
+// Friendly service label mapping (resolver returns "House Maid" etc.)
+const FRIENDLY: Record<string, string> = {
+  "House Maid": "cleaning",
+  "Cook": "cooking",
+  "Babysitter": "baby care",
+  "Patient Care": "patient care",
+  // also support raw keys, just in case
+  house_maid: "cleaning",
+  cook: "cooking",
+  babysitter: "baby care",
+  patient_care: "patient care",
+};
+
+const friendly = (k: string) => {
+  if (k.startsWith("Partner — ")) {
+    const rest = k.replace("Partner — ", "");
+    return `Partner can help in ${FRIENDLY[rest] || rest.toLowerCase()}`;
+  }
+  return `Can help in ${FRIENDLY[k] || k.toLowerCase()}`;
 };
 
 export default function SkillGroups({ groups }: { groups: Record<string, string[]> }) {
   const entries = Object.entries(groups).filter(([, v]) => Array.isArray(v) && v.length);
   if (!entries.length) return null;
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-      {entries.map(([cat, items]) => (
-        <div key={cat} className="rounded-md border border-border p-3 bg-card/50">
-          <div className="text-xs font-semibold text-primary mb-2 flex items-center gap-1.5">
-            <span>{ICONS[cat] || "•"}</span>
-            <span>{cat}</span>
-            <span className="text-[10px] text-muted-foreground font-normal">({items.length})</span>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
+    <div className="space-y-4">
+      {entries.map(([cat, items], idx) => (
+        <div key={cat}>
+          <h4 className="text-sm font-medium text-foreground/90 mb-2">{friendly(cat)}</h4>
+          <ul className="grid grid-cols-2 sm:grid-cols-3 gap-y-1 gap-x-4">
             {items.map((s) => (
-              <Badge key={s} variant="secondary" className="text-[11px] font-normal">
-                {s}
-              </Badge>
+              <li key={s} className="flex items-center gap-1.5 text-xs text-foreground/80">
+                <CheckCircle2 className="h-3.5 w-3.5 text-green-500 shrink-0" />
+                <span className="truncate">{s}</span>
+              </li>
             ))}
-          </div>
+          </ul>
+          {idx < entries.length - 1 && <div className="mt-3 border-t border-border/50" />}
         </div>
       ))}
     </div>
