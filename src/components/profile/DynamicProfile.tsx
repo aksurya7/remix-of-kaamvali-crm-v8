@@ -113,6 +113,9 @@ function SectionBody({
       case "groups":
         blocks.push(<SkillGroups key={`g-${idx}`} groups={(value as any).groups} />);
         break;
+      case "coupleSkills":
+        blocks.push(<SkillGroups key={`cs-${idx}`} coupleSkills={(value as any).coupleSkills} />);
+        break;
       case "kv":
         blocks.push(<KVBlock key={`k-${idx}`} items={(value as any).kv} />);
         break;
