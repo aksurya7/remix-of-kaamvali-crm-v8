@@ -133,7 +133,7 @@ export default function MaidImport() {
                     <div>• <b>experience_years</b> — number (years)</div>
                     <div>• <b>worker_type</b> — {VALID_WORKER_TYPES.join(" | ")} (partner_name + skills_partner_* required if couple)</div>
                     <div>• <b>work_type</b> — {VALID_WORK_TYPES.join(" | ")}</div>
-                    <div>• <b>photo_url / aadhaar_url</b> — http(s) URL only (no file upload yet)</div>
+                    <div>• <b>photo_url / aadhaar_url / document_url</b> — http(s) URL (invalid → warning, skipped)</div>
                   </div>
                 </AlertDescription>
               </Alert>
