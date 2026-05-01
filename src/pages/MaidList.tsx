@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Phone, Download, FileText, Loader2, X, MessageCircle, CheckSquare, Trash2 } from "lucide-react";
+import { Search, Phone, Download, FileText, Loader2, X, MessageCircle, CheckSquare, Trash2, UserPlus, FileUp } from "lucide-react";
+import { useUserRole } from "@/hooks/useUserRole";
 import { exportMaidsToExcel } from "@/lib/exportUtils";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
 import { logActivity } from "@/lib/activityLogger";
@@ -217,6 +218,12 @@ export default function MaidList() {
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-xl font-bold text-foreground">Maid Directory</h2>
         <div className="flex items-center gap-2">
+          <Link to="/register">
+            <Button size="sm">
+              <UserPlus className="mr-1 h-3 w-3" /> Add Maid
+            </Button>
+          </Link>
+          <ImportCsvButton />
           <Button variant="outline" size="sm" onClick={() => { exportMaidsToExcel(filtered); logActivity("data_exported", `Exported ${filtered.length} maids`); }}>
             <Download className="mr-1 h-3 w-3" /> Export Excel
           </Button>
