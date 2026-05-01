@@ -132,6 +132,7 @@ export default function ClientImport() {
                     <div>• <b>lead_source</b> — free text (optional)</div>
                     <div>• <b>work_type</b> — {VALID_CLIENT_WORK_TYPES.join(" | ")} (default: full_time)</div>
                     <div>• <b>hours_needed</b> — e.g. 4, 8, 12, 24 (default: 8)</div>
+                    <div>• <b>payment_screenshot_url / contract_document_url</b> — http(s) URL (invalid → warning, skipped)</div>
                     <div>• Duplicate check: same phone + same service → warning (row still imports)</div>
                     <div>• Each row creates 1 client + 1 requirement</div>
                   </div>
