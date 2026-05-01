@@ -25,6 +25,7 @@ import PipelineStagesManager from "@/components/admin/PipelineStagesManager";
 import ReasonsManager from "@/components/admin/ReasonsManager";
 import SalaryPresetsManager from "@/components/admin/SalaryPresetsManager";
 import LeadSourcesManager from "@/components/admin/LeadSourcesManager";
+import ExportFieldsManager from "@/components/admin/ExportFieldsManager";
 
 function SkillsManager() {
   const { skills, loading, addSkill, updateSkill, deleteSkill } = useSkillsAdmin();
@@ -551,7 +552,12 @@ export default function AdminSettings() {
           <TabsTrigger value="pipeline"><GitBranch className="mr-1 h-3 w-3" /> Pipeline</TabsTrigger>
           <TabsTrigger value="reasons">🔍 Reasons</TabsTrigger>
           <TabsTrigger value="formpack">📝 Form Pack</TabsTrigger>
+          <TabsTrigger value="export"><Download className="mr-1 h-3 w-3" /> Export Fields</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="export">
+          <ExportFieldsManager />
+        </TabsContent>
 
         <TabsContent value="branding">
           <Card>
