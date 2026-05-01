@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import { supabase } from "@/integrations/supabase/client";
 import { ServiceType, SERVICE_LABELS } from "@/types/maid";
+import { loadGlobalMapper, logImport } from "./importGlobals";
 
 // ---------- Strict schema ----------
 export const IMPORT_COLUMNS = [
@@ -406,6 +407,7 @@ export async function parseAndValidateCSV(file: File): Promise<ParseSummary> {
 // ---------- Insert ----------
 export interface ImportResult {
   inserted: number;
+  updated: number;
   failed: { rowNumber: number; message: string }[];
   suggestionsLogged: number;
 }
@@ -414,6 +416,21 @@ export async function importValidRows(rows: ParsedRow[]): Promise<ImportResult> 
   const valid = rows.filter((r) => r.isValid);
   const failed: ImportResult["failed"] = [];
   let inserted = 0;
+  let updated = 0;
+
+  // Load global mapper (areas/religions/cuisines) for canonicalization + suggestions.
+  const mapper = await loadGlobalMapper();
+
+  // Pre-fetch existing maids by phone so we can UPSERT instead of duplicate.
+  const phones = Array.from(new Set(valid.map((r) => r.data.phone).filter(Boolean)));
+  const existingByPhone = new Map<string, string>(); // phone -> id
+  if (phones.length > 0) {
+    const { data: existing } = await supabase
+      .from("maids")
+      .select("id, phone")
+      .in("phone", phones);
+    (existing || []).forEach((m: any) => existingByPhone.set(m.phone, m.id));
+  }
 
   // Collect unique unknown skills → field_suggestions
   const suggestionMap = new Map<string, { service: ServiceType; name: string }>();
@@ -449,6 +466,17 @@ export async function importValidRows(rows: ParsedRow[]): Promise<ImportResult> 
     if (r.data.document_url)
       documents.push({ type: "other", url: r.data.document_url, name: "document" });
 
+    // Canonicalize work_area against global areas table; record unknowns as suggestions.
+    let work_area = r.data.work_area;
+    if (work_area) {
+      const canonical = mapper.resolve("area", work_area);
+      if (canonical) {
+        work_area = canonical;
+      } else {
+        mapper.recordUnknown("area", work_area);
+      }
+    }
+
     const insertData: any = {
       name: r.data.name,
       phone: r.data.phone,
@@ -456,8 +484,8 @@ export async function importValidRows(rows: ParsedRow[]): Promise<ImportResult> 
       primary_service: r.data.services[0] || null,
       skills: r.data.skills,
       work_type: r.data.work_type || "full_time",
-      work_area: r.data.work_area || "Not specified",
-      current_address: r.data.work_area || "Not specified",
+      work_area: work_area || "Not specified",
+      current_address: work_area || "Not specified",
       salary_min: r.data.salary_min,
       salary_max: r.data.salary_max,
       salary_expectation: r.data.salary_max,
@@ -478,15 +506,45 @@ export async function importValidRows(rows: ParsedRow[]): Promise<ImportResult> 
     if (r.data.available_now !== null) insertData.available_now = r.data.available_now;
     if (r.data.available_from) insertData.available_from = r.data.available_from;
 
-    const { error } = await supabase.from("maids").insert(insertData);
-    if (error) {
-      failed.push({ rowNumber: r.rowNumber, message: error.message });
+    const existingId = existingByPhone.get(r.data.phone);
+    if (existingId) {
+      // UPSERT: phone already exists → update existing record.
+      const { error } = await supabase.from("maids").update(insertData).eq("id", existingId);
+      if (error) {
+        failed.push({ rowNumber: r.rowNumber, message: error.message });
+      } else {
+        updated++;
+      }
     } else {
-      inserted++;
+      const { data, error } = await supabase
+        .from("maids")
+        .insert(insertData)
+        .select("id, phone")
+        .single();
+      if (error) {
+        failed.push({ rowNumber: r.rowNumber, message: error.message });
+      } else {
+        inserted++;
+        if (data?.id && data?.phone) existingByPhone.set(data.phone, data.id);
+      }
     }
   }
 
-  return { inserted, failed, suggestionsLogged };
+  // Flush global-value suggestions (areas) after the run.
+  suggestionsLogged += await mapper.flushSuggestions("CSV Import - Maids");
+
+  await logImport({
+    entity: "maid",
+    rows_total: rows.length,
+    rows_success: inserted + updated,
+    rows_failed: failed.length,
+    rows_updated: updated,
+    suggestions_logged: suggestionsLogged,
+    created_by: "CSV Import",
+    notes: `${inserted} new, ${updated} updated`,
+  });
+
+  return { inserted, updated, failed, suggestionsLogged };
 }
 
 // ---------- Template ----------
