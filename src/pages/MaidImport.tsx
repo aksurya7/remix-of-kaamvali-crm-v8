@@ -72,7 +72,7 @@ export default function MaidImport() {
       setStep("done");
       toast({
         title: "Import complete",
-        description: `${r.inserted} maids imported${
+        description: `${r.inserted} new, ${r.updated} updated${
           r.failed.length ? `, ${r.failed.length} failed` : ""
         }`,
       });
@@ -381,6 +381,11 @@ export default function MaidImport() {
                 <Badge className="gap-1 bg-green-600 text-white hover:bg-green-600">
                   <CheckCircle2 className="h-3 w-3" /> {result.inserted} inserted
                 </Badge>
+                {result.updated > 0 && (
+                  <Badge className="gap-1 bg-blue-600 text-white hover:bg-blue-600">
+                    <CheckCircle2 className="h-3 w-3" /> {result.updated} updated
+                  </Badge>
+                )}
                 {result.failed.length > 0 && (
                   <Badge variant="destructive" className="gap-1">
                     <XCircle className="h-3 w-3" /> {result.failed.length} failed
@@ -388,7 +393,7 @@ export default function MaidImport() {
                 )}
                 {result.suggestionsLogged > 0 && (
                   <Badge variant="secondary">
-                    {result.suggestionsLogged} new skills sent to suggestions
+                    {result.suggestionsLogged} new values sent to suggestions
                   </Badge>
                 )}
               </div>
