@@ -84,11 +84,29 @@ export function useProfileConfig(
 }
 
 /**
- * Format a raw value for display based on its display_type.
- * Pure helper — UI components decide actual presentation.
+ * Format a resolved value for plain-text display.
+ * Pass values through `resolveField(entity, field_key)` first.
+ * UI components that need rich rendering (groups/kv/items) should branch on
+ * the value's shape via `shapeOf()` instead of using this helper.
  */
-export function formatValue(value: any, type: DisplayType): string | string[] | null {
+export function formatValue(value: ResolvedValue | any, type: DisplayType): string | string[] | null {
   if (value == null || value === "") return null;
+
+  // Structured shapes from resolver — flatten to readable text
+  if (typeof value === "object" && !Array.isArray(value)) {
+    if ("groups" in value) {
+      return Object.entries((value as any).groups).map(
+        ([k, v]) => `${k}: ${(v as string[]).join(", ")}`
+      );
+    }
+    if ("kv" in value) {
+      return (value as any).kv.map((p: any) => `${p.label}: ${p.value}`);
+    }
+    if ("items" in value) {
+      return (value as any).items.map((i: any) => i.label);
+    }
+  }
+
   switch (type) {
     case "currency":
       return typeof value === "number" ? `₹${value.toLocaleString()}` : String(value);
@@ -102,6 +120,7 @@ export function formatValue(value: any, type: DisplayType): string | string[] | 
       if (typeof value === "object") return Object.entries(value).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`);
       return [String(value)];
     default:
+      if (Array.isArray(value)) return value.map(String);
       return String(value);
   }
 }
