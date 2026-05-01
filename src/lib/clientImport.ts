@@ -419,6 +419,8 @@ export function buildClientTemplateCSV(): string {
     "Bandra",
     "normal",
     "Instagram",
+    "live_in",
+    "24",
   ]);
 
   return [header, sample1, sample2].join("\n");
