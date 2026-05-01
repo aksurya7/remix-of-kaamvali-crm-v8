@@ -202,6 +202,7 @@ export default function Clients() {
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-xl font-bold text-foreground">Client Requirements</h2>
         <div className="flex items-center gap-2">
+          <ImportClientsCsvButton />
           {!selectionMode ? (
             <Button variant="outline" size="sm" onClick={() => setSelectionMode(true)}>
               <CheckSquare className="mr-1 h-3 w-3" /> Select
