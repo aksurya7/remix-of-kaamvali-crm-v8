@@ -262,6 +262,18 @@ export async function parseAndValidateClientCSV(file: File): Promise<ClientParse
       seenInFile.add(key);
     }
 
+    // Media URLs (invalid → warning + skip; future-ready for direct uploads)
+    let payment_screenshot_url = (r.payment_screenshot_url || "").trim() || null;
+    if (payment_screenshot_url && !isUrl(payment_screenshot_url)) {
+      warnings.push("payment_screenshot_url is not a valid http(s) URL — skipped");
+      payment_screenshot_url = null;
+    }
+    let contract_document_url = (r.contract_document_url || "").trim() || null;
+    if (contract_document_url && !isUrl(contract_document_url)) {
+      warnings.push("contract_document_url is not a valid http(s) URL — skipped");
+      contract_document_url = null;
+    }
+
     return {
       rowNumber: idx + 2,
       raw: r,
@@ -277,6 +289,8 @@ export async function parseAndValidateClientCSV(file: File): Promise<ClientParse
         lead_source,
         work_type,
         hours_needed,
+        payment_screenshot_url,
+        contract_document_url,
       },
       errors,
       warnings,
