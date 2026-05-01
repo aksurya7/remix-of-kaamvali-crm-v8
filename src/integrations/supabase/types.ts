@@ -666,6 +666,7 @@ export type Database = {
           daily_whatsapp_limit: number | null
           export_enabled: boolean | null
           export_field_config: Json
+          export_field_profiles: Json
           id: string
           knowledge_base_text: string | null
           logo_url: string | null
@@ -684,6 +685,7 @@ export type Database = {
           daily_whatsapp_limit?: number | null
           export_enabled?: boolean | null
           export_field_config?: Json
+          export_field_profiles?: Json
           id?: string
           knowledge_base_text?: string | null
           logo_url?: string | null
@@ -702,6 +704,7 @@ export type Database = {
           daily_whatsapp_limit?: number | null
           export_enabled?: boolean | null
           export_field_config?: Json
+          export_field_profiles?: Json
           id?: string
           knowledge_base_text?: string | null
           logo_url?: string | null

@@ -16,9 +16,10 @@ import { FileUp, Download, Users, UserPlus, CalendarIcon, Loader2, FileText } fr
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import {
-  defaultExportFieldConfig,
   filterRowByConfig,
-  type ExportFieldConfig,
+  normalizeProfiles,
+  seedProfiles,
+  type ExportFieldProfile,
 } from "@/lib/exportFields";
 
 type EntityType = "maids" | "clients";
@@ -125,27 +126,26 @@ export default function ImportExport() {
   const [fmt, setFmt] = useState<FormatType>("csv");
   const [includeRequirements, setIncludeRequirements] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [fieldConfig, setFieldConfig] = useState<ExportFieldConfig>(defaultExportFieldConfig());
+  const [profiles, setProfiles] = useState<ExportFieldProfile[]>(seedProfiles());
+  const [profileId, setProfileId] = useState<string>("");
 
   useEffect(() => {
     (async () => {
       const { data } = await supabase
         .from("company_settings")
-        .select("export_field_config")
+        .select("export_field_profiles, export_field_config")
         .limit(1)
         .maybeSingle();
-      const stored = (data?.export_field_config as ExportFieldConfig) || null;
-      if (stored) {
-        // Merge over defaults so unknown/new fields stay enabled.
-        const defaults = defaultExportFieldConfig();
-        const merged: ExportFieldConfig = { ...defaults };
-        for (const ent of Object.keys(defaults) as Array<keyof typeof defaults>) {
-          merged[ent] = { ...defaults[ent], ...(stored[ent] || {}) };
-        }
-        setFieldConfig(merged);
-      }
+      const list = normalizeProfiles(data?.export_field_profiles, data?.export_field_config);
+      setProfiles(list);
+      setProfileId(list[0]?.id ?? "");
     })();
   }, []);
+
+  const activeConfig = useMemo(
+    () => profiles.find((p) => p.id === profileId)?.config ?? profiles[0]?.config ?? {},
+    [profiles, profileId],
+  );
 
   const dateLabel = useMemo(() => {
     if (!from && !to) return "All time";
@@ -315,7 +315,7 @@ export default function ImportExport() {
         const { data, error } = await q;
         if (error) throw error;
         rows = (data || []).map((m: any) =>
-          filterRowByConfig(flattenRow(shapeMaid(m)), fieldConfig, "maids"),
+          filterRowByConfig(flattenRow(shapeMaid(m)), activeConfig, "maids"),
         );
       } else if (entity === "clients" && !includeRequirements) {
         let q = supabase.from("clients").select("*").order("created_at", { ascending: false });
@@ -324,7 +324,7 @@ export default function ImportExport() {
         const { data, error } = await q;
         if (error) throw error;
         rows = (data || []).map((c: any) =>
-          filterRowByConfig(flattenRow(shapeClient(c)), fieldConfig, "clients"),
+          filterRowByConfig(flattenRow(shapeClient(c)), activeConfig, "clients"),
         );
       } else {
         // clients + requirements: 1 row per requirement, sorted latest first
@@ -338,8 +338,8 @@ export default function ImportExport() {
         if (error) throw error;
         rows = (data || []).map((r: any) => {
           const { client, ...req } = r;
-          const clientPart = filterRowByConfig(flattenRow(shapeClient(client || {})), fieldConfig, "clients");
-          const reqPart = filterRowByConfig(flattenRow(shapeRequirement(req)), fieldConfig, "requirements");
+          const clientPart = filterRowByConfig(flattenRow(shapeClient(client || {})), activeConfig, "clients");
+          const reqPart = filterRowByConfig(flattenRow(shapeRequirement(req)), activeConfig, "requirements");
           return { ...clientPart, ...reqPart };
         });
         baseName = "clients_with_requirements";
@@ -411,6 +411,24 @@ export default function ImportExport() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
+              {/* Profile */}
+              <div className="space-y-1">
+                <Label className="text-xs">Export profile</Label>
+                <Select value={profileId} onValueChange={setProfileId}>
+                  <SelectTrigger className="h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {profiles.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="px-1 text-[11px] text-muted-foreground">
+                  Manage profiles in Admin Settings → Export Fields.
+                </p>
+              </div>
+
               {/* Entity */}
               <div className="space-y-1">
                 <Label className="text-xs">Entity</Label>
