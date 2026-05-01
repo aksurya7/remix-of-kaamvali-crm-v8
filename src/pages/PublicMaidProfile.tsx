@@ -67,14 +67,11 @@ export default function PublicMaidProfile() {
     </div>
   );
 
-  const pf: PublicFields = (settings?.public_fields as PublicFields) || { name: true, location: true, skills: true, salary: true, photo: true, experience: true };
-  const services = (maid.services || []) as ServiceType[];
-  const skills = (maid.skills || {}) as Record<string, string[]>;
   const companyPhone = settings?.company_phone || "";
   const companyName = settings?.company_name || "kaamvali.com";
   const logoUrl = settings?.logo_url || "";
   const maidDisplayId = maid.maid_id || maid.id?.slice(0, 8);
-  const workAreas = maid.work_area?.split(",").map((a: string) => a.trim()).filter(Boolean) || [];
+
 
   const hireWhatsApp = () => {
     if (!companyPhone) return;
