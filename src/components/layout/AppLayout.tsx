@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload, Activity, MoreHorizontal, MessageCircle, Trash2, LogOut, UserCircle, FileText, Compass, ClipboardList, RefreshCw, PanelLeftClose, PanelLeftOpen, Bell } from "lucide-react";
+import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload, Activity, MoreHorizontal, MessageCircle, Trash2, LogOut, UserCircle, FileText, Compass, ClipboardList, RefreshCw, PanelLeftClose, PanelLeftOpen, Bell, Database, Download, FileUp } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -15,27 +15,48 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import TaskNotificationBell from "@/components/tasks/TaskNotificationBell";
+import { useUserRole } from "@/hooks/useUserRole";
 
-const navItems = [
-  { path: "/", label: "Dashboard", icon: LayoutDashboard },
-  { path: "/register", label: "Add Maid", icon: UserPlus },
-  { path: "/maids", label: "Maids", icon: Search },
-  { path: "/clients", label: "Clients", icon: Users },
-  { path: "/contracts", label: "Contracts", icon: FileText },
-  { path: "/explorer", label: "Explorer", icon: Compass },
-  { path: "/tasks", label: "Tasks", icon: ClipboardList },
-  { path: "/replacements", label: "Replacements", icon: RefreshCw },
-  { path: "/chat", label: "Genie", icon: MessageSquare },
-  { path: "/upload", label: "Upload", icon: Upload },
-  { path: "/admin/reminders", label: "Reminders", icon: Bell },
-  { path: "/admin/logs", label: "Logs", icon: Activity },
-  { path: "/admin/messages", label: "Messages", icon: MessageCircle },
-  { path: "/admin/trash", label: "Trash", icon: Trash2 },
-  { path: "/admin/settings", label: "Settings", icon: Settings },
+type NavItem = { path: string; label: string; icon: any; roles?: ("admin" | "manager_head" | "manager" | "caller")[] };
+type NavGroup = { label?: string; items: NavItem[] };
+
+const navGroups: NavGroup[] = [
+  {
+    items: [
+      { path: "/", label: "Dashboard", icon: LayoutDashboard },
+      { path: "/register", label: "Add Maid", icon: UserPlus },
+      { path: "/maids", label: "Maids", icon: Search },
+      { path: "/clients", label: "Clients", icon: Users },
+    ],
+  },
+  {
+    label: "Operations",
+    items: [
+      { path: "/contracts", label: "Contracts", icon: FileText },
+      { path: "/explorer", label: "Explorer", icon: Compass },
+      { path: "/tasks", label: "Tasks", icon: ClipboardList },
+      { path: "/replacements", label: "Replacements", icon: RefreshCw },
+      { path: "/chat", label: "Genie", icon: MessageSquare },
+    ],
+  },
+  {
+    label: "Data Management",
+    items: [
+      { path: "/import/maids", label: "Import Maids", icon: FileUp, roles: ["admin", "manager_head", "manager"] },
+      { path: "/upload", label: "Export Data", icon: Download, roles: ["admin", "manager_head", "manager"] },
+    ],
+  },
+  {
+    label: "Admin",
+    items: [
+      { path: "/admin/reminders", label: "Reminders", icon: Bell },
+      { path: "/admin/logs", label: "Logs", icon: Activity },
+      { path: "/admin/messages", label: "Messages", icon: MessageCircle },
+      { path: "/admin/trash", label: "Trash", icon: Trash2 },
+      { path: "/admin/settings", label: "Settings", icon: Settings },
+    ],
+  },
 ];
-
-const mobileMainItems = navItems.slice(0, 4);
-const mobileMoreItems = navItems.slice(4);
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
