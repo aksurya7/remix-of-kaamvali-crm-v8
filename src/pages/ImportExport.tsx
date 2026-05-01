@@ -167,27 +167,119 @@ export default function ImportExport() {
         "Requirement Created At": r.created_at ?? "",
       });
 
+      // Convert snake_case / camelCase to "Title Case" labels
+      const prettyLabel = (s: string) =>
+        String(s)
+          .replace(/[_-]+/g, " ")
+          .replace(/([a-z])([A-Z])/g, "$1 $2")
+          .replace(/\s+/g, " ")
+          .trim()
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+
+      // Format skills JSONB as "Group: item1, item2 | Group2: ..."
+      const formatSkills = (skills: any): string => {
+        if (!skills || typeof skills !== "object") return "";
+        const parts: string[] = [];
+        for (const [group, val] of Object.entries(skills)) {
+          const groupLabel = prettyLabel(group);
+          let items: string[] = [];
+          if (Array.isArray(val)) {
+            items = val.map((v) => prettyLabel(String(v)));
+          } else if (val && typeof val === "object") {
+            // nested object: collect truthy keys or arrays
+            for (const [k, v] of Object.entries(val as Record<string, any>)) {
+              if (Array.isArray(v) && v.length) {
+                items.push(`${prettyLabel(k)} (${v.map(String).map(prettyLabel).join(", ")})`);
+              } else if (v === true) {
+                items.push(prettyLabel(k));
+              } else if (typeof v === "string" && v.trim()) {
+                items.push(`${prettyLabel(k)}: ${v}`);
+              } else if (typeof v === "number") {
+                items.push(`${prettyLabel(k)}: ${v}`);
+              }
+            }
+          } else if (typeof val === "string" && val.trim()) {
+            items = [val];
+          }
+          if (items.length) parts.push(`${groupLabel}: ${items.join(", ")}`);
+        }
+        return parts.join(" | ");
+      };
+
+      const formatAvailability = (m: any): string => {
+        if (m.available_now) return "Available Now";
+        if (m.available_from) return `From ${m.available_from}`;
+        if (m.already_working) return "Currently Working";
+        return "";
+      };
+
+      const formatSalary = (m: any): string => {
+        const min = m.salary_min;
+        const max = m.salary_max;
+        if (min && max) return `₹${min} - ₹${max}`;
+        if (min) return `₹${min}+`;
+        if (max) return `Up to ₹${max}`;
+        if (m.salary_expectation) return `₹${m.salary_expectation}`;
+        return "";
+      };
+
       const shapeMaid = (m: any) => {
         const docs = Array.isArray(m.documents) ? m.documents : [];
         const docUrls = docs
           .map((d: any) => (typeof d === "string" ? d : d?.url))
           .filter(Boolean)
           .join(" | ");
-        return {
+        const isCouple = m.worker_type === "couple" || !!m.partner_name;
+        const workTypeLabel = prettyLabel(m.work_type ?? "");
+
+        const base: Record<string, any> = {
           Name: m.name ?? "",
           Phone: m.phone ?? "",
-          "Work Area": m.work_area ?? "",
-          Services: Array.isArray(m.services) ? m.services.join(", ") : "",
-          "Worker Type": m.worker_type ?? "",
-          "Salary Min": m.salary_min ?? "",
-          "Salary Max": m.salary_max ?? "",
-          "Experience Years": m.experience_years ?? "",
+          Location: m.work_area ?? m.address_area ?? m.address_city ?? "",
+          Services: Array.isArray(m.services)
+            ? m.services.map((s: string) => prettyLabel(s)).join(", ")
+            : "",
+          Experience: m.experience_years ? `${m.experience_years} years` : "",
+          Salary: formatSalary(m),
+          "Work Type": workTypeLabel,
+          Availability: formatAvailability(m),
           Languages: Array.isArray(m.languages) ? m.languages.join(", ") : "",
-          Status: m.status ?? "",
+          Skills: formatSkills(m.skills),
+          Status: prettyLabel(m.status ?? ""),
           "Photo URL": m.photo_url ?? "",
           Documents: docUrls,
           "Created At": m.created_at ?? "",
         };
+
+        if (isCouple) {
+          return {
+            "Worker Type": "Couple",
+            "Primary Name": m.name ?? "",
+            "Partner Name": m.partner_name ?? "",
+            Phone: m.phone ?? "",
+            "Partner Phone": m.partner_phone ?? "",
+            Location: m.work_area ?? m.address_area ?? m.address_city ?? "",
+            Services: Array.isArray(m.services)
+              ? m.services.map((s: string) => prettyLabel(s)).join(", ")
+              : "",
+            "Primary Experience": m.experience_years ? `${m.experience_years} years` : "",
+            "Partner Experience": m.partner_experience_years
+              ? `${m.partner_experience_years} years`
+              : "",
+            Salary: formatSalary(m),
+            "Work Type": workTypeLabel,
+            Availability: formatAvailability(m),
+            "Primary Skills": formatSkills(m.skills),
+            "Partner Skills": formatSkills(m.partner_skills_detailed),
+            Languages: Array.isArray(m.languages) ? m.languages.join(", ") : "",
+            Status: prettyLabel(m.status ?? ""),
+            "Photo URL": m.photo_url ?? "",
+            Documents: docUrls,
+            "Created At": m.created_at ?? "",
+          };
+        }
+
+        return base;
       };
 
       if (entity === "maids") {
