@@ -142,6 +142,29 @@ export default function ImportExport() {
       let rows: Record<string, any>[] = [];
       let baseName: string = entity;
 
+      // Map raw DB rows -> business-friendly columns with clean names + ordering.
+      const shapeClient = (c: any) => ({
+        Name: c.client_name ?? "",
+        Phone: c.phone ?? "",
+        Location: c.location ?? "",
+        "Lead Source": c.lead_source ?? "",
+        Status: c.status ?? "",
+        "Pipeline Stage": c.pipeline_stage ?? "",
+        "Created At": c.created_at ?? "",
+      });
+
+      const shapeRequirement = (r: any) => ({
+        "Service Needed": r.service_type ?? "",
+        "Budget Min": r.budget_min ?? "",
+        "Budget Max": r.budget_max ?? "",
+        "Work Type": r.work_type ?? "",
+        "Hours Needed": r.hours_needed ?? "",
+        Urgency: r.urgency ?? "",
+        "Requirement Status": r.status ?? "",
+        "Pipeline Stage": r.pipeline_stage ?? "",
+        "Requirement Created At": r.created_at ?? "",
+      });
+
       if (entity === "maids") {
         let q = supabase.from("maids").select("*").order("created_at", { ascending: false });
         if (from) q = q.gte("created_at", from.toISOString());
@@ -155,9 +178,9 @@ export default function ImportExport() {
         if (to) q = q.lte("created_at", to.toISOString());
         const { data, error } = await q;
         if (error) throw error;
-        rows = (data || []).map(flattenRow);
+        rows = (data || []).map((c: any) => flattenRow(shapeClient(c)));
       } else {
-        // clients + requirements: filter by requirement created_at, one row per requirement
+        // clients + requirements: 1 row per requirement, sorted latest first
         let q = supabase
           .from("client_requirements")
           .select("*, client:clients(*)")
@@ -168,11 +191,10 @@ export default function ImportExport() {
         if (error) throw error;
         rows = (data || []).map((r: any) => {
           const { client, ...req } = r;
-          const clientFlat: Record<string, any> = {};
-          if (client) {
-            for (const [k, v] of Object.entries(client)) clientFlat[`client_${k}`] = v;
-          }
-          return flattenRow({ ...clientFlat, ...req });
+          return flattenRow({
+            ...shapeClient(client || {}),
+            ...shapeRequirement(req),
+          });
         });
         baseName = "clients_with_requirements";
       }
@@ -185,8 +207,8 @@ export default function ImportExport() {
         return;
       }
 
-      const stamp = format(new Date(), "yyyy-MM-dd_HHmm");
-      const base = `${baseName}_export_${stamp}`;
+      const stamp = format(new Date(), "yyyy-MM-dd");
+      const base = `${baseName}_${stamp}`;
       const sheetName = entity === "clients" && includeRequirements ? "Clients+Requirements" : ENTITY_LABEL[entity];
       if (fmt === "csv") {
         downloadCSV(rows, `${base}.csv`);
@@ -258,16 +280,22 @@ export default function ImportExport() {
               </div>
 
               {entity === "clients" && (
-                <label className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-2.5 py-2 text-xs cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={includeRequirements}
-                    onChange={(e) => setIncludeRequirements(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-border accent-primary"
-                  />
-                  <span className="text-foreground">Include Requirements Data</span>
-                  <span className="ml-auto text-[10px] text-muted-foreground">1 row per requirement</span>
-                </label>
+                <div className="space-y-1">
+                  <label className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-2.5 py-2 text-xs cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={includeRequirements}
+                      onChange={(e) => setIncludeRequirements(e.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-border accent-primary"
+                    />
+                    <span className="text-foreground">Include Requirements Data</span>
+                  </label>
+                  {includeRequirements && (
+                    <p className="px-1 text-[11px] text-muted-foreground">
+                      Each row = 1 requirement (same client may appear multiple times).
+                    </p>
+                  )}
+                </div>
               )}
 
               {/* Preset */}
