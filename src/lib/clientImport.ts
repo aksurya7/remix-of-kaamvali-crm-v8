@@ -363,6 +363,8 @@ export async function importValidClientRows(
       hours_needed: d.hours_needed || "8",
       work_type: d.work_type || "full_time",
       lead_source: d.lead_source || undefined,
+      payment_screenshot_url: d.payment_screenshot_url || undefined,
+      contract_document_url: d.contract_document_url || undefined,
       status: "open",
       pipeline_stage: "fresh",
     };
@@ -432,6 +434,8 @@ export function buildClientTemplateCSV(): string {
     "Referral",
     "full_time",
     "8",
+    "https://example.com/payment.jpg",
+    "https://example.com/contract.pdf",
   ]);
   const sample2 = csvRow([
     "Priya Mehta",
@@ -448,6 +452,8 @@ export function buildClientTemplateCSV(): string {
     "Instagram",
     "live_in",
     "24",
+    "",
+    "",
   ]);
 
   return [header, sample1, sample2].join("\n");
