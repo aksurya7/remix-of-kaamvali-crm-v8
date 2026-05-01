@@ -21,6 +21,7 @@ import {
   seedProfiles,
   type ExportFieldProfile,
 } from "@/lib/exportFields";
+import ImportHistory from "@/components/admin/ImportHistory";
 
 type EntityType = "maids" | "clients";
 type FormatType = "csv" | "xlsx";
@@ -555,6 +556,8 @@ export default function ImportExport() {
             </CardContent>
           </Card>
         </div>
+
+        <ImportHistory />
       </div>
     </AppLayout>
   );
