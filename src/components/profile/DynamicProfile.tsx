@@ -30,6 +30,16 @@ export default function DynamicProfile({
   canDownloadDocs = true,
 }: DynamicProfileProps) {
   const { sections, loading } = useProfileConfig(entityType, viewer);
+  const { dbSkills } = useSkills();
+
+  const masterSkillsByService = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    for (const s of dbSkills) {
+      if (!s.is_active) continue;
+      (map[s.service_type] ||= []).push(s.name);
+    }
+    return map;
+  }, [dbSkills]);
 
   if (loading) return <div className="text-sm text-muted-foreground p-4">Loading profile…</div>;
   if (!entity) return null;
@@ -54,7 +64,10 @@ export default function DynamicProfile({
 
       {/* DYNAMIC SECTIONS */}
       {renderable.map((section) => {
-        const resolved = section.fields.map((f) => ({ field: f, value: resolveField(entity, f.field_key) }));
+        const resolved = section.fields.map((f) => ({
+          field: f,
+          value: resolveField(entity, f.field_key, { masterSkillsByService }),
+        }));
         const visible = resolved.filter((r) => shapeOf(r.value) !== "empty");
         if (!visible.length) return null;
 
