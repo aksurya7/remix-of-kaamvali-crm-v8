@@ -39,46 +39,49 @@ function PersonGroups({
   if (!entries.length) return null;
 
   return (
-    <div className="space-y-4">
-      {entries.map(([cat, raw], idx) => {
-        const { selected, all } = normalize(raw);
-        const sel = new Set(selected);
-        // Selected first, unselected after — alphabetical within each
-        const ordered = [
-          ...all.filter((s) => sel.has(s)).sort((a, b) => a.localeCompare(b)),
-          ...all.filter((s) => !sel.has(s)).sort((a, b) => a.localeCompare(b)),
-        ];
-        const heading = personName
-          ? `${personName} can help in ${friendlyService(cat)}`
-          : `Can help in ${friendlyService(cat)}`;
-        return (
-          <div key={cat}>
-            <h4 className="text-sm font-medium text-foreground/90 mb-2">{heading}</h4>
-            <ul className="grid grid-cols-2 sm:grid-cols-3 gap-y-1 gap-x-4">
-              {ordered.map((s) => {
-                const isOn = sel.has(s);
-                return (
-                  <li
-                    key={s}
-                    className={cn(
-                      "flex items-center gap-1.5 text-xs",
-                      isOn ? "text-foreground/90" : "text-muted-foreground/60"
-                    )}
-                  >
-                    {isOn ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-green-500 shrink-0" />
-                    ) : (
-                      <Circle className="h-3.5 w-3.5 text-muted-foreground/40 shrink-0" />
-                    )}
-                    <span className="truncate">{s}</span>
-                  </li>
-                );
-              })}
-            </ul>
-            {idx < entries.length - 1 && <div className="mt-3 border-t border-border/40" />}
-          </div>
-        );
-      })}
+    <div>
+      {personName && (
+        <h3 className="text-base font-semibold text-foreground mb-3">{personName}</h3>
+      )}
+      <div className={cn("space-y-4", personName && "pl-3 border-l-2 border-border/50")}>
+        {entries.map(([cat, raw], idx) => {
+          const { selected, all } = normalize(raw);
+          const sel = new Set(selected);
+          const ordered = [
+            ...all.filter((s) => sel.has(s)).sort((a, b) => a.localeCompare(b)),
+            ...all.filter((s) => !sel.has(s)).sort((a, b) => a.localeCompare(b)),
+          ];
+          return (
+            <div key={cat}>
+              <h4 className="text-sm font-medium text-foreground/90 mb-2">
+                Can help in {friendlyService(cat)}
+              </h4>
+              <ul className="grid grid-cols-2 sm:grid-cols-3 gap-y-1 gap-x-4">
+                {ordered.map((s) => {
+                  const isOn = sel.has(s);
+                  return (
+                    <li
+                      key={s}
+                      className={cn(
+                        "flex items-center gap-1.5 text-xs",
+                        isOn ? "text-foreground/90" : "text-muted-foreground/60"
+                      )}
+                    >
+                      {isOn ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-green-500 shrink-0" />
+                      ) : (
+                        <Circle className="h-3.5 w-3.5 text-muted-foreground/40 shrink-0" />
+                      )}
+                      <span className="truncate">{s}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              {idx < entries.length - 1 && <div className="mt-3 border-t border-border/40" />}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -98,7 +101,7 @@ export default function SkillGroups({
         <PersonGroups personName={primary.name} groups={primary.groups} />
         {showPartner && (
           <>
-            <div className="border-t border-border/60" />
+            <hr className="border-t border-border my-2" />
             <PersonGroups personName={partner!.name} groups={partner!.groups} />
           </>
         )}
@@ -108,3 +111,4 @@ export default function SkillGroups({
   if (groups) return <PersonGroups groups={groups} />;
   return null;
 }
+
