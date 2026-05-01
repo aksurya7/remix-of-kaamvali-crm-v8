@@ -16,7 +16,7 @@ import { FileUp, Download, Users, UserPlus, CalendarIcon, Loader2, FileText } fr
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
-type EntityType = "maids" | "clients" | "requirements";
+type EntityType = "maids" | "clients";
 type FormatType = "csv" | "xlsx";
 type PresetKey =
   | "today"
@@ -44,7 +44,6 @@ const PRESETS: { key: PresetKey; label: string }[] = [
 const ENTITY_LABEL: Record<EntityType, string> = {
   maids: "Maids",
   clients: "Clients",
-  requirements: "Requirements",
 };
 
 function rangeForPreset(preset: PresetKey): { from?: Date; to?: Date } {
