@@ -40,6 +40,44 @@ export type ResolvedValue =
 
 const svcLabel = (k: string) => (SERVICE_LABELS as any)[k] || k;
 
+const DIET_LABELS: Record<string, string> = {
+  veg: "Vegetarian",
+  vegetarian: "Vegetarian",
+  non_veg: "Non-Vegetarian",
+  nonveg: "Non-Vegetarian",
+  "non-vegetarian": "Non-Vegetarian",
+  jain: "Jain",
+  vegan: "Vegan",
+  eggetarian: "Eggetarian",
+};
+
+const prettyDiet = (s: string) => {
+  const key = s.trim().toLowerCase().replace(/\s+/g, "_");
+  return DIET_LABELS[key] || s.trim().replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+};
+
+/** Expand "both" → Veg + Non-Veg; accept arrays or comma-separated strings. */
+function formatDiet(raw: any): string | null {
+  if (raw == null || raw === "") return null;
+  let parts: string[] = [];
+  if (Array.isArray(raw)) parts = raw.map(String);
+  else parts = String(raw).split(",").map((s) => s.trim()).filter(Boolean);
+
+  // Expand the legacy "both" enum → Veg + Non-Veg
+  parts = parts.flatMap((p) =>
+    p.toLowerCase() === "both" ? ["Vegetarian", "Non-Vegetarian"] : [p]
+  );
+
+  const seen = new Set<string>();
+  const out = parts.map(prettyDiet).filter((p) => {
+    const k = p.toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  return out.length ? out.join(", ") : null;
+}
+
 const fmtMoney = (n: any) =>
   typeof n === "number" && !isNaN(n) ? `₹${n.toLocaleString("en-IN")}` : "";
 
