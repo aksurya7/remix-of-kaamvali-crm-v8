@@ -72,7 +72,7 @@ export default function ClientImport() {
       setStep("done");
       toast({
         title: "Import complete",
-        description: `${r.inserted} clients, ${r.requirementsCreated} requirements${
+        description: `${r.inserted} new, ${r.updated} updated, ${r.requirementsCreated} requirements${
           r.failed.length ? `, ${r.failed.length} failed` : ""
         }`,
       });
@@ -335,8 +335,13 @@ export default function ClientImport() {
             <CardContent className="space-y-3">
               <div className="flex flex-wrap gap-2">
                 <Badge className="gap-1 bg-green-600 text-white hover:bg-green-600">
-                  <CheckCircle2 className="h-3 w-3" /> {result.inserted} clients
+                  <CheckCircle2 className="h-3 w-3" /> {result.inserted} new
                 </Badge>
+                {result.updated > 0 && (
+                  <Badge className="gap-1 bg-blue-600 text-white hover:bg-blue-600">
+                    <CheckCircle2 className="h-3 w-3" /> {result.updated} updated
+                  </Badge>
+                )}
                 <Badge className="gap-1 bg-blue-600 text-white hover:bg-blue-600">
                   <CheckCircle2 className="h-3 w-3" /> {result.requirementsCreated} requirements
                 </Badge>
@@ -347,7 +352,7 @@ export default function ClientImport() {
                 )}
                 {result.suggestionsLogged > 0 && (
                   <Badge variant="secondary">
-                    {result.suggestionsLogged} new skills sent to suggestions
+                    {result.suggestionsLogged} new values sent to suggestions
                   </Badge>
                 )}
               </div>
