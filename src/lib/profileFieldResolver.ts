@@ -50,9 +50,22 @@ const fmtTime = (t: any) => {
 };
 
 /**
+ * Optional context passed to the resolver for fields that need extra data
+ * (e.g. master skill lists from the global custom_skills table).
+ */
+export interface ResolverContext {
+  /** Map of service_key (e.g. "house_maid") -> all available skill names. */
+  masterSkillsByService?: Record<string, string[]>;
+}
+
+/**
  * Core resolver. Returns a UI-ready value, or null when nothing to show.
  */
-export function resolveField(entity: any, field_key: string): ResolvedValue {
+export function resolveField(
+  entity: any,
+  field_key: string,
+  ctx: ResolverContext = {}
+): ResolvedValue {
   if (!entity) return null;
 
   switch (field_key) {
