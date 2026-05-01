@@ -1,14 +1,13 @@
 import { useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { SERVICE_LABELS, ServiceType } from "@/types/maid";
-import { SERVICE_SKILLS } from "@/data/serviceSkills";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { MapPin, Clock, IndianRupee, Star, CheckCircle2, Loader2, Copy, Share2, Phone, MessageCircle, User, Briefcase, Globe, Heart } from "lucide-react";
+import { Loader2, Copy, Share2, Phone, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { getWhatsAppLink } from "@/lib/whatsappUtils";
+import DynamicProfile from "@/components/profile/DynamicProfile";
 
 interface PublicFields {
   name?: boolean;
@@ -104,99 +103,9 @@ export default function PublicMaidProfile() {
       </header>
 
       <div className="mx-auto max-w-lg px-3 py-3 space-y-3">
-        {/* Profile Hero - Compact */}
-        <Card className="overflow-hidden">
-          <div className="p-4">
-            <div className="flex gap-3 items-start">
-              {pf.photo && (
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-xl font-bold text-primary">
-                  {maid.photo_url ? (
-                    <img src={maid.photo_url} alt={maid.name} className="h-full w-full rounded-lg object-cover" />
-                  ) : maid.name.charAt(0)}
-                </div>
-              )}
-              <div className="flex-1 min-w-0">
-                {pf.name && (
-                  <h1 className="text-lg font-bold text-foreground leading-tight truncate">
-                    {maid.worker_type === "couple" && maid.partner_name ? `${maid.name} + ${maid.partner_name}` : maid.name}
-                    {maid.worker_type === "couple" && <Badge className="ml-1.5 text-[9px] align-middle">COUPLE</Badge>}
-                  </h1>
-                )}
-                {maidDisplayId && (
-                  <span className="text-[10px] font-mono text-muted-foreground">{maidDisplayId}</span>
-                )}
-                <div className="flex flex-wrap gap-1 mt-1.5">
-                  {services.map((s) => (
-                    <Badge key={s} className="text-[10px] px-1.5 py-0">{SERVICE_LABELS[s]}</Badge>
-                  ))}
-                </div>
-              </div>
-            </div>
+        {/* Dynamic client-facing profile */}
+        <DynamicProfile entity={maid} entityType="maid" viewer="client" canDownloadDocs={false} />
 
-            {/* Quick Stats Row */}
-            <div className="flex items-center gap-3 mt-3 pt-3 border-t border-border">
-              {pf.location && workAreas.length > 0 && (
-                <div className="flex items-center gap-1 min-w-0 flex-1">
-                  <MapPin className="h-3 w-3 text-muted-foreground shrink-0" />
-                  <span className="text-xs text-muted-foreground truncate">{workAreas.join(", ")}</span>
-                </div>
-              )}
-              <div className="flex items-center gap-1 shrink-0">
-                <Clock className="h-3 w-3 text-muted-foreground" />
-                <span className="text-xs text-muted-foreground">{maid.work_hours === "24" ? "Live-in" : `${maid.work_hours}hrs`}</span>
-              </div>
-              {pf.salary && maid.salary_expectation && (
-                <div className="flex items-center gap-0.5 shrink-0">
-                  <IndianRupee className="h-3 w-3 text-muted-foreground" />
-                  <span className="text-xs font-medium text-foreground">₹{maid.salary_expectation.toLocaleString()}</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </Card>
-
-        {/* Details Grid - Compact */}
-        <Card>
-          <CardContent className="p-3">
-            <div className="grid grid-cols-3 gap-2">
-              {maid.age && <DetailCompact icon={<User className="h-3 w-3" />} label="Age" value={`${maid.age} yrs`} />}
-              <DetailCompact icon={<User className="h-3 w-3" />} label="Gender" value={maid.gender?.charAt(0).toUpperCase() + maid.gender?.slice(1)} />
-              <DetailCompact icon={<Briefcase className="h-3 w-3" />} label="Work" value={maid.work_type?.replace("_", " ").replace(/\b\w/g, (c: string) => c.toUpperCase())} />
-              {pf.experience && maid.experience_years && (
-                <DetailCompact icon={<Star className="h-3 w-3" />} label="Exp" value={`${maid.experience_years} yrs`} />
-              )}
-              {maid.religion && <DetailCompact icon={<Heart className="h-3 w-3" />} label="Religion" value={maid.religion} />}
-              {maid.languages?.length > 0 && (
-                <DetailCompact icon={<Globe className="h-3 w-3" />} label="Languages" value={maid.languages.join(", ")} className="col-span-2" />
-              )}
-              {maid.community && <DetailCompact icon={<User className="h-3 w-3" />} label="Community" value={maid.community} />}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Skills - Compact */}
-        {pf.skills && services.map((service) => {
-          const allSkills = SERVICE_SKILLS[service] || [];
-          const maidSkills: string[] = skills[service] || [];
-          if (maidSkills.length === 0) return null;
-          return (
-            <Card key={service}>
-              <CardContent className="p-3">
-                <h3 className="text-xs font-semibold text-primary mb-2">{SERVICE_LABELS[service]} Skills</h3>
-                <div className="flex flex-wrap gap-1.5">
-                  {allSkills.map((skill) => {
-                    if (!maidSkills.includes(skill)) return null;
-                    return (
-                      <div key={skill} className="flex items-center gap-1 text-[11px] text-foreground bg-muted/50 rounded-full px-2 py-0.5">
-                        <CheckCircle2 className="h-3 w-3 text-green-500 shrink-0" /> {skill}
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
 
         {/* Contact - Sticky Bottom on Mobile */}
         {companyPhone && (
