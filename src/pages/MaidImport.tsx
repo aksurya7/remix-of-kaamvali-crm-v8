@@ -126,8 +126,12 @@ export default function MaidImport() {
                   <code className="break-all">{IMPORT_COLUMNS.join(", ")}</code>
                   <div className="mt-2 space-y-0.5">
                     <div>• <b>services</b> — pipe-separated, e.g. <code>house_maid|cook</code></div>
-                    <div>• <b>skills_*</b> — pipe-separated per service column</div>
-                    <div>• <b>worker_type</b> — {VALID_WORKER_TYPES.join(" | ")}</div>
+                    <div>• <b>skills_*</b> / <b>skills_partner_*</b> — pipe-separated per service column</div>
+                    <div>• <b>languages</b> / <b>pet_types_handled</b> — pipe-separated</div>
+                    <div>• <b>available_now</b> / <b>pet_friendly</b> — true/false (or yes/no, 1/0)</div>
+                    <div>• <b>available_from</b> — YYYY-MM-DD or DD/MM/YYYY</div>
+                    <div>• <b>experience_years</b> — number (years)</div>
+                    <div>• <b>worker_type</b> — {VALID_WORKER_TYPES.join(" | ")} (partner_name + skills_partner_* required if couple)</div>
                     <div>• <b>work_type</b> — {VALID_WORK_TYPES.join(" | ")}</div>
                     <div>• <b>photo_url / aadhaar_url</b> — http(s) URL only (no file upload yet)</div>
                   </div>
