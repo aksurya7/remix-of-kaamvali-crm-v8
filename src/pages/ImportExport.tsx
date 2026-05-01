@@ -1,15 +1,188 @@
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { format, startOfDay, endOfDay, subDays, startOfMonth, endOfMonth, startOfYesterday, endOfYesterday } from "date-fns";
+import * as XLSX from "xlsx";
+
 import AppLayout from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { FileUp, Download, Users, UserPlus } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+import { FileUp, Download, Users, UserPlus, CalendarIcon, Loader2, FileText } from "lucide-react";
+
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+type EntityType = "maids" | "clients" | "requirements";
+type FormatType = "csv" | "xlsx";
+type PresetKey =
+  | "today"
+  | "yesterday"
+  | "last_7"
+  | "last_14"
+  | "this_month"
+  | "last_month"
+  | "last_30"
+  | "all_time"
+  | "custom";
+
+const PRESETS: { key: PresetKey; label: string }[] = [
+  { key: "today", label: "Today" },
+  { key: "yesterday", label: "Yesterday" },
+  { key: "last_7", label: "Last 7 days" },
+  { key: "last_14", label: "Last 14 days" },
+  { key: "this_month", label: "This month" },
+  { key: "last_month", label: "Last month" },
+  { key: "last_30", label: "Last 30 days" },
+  { key: "all_time", label: "All time" },
+  { key: "custom", label: "Custom range" },
+];
+
+const ENTITY_LABEL: Record<EntityType, string> = {
+  maids: "Maids",
+  clients: "Clients",
+  requirements: "Requirements",
+};
+
+function rangeForPreset(preset: PresetKey): { from?: Date; to?: Date } {
+  const now = new Date();
+  switch (preset) {
+    case "today":
+      return { from: startOfDay(now), to: endOfDay(now) };
+    case "yesterday":
+      return { from: startOfYesterday(), to: endOfYesterday() };
+    case "last_7":
+      return { from: startOfDay(subDays(now, 6)), to: endOfDay(now) };
+    case "last_14":
+      return { from: startOfDay(subDays(now, 13)), to: endOfDay(now) };
+    case "this_month":
+      return { from: startOfMonth(now), to: endOfDay(now) };
+    case "last_month": {
+      const lastMonth = subDays(startOfMonth(now), 1);
+      return { from: startOfMonth(lastMonth), to: endOfMonth(lastMonth) };
+    }
+    case "last_30":
+      return { from: startOfDay(subDays(now, 29)), to: endOfDay(now) };
+    case "all_time":
+      return { from: undefined, to: undefined };
+    default:
+      return { from: undefined, to: undefined };
+  }
+}
+
+function flattenRow(row: Record<string, any>): Record<string, any> {
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(row)) {
+    if (v === null || v === undefined) {
+      out[k] = "";
+    } else if (Array.isArray(v)) {
+      out[k] = v.join(", ");
+    } else if (typeof v === "object") {
+      out[k] = JSON.stringify(v);
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+function downloadCSV(rows: Record<string, any>[], filename: string) {
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const csv = XLSX.utils.sheet_to_csv(ws);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function downloadXLSX(rows: Record<string, any>[], filename: string, sheetName: string) {
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  XLSX.writeFile(wb, filename);
+}
 
 export default function ImportExport() {
   const navigate = useNavigate();
+  const { toast } = useToast();
+
+  // Export state
+  const [entity, setEntity] = useState<EntityType>("maids");
+  const [preset, setPreset] = useState<PresetKey>("last_7");
+  const initial = rangeForPreset("last_7");
+  const [from, setFrom] = useState<Date | undefined>(initial.from);
+  const [to, setTo] = useState<Date | undefined>(initial.to);
+  const [fmt, setFmt] = useState<FormatType>("csv");
+  const [loading, setLoading] = useState(false);
+
+  const dateLabel = useMemo(() => {
+    if (!from && !to) return "All time";
+    if (from && to) return `${format(from, "dd MMM yyyy")} → ${format(to, "dd MMM yyyy")}`;
+    return "Pick dates";
+  }, [from, to]);
+
+  const handlePreset = (key: PresetKey) => {
+    setPreset(key);
+    if (key !== "custom") {
+      const r = rangeForPreset(key);
+      setFrom(r.from);
+      setTo(r.to);
+    }
+  };
+
+  const handleExport = async () => {
+    setLoading(true);
+    try {
+      const table = entity; // maids | clients | client_requirements
+      const tableName = entity === "requirements" ? "client_requirements" : entity;
+
+      let q = supabase.from(tableName as any).select("*").order("created_at", { ascending: false });
+      if (from) q = q.gte("created_at", from.toISOString());
+      if (to) q = q.lte("created_at", to.toISOString());
+
+      const { data, error } = await q;
+      if (error) throw error;
+
+      const rows = (data || []).map(flattenRow);
+      if (rows.length === 0) {
+        toast({
+          title: "No records found",
+          description: "No records found for selected date range.",
+        });
+        return;
+      }
+
+      const stamp = format(new Date(), "yyyy-MM-dd_HHmm");
+      const base = `${table}_export_${stamp}`;
+      if (fmt === "csv") {
+        downloadCSV(rows, `${base}.csv`);
+      } else {
+        downloadXLSX(rows, `${base}.xlsx`, ENTITY_LABEL[entity]);
+      }
+      toast({
+        title: "Export ready",
+        description: `${rows.length} ${ENTITY_LABEL[entity].toLowerCase()} exported.`,
+      });
+    } catch (e: any) {
+      toast({
+        title: "Export failed",
+        description: e?.message || "Unknown error",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <AppLayout>
-      <div className="mx-auto max-w-4xl space-y-4">
+      <div className="mx-auto max-w-5xl space-y-4">
         <div>
           <h2 className="text-xl font-bold text-foreground">Data Management</h2>
           <p className="text-xs text-muted-foreground">Import data into the system or export existing data.</p>
@@ -41,11 +214,112 @@ export default function ImportExport() {
                 <Download className="h-4 w-4 text-primary" /> Export Data
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2">
-              <p className="text-xs text-muted-foreground">Download maids, clients and requirements as CSV.</p>
-              <div className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                Export module coming next
+            <CardContent className="space-y-3">
+              {/* Entity */}
+              <div className="space-y-1">
+                <Label className="text-xs">Entity</Label>
+                <Select value={entity} onValueChange={(v) => setEntity(v as EntityType)}>
+                  <SelectTrigger className="h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="maids">Maids</SelectItem>
+                    <SelectItem value="clients">Clients</SelectItem>
+                    <SelectItem value="requirements">Requirements</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
+
+              {/* Preset */}
+              <div className="space-y-1">
+                <Label className="text-xs">Date range preset</Label>
+                <Select value={preset} onValueChange={(v) => handlePreset(v as PresetKey)}>
+                  <SelectTrigger className="h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PRESETS.map((p) => (
+                      <SelectItem key={p.key} value={p.key}>{p.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Custom range */}
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label className="text-xs">From</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn("h-9 w-full justify-start text-left font-normal text-xs", !from && "text-muted-foreground")}
+                      >
+                        <CalendarIcon className="mr-2 h-3.5 w-3.5" />
+                        {from ? format(from, "dd MMM yyyy") : "Start date"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={from}
+                        onSelect={(d) => { setFrom(d ? startOfDay(d) : undefined); setPreset("custom"); }}
+                        initialFocus
+                        className={cn("p-3 pointer-events-auto")}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">To</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn("h-9 w-full justify-start text-left font-normal text-xs", !to && "text-muted-foreground")}
+                      >
+                        <CalendarIcon className="mr-2 h-3.5 w-3.5" />
+                        {to ? format(to, "dd MMM yyyy") : "End date"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={to}
+                        onSelect={(d) => { setTo(d ? endOfDay(d) : undefined); setPreset("custom"); }}
+                        initialFocus
+                        className={cn("p-3 pointer-events-auto")}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
+
+              <div className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+                Range: <span className="text-foreground">{dateLabel}</span>
+              </div>
+
+              {/* Format */}
+              <div className="space-y-1">
+                <Label className="text-xs">Format</Label>
+                <Select value={fmt} onValueChange={(v) => setFmt(v as FormatType)}>
+                  <SelectTrigger className="h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="csv">CSV</SelectItem>
+                    <SelectItem value="xlsx">Excel (XLSX)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <Button onClick={handleExport} disabled={loading} className="w-full">
+                {loading ? (
+                  <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Preparing…</>
+                ) : (
+                  <><FileText className="mr-2 h-4 w-4" /> Download File</>
+                )}
+              </Button>
             </CardContent>
           </Card>
         </div>
