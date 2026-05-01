@@ -12,7 +12,9 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PipelineStageBadge from "@/components/shared/PipelineStageBadge";
-import { Plus, MapPin, Loader2, Trash2, Search, X, Briefcase, Edit, CheckSquare, CheckCircle2, XCircle } from "lucide-react";
+import { Plus, MapPin, Loader2, Trash2, Search, X, Briefcase, Edit, CheckSquare, CheckCircle2, XCircle, FileUp } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useUserRole } from "@/hooks/useUserRole";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -428,5 +430,17 @@ export default function Clients() {
         />
       )}
     </AppLayout>
+  );
+}
+
+function ImportClientsCsvButton() {
+  const { isAdmin, isManager } = useUserRole();
+  if (!isAdmin && !isManager) return null;
+  return (
+    <Link to="/import/clients">
+      <Button variant="outline" size="sm">
+        <FileUp className="mr-1 h-3 w-3" /> Import CSV
+      </Button>
+    </Link>
   );
 }
