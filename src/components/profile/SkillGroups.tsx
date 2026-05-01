@@ -104,8 +104,10 @@ function PersonGroupsInternal({
 
 function ClientChipsByService({
   groupsByService,
+  accent,
 }: {
   groupsByService: Record<string, string[]>;
+  accent?: string;
 }) {
   const entries = Object.entries(groupsByService).filter(([, v]) => v.length > 0);
   if (!entries.length) return null;
@@ -114,16 +116,19 @@ function ClientChipsByService({
     <div className="space-y-5">
       {entries.map(([cat, skills]) => (
         <div key={cat}>
-          <h4 className="text-base font-semibold text-primary mb-3">
+          <h4
+            className="text-base font-semibold mb-3"
+            style={accent ? { color: accent } : undefined}
+          >
             {serviceTitle(cat)}
           </h4>
           <div className="flex flex-wrap gap-2">
             {skills.map((s) => (
               <span
                 key={s}
-                className="inline-flex items-center gap-1.5 rounded-full bg-muted/60 px-3 py-1 text-xs font-medium text-foreground"
+                className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-sm font-medium text-neutral-800"
               >
-                <CheckCircle2 className="h-3.5 w-3.5 text-green-600 shrink-0" strokeWidth={2.25} />
+                <CheckCircle2 className="h-4 w-4 text-green-600 shrink-0" strokeWidth={2.25} />
                 {s}
               </span>
             ))}
@@ -140,12 +145,13 @@ export default function SkillGroups({
   groups,
   coupleSkills,
   viewer = "internal",
+  accent,
 }: {
   groups?: Record<string, GroupValue>;
   coupleSkills?: CoupleSkills;
   viewer?: "internal" | "client";
+  accent?: string;
 }) {
-  // CLIENT mode → only selected skills, chips, combined for couples
   if (viewer === "client") {
     const merged: Record<string, Set<string>> = {};
     const addGroups = (gs?: Record<string, GroupValue>) => {
@@ -169,7 +175,7 @@ export default function SkillGroups({
     for (const [cat, set] of Object.entries(merged)) {
       out[cat] = Array.from(set).sort((a, b) => a.localeCompare(b));
     }
-    return <ClientChipsByService groupsByService={out} />;
+    return <ClientChipsByService groupsByService={out} accent={accent} />;
   }
 
   // INTERNAL mode (default)
@@ -191,3 +197,4 @@ export default function SkillGroups({
   if (groups) return <PersonGroupsInternal groups={groups} />;
   return null;
 }
+
