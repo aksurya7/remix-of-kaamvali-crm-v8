@@ -129,6 +129,30 @@ export async function parseAndValidateClientCSV(file: File): Promise<ClientParse
     )
   );
 
+  // Pre-fetch existing (phone, services_needed) for duplicate detection
+  const phones = Array.from(
+    new Set(
+      raw
+        .map((r) => normPhone((r.phone || "").trim()))
+        .filter((p) => /^[6-9]\d{9}$/.test(p))
+    )
+  );
+  const dupPairs = new Set<string>(); // `${phone}::${service}`
+  if (phones.length > 0) {
+    const { data: existing } = await supabase
+      .from("clients")
+      .select("phone, services_needed")
+      .in("phone", phones);
+    (existing || []).forEach((c: any) => {
+      (c.services_needed || []).forEach((s: string) =>
+        dupPairs.add(`${c.phone}::${s}`)
+      );
+    });
+  }
+
+  // Track in-file duplicates too
+  const seenInFile = new Set<string>();
+
   const rows: ParsedClientRow[] = raw.map((r, idx) => {
     const errors: string[] = [];
     const warnings: string[] = [];
@@ -199,6 +223,32 @@ export async function parseAndValidateClientCSV(file: File): Promise<ClientParse
 
     const lead_source = (r.lead_source || "").trim() || null;
 
+    // Work type
+    const work_type = ((r.work_type || "").trim() || "full_time").toLowerCase();
+    if (!VALID_CLIENT_WORK_TYPES.includes(work_type as any)) {
+      errors.push(
+        `Invalid work_type "${work_type}". Allowed: ${VALID_CLIENT_WORK_TYPES.join(", ")}`
+      );
+    }
+
+    // Hours needed (free text — typically "8", "12", "24")
+    const hours_needed = (r.hours_needed || "").trim() || "8";
+
+    // Duplicate check (phone + service) → warning, not error
+    if (phone && requirement_service) {
+      const key = `${phone}::${requirement_service}`;
+      if (dupPairs.has(key)) {
+        warnings.push(
+          `Possible duplicate: client with phone ${phone} already has "${SERVICE_LABELS[requirement_service]}"`
+        );
+      } else if (seenInFile.has(key)) {
+        warnings.push(
+          `Possible duplicate within this file: phone ${phone} + "${SERVICE_LABELS[requirement_service]}" repeated`
+        );
+      }
+      seenInFile.add(key);
+    }
+
     return {
       rowNumber: idx + 2,
       raw: r,
@@ -212,6 +262,8 @@ export async function parseAndValidateClientCSV(file: File): Promise<ClientParse
         location,
         urgency,
         lead_source,
+        work_type,
+        hours_needed,
       },
       errors,
       warnings,
