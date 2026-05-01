@@ -63,12 +63,25 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { logoUrl, companyName } = useTheme();
   const { user, signOut } = useAuth();
+  const { role } = useUserRole();
   const [profileName, setProfileName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [collapsed, setCollapsed] = useState(() => {
     const saved = localStorage.getItem("sidebar-collapsed");
     return saved !== null ? saved === "true" : true; // default collapsed
   });
+
+  // Filter nav items by role
+  const visibleGroups = navGroups
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((it) => !it.roles || it.roles.includes(role)),
+    }))
+    .filter((g) => g.items.length > 0);
+
+  const flatItems = visibleGroups.flatMap((g) => g.items);
+  const mobileMainItems = flatItems.slice(0, 4);
+  const mobileMoreItems = flatItems.slice(4);
 
   useEffect(() => {
     localStorage.setItem("sidebar-collapsed", String(collapsed));
@@ -126,34 +139,44 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <nav className="flex flex-1 flex-col gap-0.5 p-1.5 overflow-y-auto">
-          {navItems.map((item) => {
-            const isActive = pathname === item.path;
-            const linkContent = (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                  isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                } ${collapsed ? "justify-center px-0" : ""}`}
-              >
-                <item.icon className="h-4 w-4 shrink-0" />
-                {!collapsed && <span>{item.label}</span>}
-              </Link>
-            );
+        <nav className="flex flex-1 flex-col gap-1 p-1.5 overflow-y-auto">
+          {visibleGroups.map((group, gi) => (
+            <div key={gi} className="flex flex-col gap-0.5">
+              {!collapsed && group.label && (
+                <div className="px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+                  {group.label}
+                </div>
+              )}
+              {collapsed && gi > 0 && <div className="my-1 mx-2 border-t border-border" />}
+              {group.items.map((item) => {
+                const isActive = pathname === item.path;
+                const linkContent = (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    } ${collapsed ? "justify-center px-0" : ""}`}
+                  >
+                    <item.icon className="h-4 w-4 shrink-0" />
+                    {!collapsed && <span>{item.label}</span>}
+                  </Link>
+                );
 
-            if (collapsed) {
-              return (
-                <Tooltip key={item.path} delayDuration={0}>
-                  <TooltipTrigger asChild>{linkContent}</TooltipTrigger>
-                  <TooltipContent side="right" className="text-xs">{item.label}</TooltipContent>
-                </Tooltip>
-              );
-            }
-            return linkContent;
-          })}
+                if (collapsed) {
+                  return (
+                    <Tooltip key={item.path} delayDuration={0}>
+                      <TooltipTrigger asChild>{linkContent}</TooltipTrigger>
+                      <TooltipContent side="right" className="text-xs">{item.label}</TooltipContent>
+                    </Tooltip>
+                  );
+                }
+                return linkContent;
+              })}
+            </div>
+          ))}
         </nav>
 
         {/* User section */}
