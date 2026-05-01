@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { format, startOfDay, endOfDay, subDays, startOfMonth, endOfMonth, startOfYesterday, endOfYesterday } from "date-fns";
 import * as XLSX from "xlsx";
@@ -15,6 +15,11 @@ import { FileUp, Download, Users, UserPlus, CalendarIcon, Loader2, FileText } fr
 
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import {
+  defaultExportFieldConfig,
+  filterRowByConfig,
+  type ExportFieldConfig,
+} from "@/lib/exportFields";
 
 type EntityType = "maids" | "clients";
 type FormatType = "csv" | "xlsx";
@@ -120,6 +125,27 @@ export default function ImportExport() {
   const [fmt, setFmt] = useState<FormatType>("csv");
   const [includeRequirements, setIncludeRequirements] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [fieldConfig, setFieldConfig] = useState<ExportFieldConfig>(defaultExportFieldConfig());
+
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase
+        .from("company_settings")
+        .select("export_field_config")
+        .limit(1)
+        .maybeSingle();
+      const stored = (data?.export_field_config as ExportFieldConfig) || null;
+      if (stored) {
+        // Merge over defaults so unknown/new fields stay enabled.
+        const defaults = defaultExportFieldConfig();
+        const merged: ExportFieldConfig = { ...defaults };
+        for (const ent of Object.keys(defaults) as Array<keyof typeof defaults>) {
+          merged[ent] = { ...defaults[ent], ...(stored[ent] || {}) };
+        }
+        setFieldConfig(merged);
+      }
+    })();
+  }, []);
 
   const dateLabel = useMemo(() => {
     if (!from && !to) return "All time";
