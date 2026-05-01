@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { FieldOptionsProvider } from "@/hooks/useFieldOptions";
 import { AuthProvider } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import RoleGuard from "@/components/RoleGuard";
 import FloatingChatButton from "@/components/layout/FloatingChatButton";
 
 import Login from "./pages/Login";
@@ -64,7 +65,7 @@ const App = () => (
                 <Route path="/client/:id" element={<ProtectedRoute><ClientProfile /></ProtectedRoute>} />
                 <Route path="/chat" element={<ProtectedRoute><ChatAssistant /></ProtectedRoute>} />
                 <Route path="/upload" element={<ProtectedRoute><BulkUpload /></ProtectedRoute>} />
-                <Route path="/import/maids" element={<ProtectedRoute><MaidImport /></ProtectedRoute>} />
+                <Route path="/import/maids" element={<ProtectedRoute><RoleGuard allow={["admin", "manager_head", "manager"]}><MaidImport /></RoleGuard></ProtectedRoute>} />
                 <Route path="/admin/settings" element={<ProtectedRoute><AdminSettings /></ProtectedRoute>} />
                 <Route path="/admin/logs" element={<ProtectedRoute><ActivityLogs /></ProtectedRoute>} />
                 <Route path="/admin/messages" element={<ProtectedRoute><MessageLogs /></ProtectedRoute>} />
