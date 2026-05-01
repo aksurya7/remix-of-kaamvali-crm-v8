@@ -1,8 +1,10 @@
+import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useProfileConfig } from "@/hooks/useProfileConfig";
 import { resolveField, shapeOf } from "@/lib/profileFieldResolver";
 import { isCouple } from "@/lib/coupleDisplay";
+import { useSkills } from "@/hooks/useSkills";
 import ProfileHero from "./ProfileHero";
 import CoupleCard from "./CoupleCard";
 import SkillGroups from "./SkillGroups";
