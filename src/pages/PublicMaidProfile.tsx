@@ -1,22 +1,11 @@
 import { useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, Copy, Share2, Phone, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { getWhatsAppLink } from "@/lib/whatsappUtils";
 import DynamicProfile from "@/components/profile/DynamicProfile";
-
-interface PublicFields {
-  name?: boolean;
-  location?: boolean;
-  skills?: boolean;
-  salary?: boolean;
-  photo?: boolean;
-  experience?: boolean;
-}
 
 export default function PublicMaidProfile() {
   const { id } = useParams();
@@ -128,14 +117,5 @@ export default function PublicMaidProfile() {
   );
 }
 
-function DetailCompact({ icon, label, value, className = "" }: { icon: React.ReactNode; label: string; value: string; className?: string }) {
-  return (
-    <div className={`flex items-start gap-1.5 ${className}`}>
-      <span className="text-muted-foreground mt-0.5 shrink-0">{icon}</span>
-      <div className="min-w-0">
-        <p className="text-[9px] text-muted-foreground uppercase tracking-wider">{label}</p>
-        <p className="text-xs font-medium text-foreground truncate">{value}</p>
-      </div>
-    </div>
-  );
 }
+
