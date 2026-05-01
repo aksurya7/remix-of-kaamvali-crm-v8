@@ -43,6 +43,7 @@ const navGroups: NavGroup[] = [
     label: "Data Management",
     items: [
       { path: "/import/maids", label: "Import Maids", icon: FileUp, roles: ["admin", "manager_head", "manager"] },
+      { path: "/import/clients", label: "Import Clients", icon: FileUp, roles: ["admin", "manager_head", "manager"] },
       { path: "/upload", label: "Export Data", icon: Download, roles: ["admin", "manager_head", "manager"] },
     ],
   },
