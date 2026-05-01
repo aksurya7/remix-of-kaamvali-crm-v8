@@ -16,9 +16,10 @@ import { FileUp, Download, Users, UserPlus, CalendarIcon, Loader2, FileText } fr
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import {
-  defaultExportFieldConfig,
   filterRowByConfig,
-  type ExportFieldConfig,
+  normalizeProfiles,
+  seedProfiles,
+  type ExportFieldProfile,
 } from "@/lib/exportFields";
 
 type EntityType = "maids" | "clients";
@@ -125,27 +126,26 @@ export default function ImportExport() {
   const [fmt, setFmt] = useState<FormatType>("csv");
   const [includeRequirements, setIncludeRequirements] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [fieldConfig, setFieldConfig] = useState<ExportFieldConfig>(defaultExportFieldConfig());
+  const [profiles, setProfiles] = useState<ExportFieldProfile[]>(seedProfiles());
+  const [profileId, setProfileId] = useState<string>("");
 
   useEffect(() => {
     (async () => {
       const { data } = await supabase
         .from("company_settings")
-        .select("export_field_config")
+        .select("export_field_profiles, export_field_config")
         .limit(1)
         .maybeSingle();
-      const stored = (data?.export_field_config as ExportFieldConfig) || null;
-      if (stored) {
-        // Merge over defaults so unknown/new fields stay enabled.
-        const defaults = defaultExportFieldConfig();
-        const merged: ExportFieldConfig = { ...defaults };
-        for (const ent of Object.keys(defaults) as Array<keyof typeof defaults>) {
-          merged[ent] = { ...defaults[ent], ...(stored[ent] || {}) };
-        }
-        setFieldConfig(merged);
-      }
+      const list = normalizeProfiles(data?.export_field_profiles, data?.export_field_config);
+      setProfiles(list);
+      setProfileId(list[0]?.id ?? "");
     })();
   }, []);
+
+  const activeConfig = useMemo(
+    () => profiles.find((p) => p.id === profileId)?.config ?? profiles[0]?.config ?? {},
+    [profiles, profileId],
+  );
 
   const dateLabel = useMemo(() => {
     if (!from && !to) return "All time";
