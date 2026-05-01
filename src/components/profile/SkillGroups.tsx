@@ -1,8 +1,9 @@
 import { CheckCircle2, Circle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { SkillGroup, CoupleSkills } from "@/lib/profileFieldResolver";
 
-// Friendly service label mapping (resolver returns "House Maid" etc.)
+// Friendly service label mapping
 const FRIENDLY: Record<string, string> = {
   "House Maid": "cleaning",
   "Cook": "cooking",
@@ -17,7 +18,18 @@ const FRIENDLY: Record<string, string> = {
   patient_care: "patient care",
 };
 
+const SERVICE_TITLE: Record<string, string> = {
+  "House Maid": "House Maid Skills",
+  "Cook": "Cook Skills",
+  "Babysitter": "Babysitter Skills",
+  "Patient Care": "Patient Care Skills",
+  "Elder Care": "Elder Care Skills",
+  "Japa Maid": "Japa Maid Skills",
+  "Housekeeping": "Housekeeping Skills",
+};
+
 const friendlyService = (k: string) => FRIENDLY[k] || k.toLowerCase();
+const serviceTitle = (k: string) => SERVICE_TITLE[k] || `${k} Skills`;
 
 type GroupValue = string[] | SkillGroup;
 
@@ -28,7 +40,9 @@ function normalize(v: GroupValue): { selected: string[]; all: string[] } {
   return { selected, all };
 }
 
-function PersonGroups({
+/* ---------------- INTERNAL VIEW ---------------- */
+
+function PersonGroupsInternal({
   personName,
   groups,
 }: {
@@ -86,29 +100,94 @@ function PersonGroups({
   );
 }
 
+/* ---------------- CLIENT VIEW ---------------- */
+
+function ClientChipsByService({
+  groupsByService,
+}: {
+  groupsByService: Record<string, string[]>;
+}) {
+  const entries = Object.entries(groupsByService).filter(([, v]) => v.length > 0);
+  if (!entries.length) return null;
+
+  return (
+    <div className="space-y-4">
+      {entries.map(([cat, skills]) => (
+        <div key={cat}>
+          <h4 className="text-sm font-semibold text-foreground mb-2">
+            {serviceTitle(cat)}
+          </h4>
+          <div className="flex flex-wrap gap-1.5">
+            {skills.map((s) => (
+              <Badge
+                key={s}
+                variant="secondary"
+                className="rounded-full px-3 py-1 text-xs font-normal bg-secondary/60 border-0"
+              >
+                {s}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------------- PUBLIC ---------------- */
+
 export default function SkillGroups({
   groups,
   coupleSkills,
+  viewer = "internal",
 }: {
   groups?: Record<string, GroupValue>;
   coupleSkills?: CoupleSkills;
+  viewer?: "internal" | "client";
 }) {
+  // CLIENT mode → only selected skills, chips, combined for couples
+  if (viewer === "client") {
+    const merged: Record<string, Set<string>> = {};
+    const addGroups = (gs?: Record<string, GroupValue>) => {
+      if (!gs) return;
+      for (const [cat, raw] of Object.entries(gs)) {
+        const { selected } = normalize(raw);
+        if (!selected.length) continue;
+        (merged[cat] ||= new Set());
+        selected.forEach((s) => merged[cat].add(s));
+      }
+    };
+
+    if (coupleSkills) {
+      addGroups(coupleSkills.primary?.groups);
+      addGroups(coupleSkills.partner?.groups);
+    } else if (groups) {
+      addGroups(groups);
+    }
+
+    const out: Record<string, string[]> = {};
+    for (const [cat, set] of Object.entries(merged)) {
+      out[cat] = Array.from(set).sort((a, b) => a.localeCompare(b));
+    }
+    return <ClientChipsByService groupsByService={out} />;
+  }
+
+  // INTERNAL mode (default)
   if (coupleSkills) {
     const { primary, partner } = coupleSkills;
     const showPartner = partner && Object.keys(partner.groups || {}).length > 0;
     return (
       <div className="space-y-5">
-        <PersonGroups personName={primary.name} groups={primary.groups} />
+        <PersonGroupsInternal personName={primary.name} groups={primary.groups} />
         {showPartner && (
           <>
             <hr className="border-t border-border my-2" />
-            <PersonGroups personName={partner!.name} groups={partner!.groups} />
+            <PersonGroupsInternal personName={partner!.name} groups={partner!.groups} />
           </>
         )}
       </div>
     );
   }
-  if (groups) return <PersonGroups groups={groups} />;
+  if (groups) return <PersonGroupsInternal groups={groups} />;
   return null;
 }
-
