@@ -21,6 +21,12 @@ import { displayName, isCouple, flattenSkills } from "@/lib/coupleDisplay";
 
 export type SkillGroup = { selected: string[]; all?: string[] };
 
+/** Couple-aware skill bundle — UI renders two named blocks. */
+export type CoupleSkills = {
+  primary: { name?: string; groups: Record<string, SkillGroup> };
+  partner?: { name?: string; groups: Record<string, SkillGroup> };
+};
+
 export type ResolvedValue =
   | string
   | number
@@ -28,6 +34,7 @@ export type ResolvedValue =
   | null
   | string[]
   | { groups: Record<string, string[] | SkillGroup> }
+  | { coupleSkills: CoupleSkills }
   | { kv: Array<{ label: string; value: string }> }
   | { items: Array<{ label: string; url?: string; type?: string }> };
 
