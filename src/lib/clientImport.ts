@@ -18,6 +18,8 @@ export const CLIENT_IMPORT_COLUMNS = [
   "lead_source",
   "work_type",
   "hours_needed",
+  "payment_screenshot_url",
+  "contract_document_url",
 ] as const;
 
 export type ClientImportColumn = (typeof CLIENT_IMPORT_COLUMNS)[number];
@@ -59,6 +61,8 @@ export interface ParsedClientRow {
     lead_source: string | null;
     work_type: string;
     hours_needed: string;
+    payment_screenshot_url: string | null;
+    contract_document_url: string | null;
   };
   errors: string[];
   warnings: string[];
@@ -78,6 +82,15 @@ export interface ClientParseSummary {
 // ---------- Helpers ----------
 const normPhone = (v: string): string => v.replace(/\D/g, "");
 const isPhone = (v: string): boolean => /^[6-9]\d{9}$/.test(normPhone(v));
+const isUrl = (v: string): boolean => {
+  if (!v) return false;
+  try {
+    const u = new URL(v);
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
 
 const splitPipe = (v?: string): string[] =>
   (v || "")
