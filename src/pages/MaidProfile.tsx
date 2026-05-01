@@ -190,17 +190,17 @@ export default function MaidProfile() {
           )}
         </div>
 
-        {/* Dynamic profile: hero, identity, skills (grouped), cook details, documents, etc. */}
-        <div className="mb-3">
-          <DynamicProfile entity={maid} entityType="maid" viewer="internal" canDownloadDocs={canDownloadDocs} />
-        </div>
-
-        {/* Profile completion (preserved) */}
+        {/* Profile completion (just below hero/badges) */}
         <Card className="mb-3">
           <CardContent className="p-4">
             <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} />
           </CardContent>
         </Card>
+
+        {/* Dynamic profile: hero, identity, skills (grouped), cook details, documents, etc. */}
+        <div className="mb-3">
+          <DynamicProfile entity={maid} entityType="maid" viewer="internal" canDownloadDocs={canDownloadDocs} />
+        </div>
 
 
         <Card className="mb-3">

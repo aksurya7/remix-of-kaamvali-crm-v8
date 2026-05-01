@@ -21,6 +21,12 @@ import { displayName, isCouple, flattenSkills } from "@/lib/coupleDisplay";
 
 export type SkillGroup = { selected: string[]; all?: string[] };
 
+/** Couple-aware skill bundle — UI renders two named blocks. */
+export type CoupleSkills = {
+  primary: { name?: string; groups: Record<string, SkillGroup> };
+  partner?: { name?: string; groups: Record<string, SkillGroup> };
+};
+
 export type ResolvedValue =
   | string
   | number
@@ -28,6 +34,7 @@ export type ResolvedValue =
   | null
   | string[]
   | { groups: Record<string, string[] | SkillGroup> }
+  | { coupleSkills: CoupleSkills }
   | { kv: Array<{ label: string; value: string }> }
   | { items: Array<{ label: string; url?: string; type?: string }> };
 
@@ -99,36 +106,42 @@ export function resolveField(
         ? svcLabel(entity.primary_service || entity.service_type)
         : null;
 
-    // ---------- Skills (grouped by service) ----------
+    // ---------- Skills (couple-aware, grouped by service) ----------
     case "skills": {
-      const skills: Record<string, string[]> | null = entity.skills || null;
-      if (!skills || typeof skills !== "object") return null;
       const master = ctx.masterSkillsByService || {};
-      const groups: Record<string, SkillGroup> = {};
-
       const toGroup = (svcKey: string, selected: string[]): SkillGroup => {
         const all = master[svcKey];
         if (!all || !all.length) return { selected };
-        // Union: master + any selected not in master (preserve custom entries)
         const union = Array.from(new Set([...all, ...selected]));
         return { selected, all: union };
       };
-
-      for (const [svc, list] of Object.entries(skills)) {
-        if (Array.isArray(list) && list.length) {
-          groups[svcLabel(svc)] = toGroup(svc, list as string[]);
-        }
-      }
-      // Couple: merge worker B skills under "Partner — <Service>" labels
-      if (isCouple(entity) && entity.partner_skills_detailed) {
-        for (const [svc, list] of Object.entries(entity.partner_skills_detailed as any)) {
+      const buildGroups = (src: any): Record<string, SkillGroup> => {
+        if (!src || typeof src !== "object") return {};
+        const out: Record<string, SkillGroup> = {};
+        for (const [svc, list] of Object.entries(src)) {
           if (svc === "__meta") continue;
-          if (Array.isArray(list) && (list as any[]).length) {
-            groups[`Partner — ${svcLabel(svc)}`] = toGroup(svc, list as string[]);
+          if (Array.isArray(list) && list.length) {
+            out[svcLabel(svc)] = toGroup(svc, list as string[]);
           }
         }
+        return out;
+      };
+
+      const primaryGroups = buildGroups(entity.skills);
+
+      if (isCouple(entity)) {
+        const partnerGroups = buildGroups(entity.partner_skills_detailed);
+        const hasAny = Object.keys(primaryGroups).length || Object.keys(partnerGroups).length;
+        if (!hasAny) return null;
+        return {
+          coupleSkills: {
+            primary: { name: entity.name || "Worker A", groups: primaryGroups },
+            partner: { name: entity.partner_name || "Partner", groups: partnerGroups },
+          },
+        };
       }
-      return Object.keys(groups).length ? { groups } : null;
+
+      return Object.keys(primaryGroups).length ? { groups: primaryGroups } : null;
     }
 
     case "skills_flat":
@@ -322,10 +335,30 @@ export function resolveField(
       return kv.length ? { kv } : null;
     }
 
+    // ---------- Boolean flags → meaningful text or hidden ----------
+    case "pet_friendly":
+      return entity.pet_friendly ? "Pet friendly" : null;
+    case "negotiable":
+    case "salary_negotiable":
+      return entity.salary_negotiable || entity.negotiable ? "Salary negotiable" : null;
+    case "both_live_in":
+      return entity.both_live_in ? "Both partners live-in" : null;
+    case "available_now":
+      return entity.available_now ? "Available now" : null;
+    case "has_passport":
+      return entity.has_passport ? "Has passport" : null;
+    case "willing_to_travel":
+      return entity.willing_to_travel ? "Willing to travel" : null;
+    case "is_vaccinated":
+      return entity.is_vaccinated ? "Vaccinated" : null;
+
     // ---------- Generic fallback ----------
     default: {
       const v = getNested(entity, field_key);
       if (v == null || v === "") return null;
+      // Hide raw booleans by default — they should have explicit cases above
+      // or be configured with a label_override in profile_fields.
+      if (typeof v === "boolean") return v ? "Yes" : null;
       return v;
     }
   }
@@ -340,13 +373,19 @@ function getNested(obj: any, path: string): any {
 /**
  * Detect the resolved value's shape — useful for UI branching.
  */
-export type ResolvedShape = "empty" | "scalar" | "list" | "groups" | "kv" | "items";
+export type ResolvedShape = "empty" | "scalar" | "list" | "groups" | "coupleSkills" | "kv" | "items";
 
 export function shapeOf(v: ResolvedValue): ResolvedShape {
   if (v == null || v === "") return "empty";
   if (Array.isArray(v)) return v.length ? "list" : "empty";
   if (typeof v === "object") {
     if ("groups" in v) return Object.keys(v.groups).length ? "groups" : "empty";
+    if ("coupleSkills" in v) {
+      const cs = (v as any).coupleSkills as CoupleSkills;
+      const a = Object.keys(cs.primary?.groups || {}).length;
+      const b = Object.keys(cs.partner?.groups || {}).length;
+      return a + b > 0 ? "coupleSkills" : "empty";
+    }
     if ("kv" in v) return v.kv.length ? "kv" : "empty";
     if ("items" in v) return v.items.length ? "items" : "empty";
   }
