@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import { supabase } from "@/integrations/supabase/client";
 import { ServiceType, SERVICE_LABELS } from "@/types/maid";
+import { loadGlobalMapper, logImport } from "./importGlobals";
 
 // ---------- Strict schema ----------
 export const CLIENT_IMPORT_COLUMNS = [
@@ -312,6 +313,7 @@ export async function parseAndValidateClientCSV(file: File): Promise<ClientParse
 // ---------- Insert ----------
 export interface ClientImportResult {
   inserted: number;
+  updated: number;
   requirementsCreated: number;
   failed: { rowNumber: number; message: string }[];
   suggestionsLogged: number;
@@ -323,9 +325,24 @@ export async function importValidClientRows(
   const valid = rows.filter((r) => r.isValid);
   const failed: ClientImportResult["failed"] = [];
   let inserted = 0;
+  let updated = 0;
   let requirementsCreated = 0;
 
-  // Suggestions
+  // Global mapper for area canonicalization + suggestion logging.
+  const mapper = await loadGlobalMapper();
+
+  // Pre-fetch existing clients by phone for UPSERT behavior.
+  const phones = Array.from(new Set(valid.map((r) => r.data.phone).filter(Boolean)));
+  const existingByPhone = new Map<string, string>(); // phone -> client id
+  if (phones.length > 0) {
+    const { data: existing } = await supabase
+      .from("clients")
+      .select("id, phone")
+      .in("phone", phones);
+    (existing || []).forEach((c: any) => existingByPhone.set(c.phone, c.id));
+  }
+
+  // Suggestions for unknown skills
   const suggestionMap = new Map<string, { service: ServiceType; name: string }>();
   valid.forEach((r) =>
     r.unknownSkills.forEach((u) => {
@@ -351,11 +368,18 @@ export async function importValidClientRows(
   for (const r of valid) {
     const d = r.data;
 
-    // 1) Insert client
+    // Canonicalize location against global areas; record unknowns as suggestions.
+    let location = d.location;
+    if (location) {
+      const canonical = mapper.resolve("area", location);
+      if (canonical) location = canonical;
+      else mapper.recordUnknown("area", location);
+    }
+
     const clientPayload: any = {
       client_name: d.client_name,
       phone: d.phone,
-      location: d.location,
+      location,
       services_needed: d.requirement_service ? [d.requirement_service] : [],
       primary_service: d.requirement_service,
       budget_min: d.budget_min ?? 0,
@@ -369,24 +393,45 @@ export async function importValidClientRows(
       pipeline_stage: "fresh",
     };
 
-    const { data: clientRow, error: clientErr } = await supabase
-      .from("clients")
-      .insert(clientPayload)
-      .select("id")
-      .single();
-
-    if (clientErr || !clientRow) {
-      failed.push({ rowNumber: r.rowNumber, message: clientErr?.message || "Client insert failed" });
-      continue;
+    let clientId: string | null = null;
+    const existingId = existingByPhone.get(d.phone);
+    if (existingId) {
+      // UPSERT: update existing client by phone (don't reset status/pipeline).
+      const { status: _s, pipeline_stage: _p, ...updatePayload } = clientPayload;
+      const { error: updErr } = await supabase
+        .from("clients")
+        .update(updatePayload)
+        .eq("id", existingId);
+      if (updErr) {
+        failed.push({ rowNumber: r.rowNumber, message: updErr.message });
+        continue;
+      }
+      clientId = existingId;
+      updated++;
+    } else {
+      const { data: clientRow, error: clientErr } = await supabase
+        .from("clients")
+        .insert(clientPayload)
+        .select("id, phone")
+        .single();
+      if (clientErr || !clientRow) {
+        failed.push({
+          rowNumber: r.rowNumber,
+          message: clientErr?.message || "Client insert failed",
+        });
+        continue;
+      }
+      clientId = clientRow.id;
+      inserted++;
+      existingByPhone.set(d.phone, clientRow.id);
     }
-    inserted++;
 
-    // 2) Insert requirement linked to client
-    if (d.requirement_service) {
+    // Insert requirement linked to client (always added — represents a new ask).
+    if (clientId && d.requirement_service) {
       const reqPayload: any = {
-        client_id: clientRow.id,
+        client_id: clientId,
         service_type: d.requirement_service,
-        location: d.location,
+        location: location || d.location,
         budget_min: d.budget_min ?? 0,
         budget_max: d.budget_max ?? 0,
         hours_needed: d.hours_needed || "8",
@@ -400,7 +445,7 @@ export async function importValidClientRows(
       if (reqErr) {
         failed.push({
           rowNumber: r.rowNumber,
-          message: `Client created, requirement failed: ${reqErr.message}`,
+          message: `Client saved, requirement failed: ${reqErr.message}`,
         });
       } else {
         requirementsCreated++;
@@ -408,7 +453,20 @@ export async function importValidClientRows(
     }
   }
 
-  return { inserted, requirementsCreated, failed, suggestionsLogged };
+  suggestionsLogged += await mapper.flushSuggestions("CSV Import - Clients");
+
+  await logImport({
+    entity: "client",
+    rows_total: rows.length,
+    rows_success: inserted + updated,
+    rows_failed: failed.length,
+    rows_updated: updated,
+    suggestions_logged: suggestionsLogged,
+    created_by: "CSV Import",
+    notes: `${inserted} new, ${updated} updated, ${requirementsCreated} requirements`,
+  });
+
+  return { inserted, updated, requirementsCreated, failed, suggestionsLogged };
 }
 
 // ---------- Template ----------
