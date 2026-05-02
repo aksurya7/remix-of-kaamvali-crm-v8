@@ -73,6 +73,7 @@ export interface ParsedRow {
   data: {
     name: string;
     phone: string;
+    phone_original?: string;
     services: ServiceType[];
     skills: Partial<Record<ServiceType, string[]>>;
     work_type: string | null;
@@ -376,6 +377,7 @@ export async function validateMaidRows(raw: RawRow[]): Promise<ParseSummary> {
       data: {
         name,
         phone,
+        phone_original: phoneRaw,
         services,
         skills,
         work_type,
