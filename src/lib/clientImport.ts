@@ -177,7 +177,7 @@ export async function validateClientRows(raw: RawRow[]): Promise<ClientParseSumm
     const unknownSkills: ParsedClientRow["unknownSkills"] = [];
 
     const client_name = (r.client_name || "").trim();
-    if (!client_name) errors.push("client_name is required");
+    if (!client_name) warnings.push("Client name is missing (recommended)");
     if (client_name.length > 100) errors.push("client_name too long (max 100)");
 
     const phoneRaw = (r.phone || "").trim();
