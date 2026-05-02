@@ -623,17 +623,22 @@ export default function ImportExport() {
                 </Select>
               </div>
 
-              <Button onClick={handleExport} disabled={loading} className="w-full">
+              <Button onClick={handleExport} disabled={loading || !profileId} className="w-full">
                 {loading ? (
                   <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Preparing…</>
                 ) : (
                   <><FileText className="mr-2 h-4 w-4" /> Download File</>
                 )}
               </Button>
+              <p className="px-1 text-[11px] text-muted-foreground">
+                Exports over {ASYNC_THRESHOLD.toLocaleString()} rows queue automatically — track them below.
+              </p>
             </CardContent>
+            )}
           </Card>
         </div>
 
+        <ExportJobsHistory refreshKey={historyKey} />
         <ImportHistory />
       </div>
     </AppLayout>
