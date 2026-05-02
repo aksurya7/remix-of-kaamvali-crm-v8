@@ -221,7 +221,7 @@ export async function validateMaidRows(raw: RawRow[]): Promise<ParseSummary> {
     const unknownSkills: ParsedRow["unknownSkills"] = [];
 
     const name = (r.name || "").trim();
-    if (!name) errors.push("Name is required");
+    if (!name) warnings.push("Name is missing (recommended)");
     if (name.length > 100) errors.push("Name too long (max 100)");
 
     const phoneRaw = (r.phone || "").trim();
