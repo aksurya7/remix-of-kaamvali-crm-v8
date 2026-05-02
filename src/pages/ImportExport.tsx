@@ -445,20 +445,30 @@ export default function ImportExport() {
 
         <div className="grid gap-4 md:grid-cols-2">
           {/* Import */}
-          <Card>
+          <Card className={!perms.can_import ? "opacity-60" : ""}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <FileUp className="h-4 w-4 text-primary" /> Import Data
+                {!perms.can_import && <Lock className="ml-auto h-3.5 w-3.5 text-muted-foreground" />}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <p className="text-xs text-muted-foreground">Bulk-create records from a validated CSV file.</p>
-              <Button variant="outline" className="w-full justify-start" onClick={() => navigate("/import/maids")}>
-                <UserPlus className="mr-2 h-4 w-4" /> Import Maids
-              </Button>
-              <Button variant="outline" className="w-full justify-start" onClick={() => navigate("/import/clients")}>
-                <Users className="mr-2 h-4 w-4" /> Import Clients
-              </Button>
+              {perms.can_import ? (
+                <>
+                  <p className="text-xs text-muted-foreground">Bulk-create records from a validated CSV file.</p>
+                  <Button variant="outline" className="w-full justify-start" onClick={() => navigate("/import/maids")}>
+                    <UserPlus className="mr-2 h-4 w-4" /> Import Maids
+                  </Button>
+                  <Button variant="outline" className="w-full justify-start" onClick={() => navigate("/import/clients")}>
+                    <Users className="mr-2 h-4 w-4" /> Import Clients
+                  </Button>
+                </>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Your role does not have import access. Ask an admin to enable it under
+                  Admin Settings → Role Permissions.
+                </p>
+              )}
             </CardContent>
           </Card>
 
