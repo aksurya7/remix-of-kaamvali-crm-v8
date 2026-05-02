@@ -122,6 +122,7 @@ function downloadXLSX(rows: Record<string, any>[], filename: string, sheetName: 
 export default function ImportExport() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const perms = usePermissions();
 
   // Export state
   const [entity, setEntity] = useState<EntityType>("maids");
@@ -134,6 +135,7 @@ export default function ImportExport() {
   const [loading, setLoading] = useState(false);
   const [profiles, setProfiles] = useState<ExportFieldProfile[]>(seedProfiles());
   const [profileId, setProfileId] = useState<string>("");
+  const [historyKey, setHistoryKey] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -148,8 +150,26 @@ export default function ImportExport() {
     })();
   }, []);
 
+  // Profiles allowed for the current role
+  const visibleProfiles = useMemo(
+    () => profiles.filter((p) => perms.canUseProfile(p.id)),
+    [profiles, perms],
+  );
+
+  // If selected profile becomes unavailable, fall back to first allowed
+  useEffect(() => {
+    if (!profileId) return;
+    if (!visibleProfiles.find((p) => p.id === profileId)) {
+      setProfileId(visibleProfiles[0]?.id ?? "");
+    }
+  }, [visibleProfiles, profileId]);
+
   const activeConfig = useMemo(
     () => profiles.find((p) => p.id === profileId)?.config ?? profiles[0]?.config ?? {},
+    [profiles, profileId],
+  );
+  const activeProfile = useMemo(
+    () => profiles.find((p) => p.id === profileId),
     [profiles, profileId],
   );
 
