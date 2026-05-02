@@ -473,22 +473,31 @@ export default function ImportExport() {
           </Card>
 
           {/* Export */}
-          <Card>
+          <Card className={!perms.can_export ? "opacity-60" : ""}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <Download className="h-4 w-4 text-primary" /> Export Data
+                {!perms.can_export && <Lock className="ml-auto h-3.5 w-3.5 text-muted-foreground" />}
               </CardTitle>
             </CardHeader>
+            {!perms.can_export ? (
+              <CardContent>
+                <p className="text-xs text-muted-foreground">
+                  Your role does not have export access. Ask an admin to enable it under
+                  Admin Settings → Role Permissions.
+                </p>
+              </CardContent>
+            ) : (
             <CardContent className="space-y-3">
               {/* Profile */}
               <div className="space-y-1">
                 <Label className="text-xs">Export profile</Label>
                 <Select value={profileId} onValueChange={setProfileId}>
                   <SelectTrigger className="h-9">
-                    <SelectValue />
+                    <SelectValue placeholder={visibleProfiles.length ? "Select profile" : "No profiles available"} />
                   </SelectTrigger>
                   <SelectContent>
-                    {profiles.map((p) => (
+                    {visibleProfiles.map((p) => (
                       <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
                     ))}
                   </SelectContent>
