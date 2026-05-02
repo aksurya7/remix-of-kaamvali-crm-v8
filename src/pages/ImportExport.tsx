@@ -22,6 +22,11 @@ import {
   type ExportFieldProfile,
 } from "@/lib/exportFields";
 import ImportHistory from "@/components/admin/ImportHistory";
+import ExportJobsHistory from "@/components/admin/ExportJobsHistory";
+import { usePermissions } from "@/hooks/usePermissions";
+import { Lock } from "lucide-react";
+
+const ASYNC_THRESHOLD = 5000;
 
 type EntityType = "maids" | "clients";
 type FormatType = "csv" | "xlsx";
@@ -117,6 +122,7 @@ function downloadXLSX(rows: Record<string, any>[], filename: string, sheetName: 
 export default function ImportExport() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const perms = usePermissions();
 
   // Export state
   const [entity, setEntity] = useState<EntityType>("maids");
@@ -129,6 +135,7 @@ export default function ImportExport() {
   const [loading, setLoading] = useState(false);
   const [profiles, setProfiles] = useState<ExportFieldProfile[]>(seedProfiles());
   const [profileId, setProfileId] = useState<string>("");
+  const [historyKey, setHistoryKey] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -143,8 +150,26 @@ export default function ImportExport() {
     })();
   }, []);
 
+  // Profiles allowed for the current role
+  const visibleProfiles = useMemo(
+    () => profiles.filter((p) => perms.canUseProfile(p.id)),
+    [profiles, perms],
+  );
+
+  // If selected profile becomes unavailable, fall back to first allowed
+  useEffect(() => {
+    if (!profileId) return;
+    if (!visibleProfiles.find((p) => p.id === profileId)) {
+      setProfileId(visibleProfiles[0]?.id ?? "");
+    }
+  }, [visibleProfiles, profileId]);
+
   const activeConfig = useMemo(
     () => profiles.find((p) => p.id === profileId)?.config ?? profiles[0]?.config ?? {},
+    [profiles, profileId],
+  );
+  const activeProfile = useMemo(
+    () => profiles.find((p) => p.id === profileId),
     [profiles, profileId],
   );
 
@@ -357,6 +382,39 @@ export default function ImportExport() {
       const stamp = format(new Date(), "yyyy-MM-dd");
       const base = `${baseName}_${stamp}`;
       const sheetName = entity === "clients" && includeRequirements ? "Clients+Requirements" : ENTITY_LABEL[entity];
+
+      // Auto-switch to async background job for large exports
+      if (rows.length > ASYNC_THRESHOLD) {
+        const jobEntity = entity === "clients" && includeRequirements ? "requirements" : entity;
+        const filename = `${base}.csv`;
+        const { data: job, error: jobErr } = await supabase
+          .from("export_jobs")
+          .insert({
+            entity: jobEntity,
+            profile_id: activeProfile?.id ?? null,
+            profile_name: activeProfile?.name ?? null,
+            row_count: rows.length,
+            status: "processing",
+          })
+          .select("id")
+          .single();
+        if (jobErr) throw jobErr;
+
+        // Fire-and-forget background processing
+        supabase.functions
+          .invoke("process-export", {
+            body: { job_id: job.id, entity: jobEntity, rows, filename },
+          })
+          .catch(() => {});
+
+        setHistoryKey((k) => k + 1);
+        toast({
+          title: "Large export queued",
+          description: `${rows.length.toLocaleString()} rows — processing in background. Download will appear in Export History.`,
+        });
+        return;
+      }
+
       if (fmt === "csv") {
         downloadCSV(rows, `${base}.csv`);
       } else {
@@ -387,40 +445,59 @@ export default function ImportExport() {
 
         <div className="grid gap-4 md:grid-cols-2">
           {/* Import */}
-          <Card>
+          <Card className={!perms.can_import ? "opacity-60" : ""}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <FileUp className="h-4 w-4 text-primary" /> Import Data
+                {!perms.can_import && <Lock className="ml-auto h-3.5 w-3.5 text-muted-foreground" />}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <p className="text-xs text-muted-foreground">Bulk-create records from a validated CSV file.</p>
-              <Button variant="outline" className="w-full justify-start" onClick={() => navigate("/import/maids")}>
-                <UserPlus className="mr-2 h-4 w-4" /> Import Maids
-              </Button>
-              <Button variant="outline" className="w-full justify-start" onClick={() => navigate("/import/clients")}>
-                <Users className="mr-2 h-4 w-4" /> Import Clients
-              </Button>
+              {perms.can_import ? (
+                <>
+                  <p className="text-xs text-muted-foreground">Bulk-create records from a validated CSV file.</p>
+                  <Button variant="outline" className="w-full justify-start" onClick={() => navigate("/import/maids")}>
+                    <UserPlus className="mr-2 h-4 w-4" /> Import Maids
+                  </Button>
+                  <Button variant="outline" className="w-full justify-start" onClick={() => navigate("/import/clients")}>
+                    <Users className="mr-2 h-4 w-4" /> Import Clients
+                  </Button>
+                </>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Your role does not have import access. Ask an admin to enable it under
+                  Admin Settings → Role Permissions.
+                </p>
+              )}
             </CardContent>
           </Card>
 
           {/* Export */}
-          <Card>
+          <Card className={!perms.can_export ? "opacity-60" : ""}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <Download className="h-4 w-4 text-primary" /> Export Data
+                {!perms.can_export && <Lock className="ml-auto h-3.5 w-3.5 text-muted-foreground" />}
               </CardTitle>
             </CardHeader>
+            {!perms.can_export ? (
+              <CardContent>
+                <p className="text-xs text-muted-foreground">
+                  Your role does not have export access. Ask an admin to enable it under
+                  Admin Settings → Role Permissions.
+                </p>
+              </CardContent>
+            ) : (
             <CardContent className="space-y-3">
               {/* Profile */}
               <div className="space-y-1">
                 <Label className="text-xs">Export profile</Label>
                 <Select value={profileId} onValueChange={setProfileId}>
                   <SelectTrigger className="h-9">
-                    <SelectValue />
+                    <SelectValue placeholder={visibleProfiles.length ? "Select profile" : "No profiles available"} />
                   </SelectTrigger>
                   <SelectContent>
-                    {profiles.map((p) => (
+                    {visibleProfiles.map((p) => (
                       <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
                     ))}
                   </SelectContent>
@@ -546,17 +623,22 @@ export default function ImportExport() {
                 </Select>
               </div>
 
-              <Button onClick={handleExport} disabled={loading} className="w-full">
+              <Button onClick={handleExport} disabled={loading || !profileId} className="w-full">
                 {loading ? (
                   <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Preparing…</>
                 ) : (
                   <><FileText className="mr-2 h-4 w-4" /> Download File</>
                 )}
               </Button>
+              <p className="px-1 text-[11px] text-muted-foreground">
+                Exports over {ASYNC_THRESHOLD.toLocaleString()} rows queue automatically — track them below.
+              </p>
             </CardContent>
+            )}
           </Card>
         </div>
 
+        <ExportJobsHistory refreshKey={historyKey} />
         <ImportHistory />
       </div>
     </AppLayout>

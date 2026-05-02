@@ -1019,6 +1019,54 @@ export type Database = {
           },
         ]
       }
+      export_jobs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          created_by_id: string | null
+          entity: string
+          error_message: string | null
+          file_path: string | null
+          file_url: string | null
+          id: string
+          profile_id: string | null
+          profile_name: string | null
+          row_count: number
+          status: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          created_by_id?: string | null
+          entity: string
+          error_message?: string | null
+          file_path?: string | null
+          file_url?: string | null
+          id?: string
+          profile_id?: string | null
+          profile_name?: string | null
+          row_count?: number
+          status?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          created_by_id?: string | null
+          entity?: string
+          error_message?: string | null
+          file_path?: string | null
+          file_url?: string | null
+          id?: string
+          profile_id?: string | null
+          profile_name?: string | null
+          row_count?: number
+          status?: string
+        }
+        Relationships: []
+      }
       field_suggestions: {
         Row: {
           corrected_value: string | null
@@ -2002,6 +2050,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      role_permissions: {
+        Row: {
+          allowed_profile_ids: Json
+          can_export: boolean
+          can_import: boolean
+          created_at: string
+          id: string
+          role: string
+          updated_at: string
+        }
+        Insert: {
+          allowed_profile_ids?: Json
+          can_export?: boolean
+          can_import?: boolean
+          created_at?: string
+          id?: string
+          role: string
+          updated_at?: string
+        }
+        Update: {
+          allowed_profile_ids?: Json
+          can_export?: boolean
+          can_import?: boolean
+          created_at?: string
+          id?: string
+          role?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       salary_presets: {
         Row: {
