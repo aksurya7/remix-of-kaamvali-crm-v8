@@ -406,18 +406,39 @@ export async function importValidClientRows(
     let clientId: string | null = null;
     const existingId = existingByPhone.get(d.phone);
     if (existingId) {
-      // UPSERT: update existing client by phone (don't reset status/pipeline).
-      const { status: _s, pipeline_stage: _p, ...updatePayload } = clientPayload;
-      const { error: updErr } = await supabase
-        .from("clients")
-        .update(updatePayload)
-        .eq("id", existingId);
-      if (updErr) {
-        failed.push({ rowNumber: r.rowNumber, message: updErr.message });
+      if (duplicateMode === "skip") {
+        skipped++;
         continue;
       }
-      clientId = existingId;
-      updated++;
+      if (duplicateMode === "create") {
+        const { data: clientRow, error: clientErr } = await supabase
+          .from("clients")
+          .insert(clientPayload)
+          .select("id, phone")
+          .single();
+        if (clientErr || !clientRow) {
+          failed.push({
+            rowNumber: r.rowNumber,
+            message: clientErr?.message || "Client insert failed",
+          });
+          continue;
+        }
+        clientId = clientRow.id;
+        inserted++;
+      } else {
+        // default: update existing client by phone (don't reset status/pipeline).
+        const { status: _s, pipeline_stage: _p, ...updatePayload } = clientPayload;
+        const { error: updErr } = await supabase
+          .from("clients")
+          .update(updatePayload)
+          .eq("id", existingId);
+        if (updErr) {
+          failed.push({ rowNumber: r.rowNumber, message: updErr.message });
+          continue;
+        }
+        clientId = existingId;
+        updated++;
+      }
     } else {
       const { data: clientRow, error: clientErr } = await supabase
         .from("clients")
