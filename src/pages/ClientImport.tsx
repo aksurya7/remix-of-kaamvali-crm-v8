@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useMemo } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Upload,
@@ -13,28 +14,91 @@ import {
   FileText,
   Loader2,
   ArrowLeft,
+  Phone,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
-  parseAndValidateClientCSV,
+  validateClientRows,
   importValidClientRows,
   buildClientTemplateCSV,
   ClientParseSummary,
+  ParsedClientRow,
   ClientImportResult,
   CLIENT_IMPORT_COLUMNS,
-  VALID_REQ_SERVICES,
-  VALID_URGENCY,
-  VALID_CLIENT_WORK_TYPES,
 } from "@/lib/clientImport";
+import { parseRawFile, applyMapping, autoMap } from "@/lib/importParse";
+import FieldMappingStep from "@/components/import/FieldMappingStep";
+import DuplicateModeSelect, {
+  DuplicateMode,
+} from "@/components/import/DuplicateModeSelect";
 import { SERVICE_LABELS } from "@/types/maid";
 
-type Step = "upload" | "preview" | "done";
+type Step = "upload" | "mapping" | "preview" | "done";
+
+const FIELD_LABELS: Record<string, string> = {
+  client_name: "Client Name",
+  phone: "Phone (10-digit mobile)",
+  requirement_service: "Service Needed",
+  required_skills_house_maid: "Required — House maid skills",
+  required_skills_cook: "Required — Cook skills",
+  required_skills_babysitter: "Required — Babysitter skills",
+  required_skills_patient_care: "Required — Patient care skills",
+  budget_min: "Budget (min)",
+  budget_max: "Budget (max)",
+  location: "Location / Area",
+  urgency: "Urgency",
+  lead_source: "Lead Source",
+  work_type: "Work Type",
+  hours_needed: "Hours Needed",
+  payment_screenshot_url: "Payment Screenshot URL",
+  contract_document_url: "Contract Document URL",
+};
+
+const ALIASES: Record<string, string> = {
+  name: "client_name",
+  fullname: "client_name",
+  customer: "client_name",
+  customername: "client_name",
+  mobile: "phone",
+  mobilenumber: "phone",
+  contact: "phone",
+  whatsapp: "phone",
+  service: "requirement_service",
+  servicetype: "requirement_service",
+  category: "requirement_service",
+  area: "location",
+  city: "location",
+  budget: "budget_max",
+  minbudget: "budget_min",
+  maxbudget: "budget_max",
+  source: "lead_source",
+  leadsource: "lead_source",
+  hours: "hours_needed",
+  workhours: "hours_needed",
+  urgent: "urgency",
+};
+
+const REQUIRED_FIELDS = ["phone"];
+const RECOMMENDED_FIELDS = [
+  "client_name",
+  "requirement_service",
+  "budget_max",
+  "location",
+];
 
 export default function ClientImport() {
   const [step, setStep] = useState<Step>("upload");
   const [parsing, setParsing] = useState(false);
   const [importing, setImporting] = useState(false);
+
+  const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
+  const [rawRows, setRawRows] = useState<Record<string, string>[]>([]);
+  const [mapping, setMapping] = useState<Record<string, string>>({});
+
   const [summary, setSummary] = useState<ClientParseSummary | null>(null);
+  const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
+  const [duplicateMode, setDuplicateMode] = useState<DuplicateMode>("update");
+
   const [result, setResult] = useState<ClientImportResult | null>(null);
   const [showOnlyErrors, setShowOnlyErrors] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -45,16 +109,19 @@ export default function ClientImport() {
     if (!file) return;
     setParsing(true);
     try {
-      const s = await parseAndValidateClientCSV(file);
-      setSummary(s);
-      setStep("preview");
-      if (s.missingColumns.length > 0) {
+      const { headers, rows } = await parseRawFile(file);
+      if (headers.length === 0 || rows.length === 0) {
         toast({
-          title: "Missing required columns",
-          description: s.missingColumns.join(", "),
+          title: "Empty file",
+          description: "We could not read any rows from the file.",
           variant: "destructive",
         });
+        return;
       }
+      setCsvHeaders(headers);
+      setRawRows(rows);
+      setMapping(autoMap(headers, [...CLIENT_IMPORT_COLUMNS], ALIASES));
+      setStep("mapping");
     } catch (err: any) {
       toast({ title: "Parse failed", description: err.message, variant: "destructive" });
     } finally {
@@ -63,16 +130,46 @@ export default function ClientImport() {
     }
   };
 
+  const runValidation = async () => {
+    setParsing(true);
+    try {
+      const mapped = applyMapping(rawRows, mapping);
+      const s = await validateClientRows(mapped);
+      setSummary(s);
+      setSelectedRows(
+        new Set(s.rows.filter((r) => r.isValid).map((r) => r.rowNumber))
+      );
+      setStep("preview");
+    } catch (err: any) {
+      toast({ title: "Validation failed", description: err.message, variant: "destructive" });
+    } finally {
+      setParsing(false);
+    }
+  };
+
   const handleImport = async () => {
     if (!summary) return;
+    const rowsToImport = summary.rows.filter(
+      (r) => r.isValid && selectedRows.has(r.rowNumber)
+    );
+    if (rowsToImport.length === 0) {
+      toast({
+        title: "No rows selected",
+        description: "Tick at least one valid row to import.",
+        variant: "destructive",
+      });
+      return;
+    }
     setImporting(true);
     try {
-      const r = await importValidClientRows(summary.rows);
+      const r = await importValidClientRows(rowsToImport, { duplicateMode });
       setResult(r);
       setStep("done");
       toast({
         title: "Import complete",
-        description: `${r.inserted} new, ${r.updated} updated, ${r.requirementsCreated} requirements${
+        description: `${r.inserted} new, ${r.updated} updated${
+          r.skipped ? `, ${r.skipped} skipped` : ""
+        }, ${r.requirementsCreated} requirements${
           r.failed.length ? `, ${r.failed.length} failed` : ""
         }`,
       });
@@ -87,6 +184,10 @@ export default function ClientImport() {
     setStep("upload");
     setSummary(null);
     setResult(null);
+    setRawRows([]);
+    setCsvHeaders([]);
+    setMapping({});
+    setSelectedRows(new Set());
   };
 
   const downloadTemplate = () => {
@@ -99,42 +200,89 @@ export default function ClientImport() {
     URL.revokeObjectURL(url);
   };
 
-  const visibleRows =
-    summary?.rows.filter((r) => (showOnlyErrors ? !r.isValid : true)) || [];
+  const visibleRows = useMemo(
+    () => summary?.rows.filter((r) => (showOnlyErrors ? !r.isValid : true)) || [],
+    [summary, showOnlyErrors]
+  );
+
+  const selectedValidCount = useMemo(
+    () =>
+      summary?.rows.filter((r) => r.isValid && selectedRows.has(r.rowNumber))
+        .length || 0,
+    [summary, selectedRows]
+  );
+
+  const toggleAll = (checked: boolean) => {
+    if (!summary) return;
+    if (checked) {
+      setSelectedRows(
+        new Set(summary.rows.filter((r) => r.isValid).map((r) => r.rowNumber))
+      );
+    } else {
+      setSelectedRows(new Set());
+    }
+  };
+
+  const toggleRow = (rowNum: number, checked: boolean) => {
+    setSelectedRows((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(rowNum);
+      else next.delete(rowNum);
+      return next;
+    });
+  };
 
   return (
     <AppLayout>
       <div className="mx-auto max-w-6xl space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-foreground">Client Import (CSV)</h2>
+          <h2 className="text-xl font-bold text-foreground">Import Clients</h2>
           <Button variant="outline" size="sm" onClick={downloadTemplate}>
             <Download className="mr-2 h-4 w-4" /> Download template
           </Button>
         </div>
 
-        {/* STEP: UPLOAD */}
+        {/* Stepper */}
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <StepBadge label="1. Upload" active={step === "upload"} done={step !== "upload"} />
+          <span>→</span>
+          <StepBadge
+            label="2. Map columns"
+            active={step === "mapping"}
+            done={step === "preview" || step === "done"}
+          />
+          <span>→</span>
+          <StepBadge
+            label="3. Preview & validate"
+            active={step === "preview"}
+            done={step === "done"}
+          />
+          <span>→</span>
+          <StepBadge label="4. Done" active={step === "done"} done={false} />
+        </div>
+
         {step === "upload" && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm">Step 1 — Upload CSV</CardTitle>
+              <CardTitle className="text-sm">Step 1 — Upload your file</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <Alert>
                 <FileText className="h-4 w-4" />
-                <AlertTitle>Required columns (strict)</AlertTitle>
-                <AlertDescription className="text-xs">
-                  <code className="break-all">{CLIENT_IMPORT_COLUMNS.join(", ")}</code>
-                  <div className="mt-2 space-y-0.5">
-                    <div>• <b>requirement_service</b> — one of: {VALID_REQ_SERVICES.join(" | ")}</div>
-                    <div>• <b>required_skills_*</b> — pipe-separated, only the column for the selected service is used</div>
-                    <div>• <b>budget_min / budget_max</b> — numbers; min ≤ max</div>
-                    <div>• <b>urgency</b> — {VALID_URGENCY.join(" | ")} (default: normal)</div>
-                    <div>• <b>lead_source</b> — free text (optional)</div>
-                    <div>• <b>work_type</b> — {VALID_CLIENT_WORK_TYPES.join(" | ")} (default: full_time)</div>
-                    <div>• <b>hours_needed</b> — e.g. 4, 8, 12, 24 (default: 8)</div>
-                    <div>• <b>payment_screenshot_url / contract_document_url</b> — http(s) URL (invalid → warning, skipped)</div>
-                    <div>• Duplicate check: same phone + same service → warning (row still imports)</div>
-                    <div>• Each row creates 1 client + 1 requirement</div>
+                <AlertTitle>What you need</AlertTitle>
+                <AlertDescription className="text-xs space-y-1">
+                  <div>• A CSV or Excel (.xlsx) file with one row per client / requirement.</div>
+                  <div>
+                    • <b>Phone is the only mandatory column</b> — rows without a
+                    valid phone will be blocked.
+                  </div>
+                  <div>
+                    • Client name, service, budget etc. are recommended but not
+                    blocking.
+                  </div>
+                  <div>
+                    • Don't worry about column names — the next step lets you
+                    map them.
                   </div>
                 </AlertDescription>
               </Alert>
@@ -149,12 +297,12 @@ export default function ClientImport() {
                   <Upload className="h-8 w-8 text-muted-foreground" />
                 )}
                 <p className="text-sm text-muted-foreground">
-                  {parsing ? "Parsing & validating…" : "Click to select your CSV file"}
+                  {parsing ? "Reading file…" : "Click to select CSV or Excel file"}
                 </p>
                 <input
                   ref={fileRef}
                   type="file"
-                  accept=".csv,text/csv"
+                  accept=".csv,text/csv,.xlsx,.xls"
                   className="hidden"
                   onChange={handleFile}
                 />
@@ -163,13 +311,28 @@ export default function ClientImport() {
           </Card>
         )}
 
-        {/* STEP: PREVIEW */}
+        {step === "mapping" && (
+          <FieldMappingStep
+            csvHeaders={csvHeaders}
+            sampleRow={rawRows[0]}
+            canonicalFields={[...CLIENT_IMPORT_COLUMNS]}
+            fieldLabels={FIELD_LABELS}
+            requiredFields={REQUIRED_FIELDS}
+            recommendedFields={RECOMMENDED_FIELDS}
+            mapping={mapping}
+            onChange={setMapping}
+            onBack={reset}
+            onNext={runValidation}
+            rowCount={rawRows.length}
+          />
+        )}
+
         {step === "preview" && summary && (
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-sm">Step 2 — Preview & validate</CardTitle>
-              <Button variant="ghost" size="sm" onClick={reset}>
-                <ArrowLeft className="mr-1 h-4 w-4" /> Re-upload
+              <CardTitle className="text-sm">Step 3 — Preview & select rows</CardTitle>
+              <Button variant="ghost" size="sm" onClick={() => setStep("mapping")}>
+                <ArrowLeft className="mr-1 h-4 w-4" /> Back to mapping
               </Button>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -200,107 +363,44 @@ export default function ClientImport() {
                 </div>
               </div>
 
-              {summary.missingColumns.length > 0 && (
-                <Alert variant="destructive">
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertTitle>Missing required columns</AlertTitle>
-                  <AlertDescription>{summary.missingColumns.join(", ")}</AlertDescription>
-                </Alert>
-              )}
-              {summary.extraColumns.length > 0 && (
-                <Alert>
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertTitle>Unknown columns ignored</AlertTitle>
-                  <AlertDescription>{summary.extraColumns.join(", ")}</AlertDescription>
-                </Alert>
-              )}
+              <DuplicateModeSelect value={duplicateMode} onChange={setDuplicateMode} />
 
               <div className="max-h-[60vh] overflow-auto rounded-lg border border-border">
                 <table className="w-full text-xs">
-                  <thead className="sticky top-0 bg-muted">
+                  <thead className="sticky top-0 bg-muted z-10">
                     <tr className="border-b border-border">
+                      <th className="p-2 w-8">
+                        <Checkbox
+                          checked={
+                            summary.validCount > 0 &&
+                            selectedValidCount === summary.validCount
+                          }
+                          onCheckedChange={(c) => toggleAll(!!c)}
+                        />
+                      </th>
                       <th className="p-2 text-left">#</th>
                       <th className="p-2 text-left">Status</th>
                       <th className="p-2 text-left">Name</th>
                       <th className="p-2 text-left">Phone</th>
                       <th className="p-2 text-left">Service</th>
-                      <th className="p-2 text-left">Skills</th>
                       <th className="p-2 text-left">Budget</th>
                       <th className="p-2 text-left">Location</th>
                       <th className="p-2 text-left">Urgency</th>
-                      <th className="p-2 text-left">Lead source</th>
                       <th className="p-2 text-left">Issues</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {visibleRows.map((r) => {
-                      const skillsTotal = Object.values(r.data.skills).reduce(
-                        (s, v) => s + (v?.length || 0),
-                        0
-                      );
-                      return (
-                        <tr
-                          key={r.rowNumber}
-                          className={`border-b border-border ${
-                            r.isValid ? "" : "bg-destructive/5"
-                          }`}
-                        >
-                          <td className="p-2 text-muted-foreground">{r.rowNumber}</td>
-                          <td className="p-2">
-                            {r.isValid ? (
-                              <CheckCircle2 className="h-4 w-4 text-green-600" />
-                            ) : (
-                              <XCircle className="h-4 w-4 text-destructive" />
-                            )}
-                          </td>
-                          <td className="p-2 font-medium">{r.data.client_name || "—"}</td>
-                          <td className="p-2">{r.data.phone || "—"}</td>
-                          <td className="p-2">
-                            {r.data.requirement_service
-                              ? SERVICE_LABELS[r.data.requirement_service] ||
-                                r.data.requirement_service
-                              : "—"}
-                          </td>
-                          <td className="p-2">
-                            {skillsTotal > 0 ? `${skillsTotal} skill(s)` : "—"}
-                            {r.unknownSkills.length > 0 && (
-                              <Badge variant="secondary" className="ml-1 text-[10px]">
-                                +{r.unknownSkills.length} new
-                              </Badge>
-                            )}
-                          </td>
-                          <td className="p-2">
-                            {r.data.budget_min ?? "?"}–{r.data.budget_max ?? "?"}
-                          </td>
-                          <td className="p-2">{r.data.location || "—"}</td>
-                          <td className="p-2">{r.data.urgency}</td>
-                          <td className="p-2">{r.data.lead_source || "—"}</td>
-                          <td className="p-2">
-                            {r.errors.length > 0 && (
-                              <div className="space-y-0.5">
-                                {r.errors.map((e, i) => (
-                                  <div key={i} className="text-destructive">
-                                    • {e}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                            {r.warnings.length > 0 && (
-                              <div className="mt-1 space-y-0.5">
-                                {r.warnings.map((w, i) => (
-                                  <div key={i} className="text-amber-600">
-                                    ⚠ {w}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {visibleRows.map((r) => (
+                      <ClientPreviewRow
+                        key={r.rowNumber}
+                        row={r}
+                        selected={selectedRows.has(r.rowNumber)}
+                        onToggle={(c) => toggleRow(r.rowNumber, c)}
+                      />
+                    ))}
                     {visibleRows.length === 0 && (
                       <tr>
-                        <td colSpan={11} className="p-6 text-center text-muted-foreground">
+                        <td colSpan={10} className="p-6 text-center text-muted-foreground">
                           No rows to show.
                         </td>
                       </tr>
@@ -309,28 +409,32 @@ export default function ClientImport() {
                 </table>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <Button variant="outline" onClick={reset}>
-                  Cancel
-                </Button>
-                <Button
-                  onClick={handleImport}
-                  disabled={importing || summary.validCount === 0}
-                >
-                  {importing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Import {summary.validCount} valid row
-                  {summary.validCount === 1 ? "" : "s"}
-                </Button>
+              <div className="flex items-center justify-between gap-2 pt-2">
+                <span className="text-xs text-muted-foreground">
+                  {selectedValidCount} of {summary.validCount} valid rows selected
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" onClick={reset}>
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleImport}
+                    disabled={importing || selectedValidCount === 0}
+                  >
+                    {importing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Import {selectedValidCount} row
+                    {selectedValidCount === 1 ? "" : "s"}
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
         )}
 
-        {/* STEP: DONE */}
         {step === "done" && result && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm">Step 3 — Result</CardTitle>
+              <CardTitle className="text-sm">Step 4 — Result</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex flex-wrap gap-2">
@@ -340,6 +444,11 @@ export default function ClientImport() {
                 {result.updated > 0 && (
                   <Badge className="gap-1 bg-blue-600 text-white hover:bg-blue-600">
                     <CheckCircle2 className="h-3 w-3" /> {result.updated} updated
+                  </Badge>
+                )}
+                {result.skipped > 0 && (
+                  <Badge variant="secondary">
+                    {result.skipped} skipped (duplicates)
                   </Badge>
                 )}
                 <Badge className="gap-1 bg-blue-600 text-white hover:bg-blue-600">
@@ -376,5 +485,112 @@ export default function ClientImport() {
         )}
       </div>
     </AppLayout>
+  );
+}
+
+function StepBadge({
+  label,
+  active,
+  done,
+}: {
+  label: string;
+  active: boolean;
+  done: boolean;
+}) {
+  return (
+    <span
+      className={`px-2 py-0.5 rounded-md border text-[11px] ${
+        active
+          ? "bg-primary text-primary-foreground border-primary"
+          : done
+          ? "bg-green-600/10 text-green-600 border-green-600/30"
+          : "bg-muted/50 text-muted-foreground border-border"
+      }`}
+    >
+      {label}
+    </span>
+  );
+}
+
+function ClientPreviewRow({
+  row: r,
+  selected,
+  onToggle,
+}: {
+  row: ParsedClientRow;
+  selected: boolean;
+  onToggle: (checked: boolean) => void;
+}) {
+  const phoneMissing = !r.data.phone;
+  const skillsTotal = Object.values(r.data.skills).reduce(
+    (s, v) => s + (v?.length || 0),
+    0
+  );
+  return (
+    <tr
+      className={`border-b border-border ${
+        !r.isValid ? "bg-destructive/5" : selected ? "" : "opacity-60"
+      }`}
+    >
+      <td className="p-2">
+        <Checkbox
+          checked={selected}
+          disabled={!r.isValid}
+          onCheckedChange={(c) => onToggle(!!c)}
+        />
+      </td>
+      <td className="p-2 text-muted-foreground">{r.rowNumber}</td>
+      <td className="p-2">
+        {r.isValid ? (
+          <CheckCircle2 className="h-4 w-4 text-green-600" />
+        ) : (
+          <XCircle className="h-4 w-4 text-destructive" />
+        )}
+      </td>
+      <td className="p-2 font-medium">
+        {r.data.client_name || (
+          <span className="text-amber-600 text-[11px]">⚠ missing</span>
+        )}
+      </td>
+      <td className="p-2">
+        {phoneMissing ? (
+          <span className="inline-flex items-center gap-1 rounded bg-destructive/15 px-1.5 py-0.5 text-destructive">
+            <Phone className="h-3 w-3" /> required
+          </span>
+        ) : (
+          r.data.phone
+        )}
+      </td>
+      <td className="p-2">
+        {r.data.requirement_service
+          ? SERVICE_LABELS[r.data.requirement_service] || r.data.requirement_service
+          : "—"}
+      </td>
+      <td className="p-2">
+        {r.data.budget_min ?? "?"}–{r.data.budget_max ?? "?"}
+      </td>
+      <td className="p-2">{r.data.location || "—"}</td>
+      <td className="p-2">{r.data.urgency}</td>
+      <td className="p-2">
+        {r.errors.length > 0 && (
+          <div className="space-y-0.5">
+            {r.errors.map((e, i) => (
+              <div key={i} className="text-destructive">
+                • {e}
+              </div>
+            ))}
+          </div>
+        )}
+        {r.warnings.length > 0 && (
+          <div className="mt-1 space-y-0.5">
+            {r.warnings.map((w, i) => (
+              <div key={i} className="text-amber-600">
+                ⚠ {w}
+              </div>
+            ))}
+          </div>
+        )}
+      </td>
+    </tr>
   );
 }

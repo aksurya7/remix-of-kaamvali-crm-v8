@@ -172,7 +172,12 @@ export async function parseAndValidateCSV(file: File): Promise<ParseSummary> {
       error: (e) => reject(e),
     });
   });
+  return validateMaidRows(raw);
+}
 
+// Validate already-parsed rows (used by the field-mapping step which
+// remaps CSV headers to canonical field names before calling here).
+export async function validateMaidRows(raw: RawRow[]): Promise<ParseSummary> {
   // Header check — only the originally-required columns are mandatory.
   // New columns are optional, so don't fail older templates.
   const REQUIRED_COLUMNS: ImportColumn[] = [
@@ -216,7 +221,7 @@ export async function parseAndValidateCSV(file: File): Promise<ParseSummary> {
     const unknownSkills: ParsedRow["unknownSkills"] = [];
 
     const name = (r.name || "").trim();
-    if (!name) errors.push("Name is required");
+    if (!name) warnings.push("Name is missing (recommended)");
     if (name.length > 100) errors.push("Name too long (max 100)");
 
     const phoneRaw = (r.phone || "").trim();
@@ -408,15 +413,23 @@ export async function parseAndValidateCSV(file: File): Promise<ParseSummary> {
 export interface ImportResult {
   inserted: number;
   updated: number;
+  skipped: number;
   failed: { rowNumber: number; message: string }[];
   suggestionsLogged: number;
 }
 
-export async function importValidRows(rows: ParsedRow[]): Promise<ImportResult> {
+export type DuplicateMode = "update" | "skip" | "create";
+
+export async function importValidRows(
+  rows: ParsedRow[],
+  options: { duplicateMode?: DuplicateMode } = {}
+): Promise<ImportResult> {
+  const duplicateMode: DuplicateMode = options.duplicateMode || "update";
   const valid = rows.filter((r) => r.isValid);
   const failed: ImportResult["failed"] = [];
   let inserted = 0;
   let updated = 0;
+  let skipped = 0;
 
   // Load global mapper (areas/religions/cuisines) for canonicalization + suggestions.
   const mapper = await loadGlobalMapper();
@@ -508,7 +521,22 @@ export async function importValidRows(rows: ParsedRow[]): Promise<ImportResult> 
 
     const existingId = existingByPhone.get(r.data.phone);
     if (existingId) {
-      // UPSERT: phone already exists → update existing record.
+      if (duplicateMode === "skip") {
+        skipped++;
+        continue;
+      }
+      if (duplicateMode === "create") {
+        // Force-insert a new record even though phone exists.
+        const { data, error } = await supabase
+          .from("maids")
+          .insert(insertData)
+          .select("id, phone")
+          .single();
+        if (error) failed.push({ rowNumber: r.rowNumber, message: error.message });
+        else inserted++;
+        continue;
+      }
+      // default: update existing
       const { error } = await supabase.from("maids").update(insertData).eq("id", existingId);
       if (error) {
         failed.push({ rowNumber: r.rowNumber, message: error.message });
@@ -541,10 +569,10 @@ export async function importValidRows(rows: ParsedRow[]): Promise<ImportResult> 
     rows_updated: updated,
     suggestions_logged: suggestionsLogged,
     created_by: "CSV Import",
-    notes: `${inserted} new, ${updated} updated`,
+    notes: `${inserted} new, ${updated} updated, ${skipped} skipped (mode: ${duplicateMode})`,
   });
 
-  return { inserted, updated, failed, suggestionsLogged };
+  return { inserted, updated, skipped, failed, suggestionsLogged };
 }
 
 // ---------- Template ----------

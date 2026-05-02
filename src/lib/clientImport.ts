@@ -117,6 +117,10 @@ export async function parseAndValidateClientCSV(file: File): Promise<ClientParse
       error: (e) => reject(e),
     });
   });
+  return validateClientRows(raw);
+}
+
+export async function validateClientRows(raw: RawRow[]): Promise<ClientParseSummary> {
 
   const REQUIRED_COLUMNS: ClientImportColumn[] = [
     "client_name",
@@ -173,7 +177,7 @@ export async function parseAndValidateClientCSV(file: File): Promise<ClientParse
     const unknownSkills: ParsedClientRow["unknownSkills"] = [];
 
     const client_name = (r.client_name || "").trim();
-    if (!client_name) errors.push("client_name is required");
+    if (!client_name) warnings.push("Client name is missing (recommended)");
     if (client_name.length > 100) errors.push("client_name too long (max 100)");
 
     const phoneRaw = (r.phone || "").trim();
@@ -314,18 +318,24 @@ export async function parseAndValidateClientCSV(file: File): Promise<ClientParse
 export interface ClientImportResult {
   inserted: number;
   updated: number;
+  skipped: number;
   requirementsCreated: number;
   failed: { rowNumber: number; message: string }[];
   suggestionsLogged: number;
 }
 
+export type DuplicateMode = "update" | "skip" | "create";
+
 export async function importValidClientRows(
-  rows: ParsedClientRow[]
+  rows: ParsedClientRow[],
+  options: { duplicateMode?: DuplicateMode } = {}
 ): Promise<ClientImportResult> {
+  const duplicateMode: DuplicateMode = options.duplicateMode || "update";
   const valid = rows.filter((r) => r.isValid);
   const failed: ClientImportResult["failed"] = [];
   let inserted = 0;
   let updated = 0;
+  let skipped = 0;
   let requirementsCreated = 0;
 
   // Global mapper for area canonicalization + suggestion logging.
@@ -396,18 +406,39 @@ export async function importValidClientRows(
     let clientId: string | null = null;
     const existingId = existingByPhone.get(d.phone);
     if (existingId) {
-      // UPSERT: update existing client by phone (don't reset status/pipeline).
-      const { status: _s, pipeline_stage: _p, ...updatePayload } = clientPayload;
-      const { error: updErr } = await supabase
-        .from("clients")
-        .update(updatePayload)
-        .eq("id", existingId);
-      if (updErr) {
-        failed.push({ rowNumber: r.rowNumber, message: updErr.message });
+      if (duplicateMode === "skip") {
+        skipped++;
         continue;
       }
-      clientId = existingId;
-      updated++;
+      if (duplicateMode === "create") {
+        const { data: clientRow, error: clientErr } = await supabase
+          .from("clients")
+          .insert(clientPayload)
+          .select("id, phone")
+          .single();
+        if (clientErr || !clientRow) {
+          failed.push({
+            rowNumber: r.rowNumber,
+            message: clientErr?.message || "Client insert failed",
+          });
+          continue;
+        }
+        clientId = clientRow.id;
+        inserted++;
+      } else {
+        // default: update existing client by phone (don't reset status/pipeline).
+        const { status: _s, pipeline_stage: _p, ...updatePayload } = clientPayload;
+        const { error: updErr } = await supabase
+          .from("clients")
+          .update(updatePayload)
+          .eq("id", existingId);
+        if (updErr) {
+          failed.push({ rowNumber: r.rowNumber, message: updErr.message });
+          continue;
+        }
+        clientId = existingId;
+        updated++;
+      }
     } else {
       const { data: clientRow, error: clientErr } = await supabase
         .from("clients")
@@ -463,10 +494,10 @@ export async function importValidClientRows(
     rows_updated: updated,
     suggestions_logged: suggestionsLogged,
     created_by: "CSV Import",
-    notes: `${inserted} new, ${updated} updated, ${requirementsCreated} requirements`,
+    notes: `${inserted} new, ${updated} updated, ${skipped} skipped, ${requirementsCreated} requirements (mode: ${duplicateMode})`,
   });
 
-  return { inserted, updated, requirementsCreated, failed, suggestionsLogged };
+  return { inserted, updated, skipped, requirementsCreated, failed, suggestionsLogged };
 }
 
 // ---------- Template ----------
