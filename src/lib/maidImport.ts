@@ -172,7 +172,12 @@ export async function parseAndValidateCSV(file: File): Promise<ParseSummary> {
       error: (e) => reject(e),
     });
   });
+  return validateMaidRows(raw);
+}
 
+// Validate already-parsed rows (used by the field-mapping step which
+// remaps CSV headers to canonical field names before calling here).
+export async function validateMaidRows(raw: RawRow[]): Promise<ParseSummary> {
   // Header check — only the originally-required columns are mandatory.
   // New columns are optional, so don't fail older templates.
   const REQUIRED_COLUMNS: ImportColumn[] = [
