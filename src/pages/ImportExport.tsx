@@ -382,6 +382,39 @@ export default function ImportExport() {
       const stamp = format(new Date(), "yyyy-MM-dd");
       const base = `${baseName}_${stamp}`;
       const sheetName = entity === "clients" && includeRequirements ? "Clients+Requirements" : ENTITY_LABEL[entity];
+
+      // Auto-switch to async background job for large exports
+      if (rows.length > ASYNC_THRESHOLD) {
+        const jobEntity = entity === "clients" && includeRequirements ? "requirements" : entity;
+        const filename = `${base}.csv`;
+        const { data: job, error: jobErr } = await supabase
+          .from("export_jobs")
+          .insert({
+            entity: jobEntity,
+            profile_id: activeProfile?.id ?? null,
+            profile_name: activeProfile?.name ?? null,
+            row_count: rows.length,
+            status: "processing",
+          })
+          .select("id")
+          .single();
+        if (jobErr) throw jobErr;
+
+        // Fire-and-forget background processing
+        supabase.functions
+          .invoke("process-export", {
+            body: { job_id: job.id, entity: jobEntity, rows, filename },
+          })
+          .catch(() => {});
+
+        setHistoryKey((k) => k + 1);
+        toast({
+          title: "Large export queued",
+          description: `${rows.length.toLocaleString()} rows — processing in background. Download will appear in Export History.`,
+        });
+        return;
+      }
+
       if (fmt === "csv") {
         downloadCSV(rows, `${base}.csv`);
       } else {
