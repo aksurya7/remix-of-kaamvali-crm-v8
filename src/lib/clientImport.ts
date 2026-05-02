@@ -53,6 +53,7 @@ export interface ParsedClientRow {
   data: {
     client_name: string;
     phone: string;
+    phone_original?: string;
     requirement_service: ServiceType | null;
     skills: Partial<Record<ServiceType, string[]>>;
     budget_min: number | null;
@@ -290,6 +291,7 @@ export async function validateClientRows(raw: RawRow[]): Promise<ClientParseSumm
       data: {
         client_name,
         phone,
+        phone_original: phoneRaw,
         requirement_service,
         skills,
         budget_min: typeof budget_min === "number" ? budget_min : null,
