@@ -413,15 +413,23 @@ export async function validateMaidRows(raw: RawRow[]): Promise<ParseSummary> {
 export interface ImportResult {
   inserted: number;
   updated: number;
+  skipped: number;
   failed: { rowNumber: number; message: string }[];
   suggestionsLogged: number;
 }
 
-export async function importValidRows(rows: ParsedRow[]): Promise<ImportResult> {
+export type DuplicateMode = "update" | "skip" | "create";
+
+export async function importValidRows(
+  rows: ParsedRow[],
+  options: { duplicateMode?: DuplicateMode } = {}
+): Promise<ImportResult> {
+  const duplicateMode: DuplicateMode = options.duplicateMode || "update";
   const valid = rows.filter((r) => r.isValid);
   const failed: ImportResult["failed"] = [];
   let inserted = 0;
   let updated = 0;
+  let skipped = 0;
 
   // Load global mapper (areas/religions/cuisines) for canonicalization + suggestions.
   const mapper = await loadGlobalMapper();
