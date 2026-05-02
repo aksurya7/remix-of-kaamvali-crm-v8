@@ -81,8 +81,8 @@ export interface ClientParseSummary {
 }
 
 // ---------- Helpers ----------
-const normPhone = (v: string): string => v.replace(/\D/g, "");
-const isPhone = (v: string): boolean => /^[6-9]\d{9}$/.test(normPhone(v));
+import { normalizeIndianPhone } from "./phoneNormalize";
+const normPhone = (v: string): string => normalizeIndianPhone(v).clean;
 const isUrl = (v: string): boolean => {
   if (!v) return false;
   try {
@@ -181,10 +181,15 @@ export async function validateClientRows(raw: RawRow[]): Promise<ClientParseSumm
     if (client_name.length > 100) errors.push("client_name too long (max 100)");
 
     const phoneRaw = (r.phone || "").trim();
-    if (!phoneRaw) errors.push("phone is required");
-    else if (!isPhone(phoneRaw))
-      errors.push("phone must be a valid 10-digit Indian mobile (starts 6-9)");
-    const phone = normPhone(phoneRaw);
+    const phoneNorm = normalizeIndianPhone(phoneRaw);
+    const phone = phoneNorm.clean;
+    if (!phoneRaw) {
+      errors.push("phone is required");
+    } else if (!phoneNorm.valid) {
+      errors.push("Invalid Indian mobile number (must be 10 digits starting with 6–9)");
+    } else if (phoneNorm.hadCountryCode) {
+      warnings.push("Detected Indian country code (+91). Automatically converted to 10-digit format.");
+    }
 
     // Service (single)
     const svcRaw = (r.requirement_service || "").trim();
