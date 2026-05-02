@@ -117,6 +117,10 @@ export async function parseAndValidateClientCSV(file: File): Promise<ClientParse
       error: (e) => reject(e),
     });
   });
+  return validateClientRows(raw);
+}
+
+export async function validateClientRows(raw: RawRow[]): Promise<ClientParseSummary> {
 
   const REQUIRED_COLUMNS: ClientImportColumn[] = [
     "client_name",
