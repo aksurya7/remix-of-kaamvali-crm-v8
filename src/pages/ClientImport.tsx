@@ -557,6 +557,12 @@ function ClientPreviewRow({
           <span className="inline-flex items-center gap-1 rounded bg-destructive/15 px-1.5 py-0.5 text-destructive">
             <Phone className="h-3 w-3" /> required
           </span>
+        ) : r.data.phone_original && r.data.phone_original.replace(/\D/g, "") !== r.data.phone ? (
+          <span className="inline-flex items-center gap-1">
+            <span className="text-muted-foreground line-through opacity-60">{r.data.phone_original}</span>
+            <span className="text-muted-foreground">→</span>
+            <span className="font-medium text-green-600">{r.data.phone}</span>
+          </span>
         ) : (
           r.data.phone
         )}
