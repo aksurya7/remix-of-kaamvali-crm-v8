@@ -494,10 +494,10 @@ export async function importValidClientRows(
     rows_updated: updated,
     suggestions_logged: suggestionsLogged,
     created_by: "CSV Import",
-    notes: `${inserted} new, ${updated} updated, ${requirementsCreated} requirements`,
+    notes: `${inserted} new, ${updated} updated, ${skipped} skipped, ${requirementsCreated} requirements (mode: ${duplicateMode})`,
   });
 
-  return { inserted, updated, requirementsCreated, failed, suggestionsLogged };
+  return { inserted, updated, skipped, requirementsCreated, failed, suggestionsLogged };
 }
 
 // ---------- Template ----------
