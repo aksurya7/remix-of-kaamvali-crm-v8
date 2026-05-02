@@ -224,10 +224,15 @@ export async function validateMaidRows(raw: RawRow[]): Promise<ParseSummary> {
     if (name.length > 100) errors.push("Name too long (max 100)");
 
     const phoneRaw = (r.phone || "").trim();
-    if (!phoneRaw) errors.push("Phone is required");
-    else if (!isPhone(phoneRaw))
-      errors.push("Phone must be a valid 10-digit Indian mobile (starts 6-9)");
-    const phone = normPhone(phoneRaw);
+    const phoneNorm = normalizeIndianPhone(phoneRaw);
+    const phone = phoneNorm.clean;
+    if (!phoneRaw) {
+      errors.push("Phone is required");
+    } else if (!phoneNorm.valid) {
+      errors.push("Invalid Indian mobile number (must be 10 digits starting with 6–9)");
+    } else if (phoneNorm.hadCountryCode) {
+      warnings.push("Detected Indian country code (+91). Automatically converted to 10-digit format.");
+    }
 
     // Services
     const servicesRaw = splitPipe(r.services);
