@@ -318,18 +318,24 @@ export async function validateClientRows(raw: RawRow[]): Promise<ClientParseSumm
 export interface ClientImportResult {
   inserted: number;
   updated: number;
+  skipped: number;
   requirementsCreated: number;
   failed: { rowNumber: number; message: string }[];
   suggestionsLogged: number;
 }
 
+export type DuplicateMode = "update" | "skip" | "create";
+
 export async function importValidClientRows(
-  rows: ParsedClientRow[]
+  rows: ParsedClientRow[],
+  options: { duplicateMode?: DuplicateMode } = {}
 ): Promise<ClientImportResult> {
+  const duplicateMode: DuplicateMode = options.duplicateMode || "update";
   const valid = rows.filter((r) => r.isValid);
   const failed: ClientImportResult["failed"] = [];
   let inserted = 0;
   let updated = 0;
+  let skipped = 0;
   let requirementsCreated = 0;
 
   // Global mapper for area canonicalization + suggestion logging.
