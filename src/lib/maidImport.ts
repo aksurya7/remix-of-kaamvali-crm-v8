@@ -521,7 +521,22 @@ export async function importValidRows(
 
     const existingId = existingByPhone.get(r.data.phone);
     if (existingId) {
-      // UPSERT: phone already exists → update existing record.
+      if (duplicateMode === "skip") {
+        skipped++;
+        continue;
+      }
+      if (duplicateMode === "create") {
+        // Force-insert a new record even though phone exists.
+        const { data, error } = await supabase
+          .from("maids")
+          .insert(insertData)
+          .select("id, phone")
+          .single();
+        if (error) failed.push({ rowNumber: r.rowNumber, message: error.message });
+        else inserted++;
+        continue;
+      }
+      // default: update existing
       const { error } = await supabase.from("maids").update(insertData).eq("id", existingId);
       if (error) {
         failed.push({ rowNumber: r.rowNumber, message: error.message });
@@ -554,10 +569,10 @@ export async function importValidRows(
     rows_updated: updated,
     suggestions_logged: suggestionsLogged,
     created_by: "CSV Import",
-    notes: `${inserted} new, ${updated} updated`,
+    notes: `${inserted} new, ${updated} updated, ${skipped} skipped (mode: ${duplicateMode})`,
   });
 
-  return { inserted, updated, failed, suggestionsLogged };
+  return { inserted, updated, skipped, failed, suggestionsLogged };
 }
 
 // ---------- Template ----------
