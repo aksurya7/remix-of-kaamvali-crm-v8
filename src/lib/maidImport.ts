@@ -118,8 +118,7 @@ const isUrl = (v: string): boolean => {
   }
 };
 
-const normPhone = (v: string): string => v.replace(/\D/g, "");
-const isPhone = (v: string): boolean => /^[6-9]\d{9}$/.test(normPhone(v));
+import { normalizeIndianPhone } from "./phoneNormalize";
 
 const splitPipe = (v?: string): string[] =>
   (v || "")
