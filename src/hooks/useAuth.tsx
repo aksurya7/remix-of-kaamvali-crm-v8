@@ -60,7 +60,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     );
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      // DEV: auto-login as admin so RLS-protected reads work while DEV_BYPASS_AUTH is on.
+      if (!session && import.meta.env.DEV) {
+        const { data } = await supabase.auth.signInWithPassword({
+          email: "admin@kaamvali.test",
+          password: "Test@1234",
+        });
+        session = data.session ?? null;
+      }
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
