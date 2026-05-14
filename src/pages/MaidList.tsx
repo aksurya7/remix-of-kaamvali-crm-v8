@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Phone, Download, FileText, Loader2, X, MessageCircle, CheckSquare, Trash2, UserPlus, FileUp } from "lucide-react";
+import { Search, Phone, Download, FileText, Loader2, X, MessageCircle, CheckSquare, Trash2, UserPlus, FileUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { useUserRole } from "@/hooks/useUserRole";
 import { exportMaidsToExcel } from "@/lib/exportUtils";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
@@ -22,13 +22,17 @@ import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { useToast } from "@/hooks/use-toast";
 import FilterConditionBuilder, { FilterCondition, FilterDefinition } from "@/components/shared/FilterConditionBuilder";
 import ServiceQuickFilter from "@/components/shared/ServiceQuickFilter";
+import { useEntityList } from "@/hooks/useEntityList";
+import { maidsRegistry } from "@/lib/filters/registries/maidsRegistry";
+import type { AppliedFilter } from "@/lib/filters/types";
+
+const PAGE_SIZE = 50;
 
 export default function MaidList() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
   const [filterConditions, setFilterConditions] = useState<FilterCondition[]>([]);
-  const [maids, setMaids] = useState<MaidProfile[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(0);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedMaids, setSelectedMaids] = useState<Set<string>>(new Set());
   const [waDialog, setWaDialog] = useState<{ maid: MaidProfile } | null>(null);
@@ -38,37 +42,106 @@ export default function MaidList() {
   const { toast } = useToast();
   const { categories, labelMap, iconMap } = useServiceCategories();
 
-  // Service filter badges (quick access, not part of condition builder)
   const [filterServices, setFilterServices] = useState<string[]>([]);
 
-  // Apply URL-based filters from dashboard clicks
+  // URL-based filter from dashboard
   useEffect(() => {
     const filterKey = searchParams.get("filter");
     const filterValue = searchParams.get("value");
-    if (filterKey && filterValue) {
-      if (filterKey === "service") setFilterServices([filterValue]);
-    }
+    if (filterKey === "service" && filterValue) setFilterServices([filterValue]);
   }, [searchParams]);
 
-  useEffect(() => { fetchMaids(); fetchBulkLimit(); }, []);
-
+  useEffect(() => { fetchBulkLimit(); }, []);
   const fetchBulkLimit = async () => {
     const { data } = await supabase.from("company_settings").select("bulk_delete_limit").limit(1).maybeSingle();
     if (data && (data as any).bulk_delete_limit) setBulkDeleteLimit((data as any).bulk_delete_limit);
   };
 
-  const fetchMaids = async () => {
-    setLoading(true);
-    const { data, error } = await supabase.from("maids").select("*").is("deleted_at", null).order("created_at", { ascending: false });
-    if (!error && data) setMaids(data as unknown as MaidProfile[]);
-    setLoading(false);
-  };
+  const getConditionValue = (type: string) => filterConditions.find((c) => c.type === type)?.value;
+
+  // Build server-side filters from UI state
+  const appliedFilters = useMemo<AppliedFilter[]>(() => {
+    const out: AppliedFilter[] = [];
+    if (filterServices.length) out.push({ field: "services", op: "contains", value: filterServices });
+
+    const loc = getConditionValue("location");
+    if (loc) out.push({ field: "work_area", op: "ilike", value: loc });
+
+    const wt = getConditionValue("work_type") as string[] | undefined;
+    if (wt?.length) out.push({ field: "work_type", op: "in", value: wt });
+
+    const sal = getConditionValue("salary") as any;
+    if (sal && (sal.min || sal.max)) out.push({
+      field: "salary_expectation", op: "between",
+      value: { min: sal.min ? parseInt(sal.min) : undefined, max: sal.max ? parseInt(sal.max) : undefined },
+    });
+
+    const exp = getConditionValue("experience") as any;
+    if (exp?.min) out.push({ field: "experience_years", op: "gte", value: parseInt(exp.min) });
+
+    const status = getConditionValue("status");
+    if (status) out.push({ field: "status", op: "eq", value: status });
+
+    const gender = getConditionValue("gender");
+    if (gender) out.push({ field: "gender", op: "eq", value: gender });
+
+    const hours = getConditionValue("hours");
+    if (hours) out.push({ field: "work_hours", op: "eq", value: hours });
+
+    const rel = getConditionValue("religion");
+    if (rel) out.push({ field: "religion", op: "ilike", value: rel });
+
+    const age = getConditionValue("age") as any;
+    if (age && (age.min || age.max)) out.push({
+      field: "age", op: "between",
+      value: { min: age.min ? parseInt(age.min) : undefined, max: age.max ? parseInt(age.max) : undefined },
+    });
+
+    const bl = getConditionValue("blacklisted");
+    if (bl === "yes") out.push({ field: "is_blacklisted", op: "eq", value: true });
+    if (bl === "no") out.push({ field: "is_blacklisted", op: "eq", value: false });
+
+    const wtype = getConditionValue("worker_type");
+    if (wtype) out.push({ field: "worker_type", op: "eq", value: wtype });
+
+    return out;
+  }, [filterServices, filterConditions]);
+
+  // Reset page when filters/search change
+  useEffect(() => { setPage(0); }, [appliedFilters, search]);
+
+  const list = useEntityList<MaidProfile>(maidsRegistry, {
+    filters: appliedFilters,
+    search,
+    page,
+    pageSize: PAGE_SIZE,
+  });
+
+  // Client-side post-filter for deep JSON conditions only
+  const filtered = useMemo(() => {
+    const cskVal = getConditionValue("couple_skill") as string | undefined;
+    const cliVal = getConditionValue("couple_live_in");
+    if (!cskVal && !cliVal) return list.data;
+    return list.data.filter((m) => {
+      let ok = true;
+      if (cskVal) {
+        const all = [
+          ...Object.values((m as any).skills || {}).flat(),
+          ...Object.values((m as any).partner_skills_detailed || {}).flat(),
+          ...((m as any).partner_skills || []),
+        ].map((s: any) => String(s).toLowerCase());
+        ok = ok && (m as any).worker_type === "couple" && all.some((s) => s.includes(cskVal));
+      }
+      if (cliVal) ok = ok && (m as any).worker_type === "couple" && (m as any).both_live_in;
+      return ok;
+    });
+  }, [list.data, filterConditions]);
 
   const softDeleteMaid = async (id: string, name: string) => {
     await supabase.from("maids").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
     logActivity("record_deleted", `Soft-deleted maid "${name}"`, "maid", id);
     toast({ title: `${name} moved to trash` });
-    fetchMaids();
+    list.refetch();
   };
 
   const bulkSoftDelete = async () => {
@@ -82,25 +155,17 @@ export default function MaidList() {
     logActivity("bulk_deleted", `Bulk soft-deleted ${selectedMaids.size} maids`, "maid");
     toast({ title: `${selectedMaids.size} maids moved to trash` });
     exitSelectionMode();
-    fetchMaids();
+    list.refetch();
   };
 
   const exitSelectionMode = () => { setSelectionMode(false); setSelectedMaids(new Set()); };
-
-  const toggleService = (s: string) => {
-    setFilterServices((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
-  };
-
+  const toggleService = (s: string) => setFilterServices((p) => p.includes(s) ? p.filter((x) => x !== s) : [...p, s]);
   const toggleMaidSelect = (id: string) => {
     setSelectedMaids((prev) => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
   };
   const selectAllFiltered = () => setSelectedMaids(new Set(filtered.map((m) => m.id)));
   const clearSelection = () => setSelectedMaids(new Set());
 
-  // Get filter value helpers
-  const getConditionValue = (type: string) => filterConditions.find((c) => c.type === type)?.value;
-
-  // Filter definitions for condition builder
   const filterDefinitions: FilterDefinition[] = useMemo(() => [
     { type: "location", label: "Location", icon: "📍", render: "smart-select", fieldName: "location" },
     { type: "work_type", label: "Work Type", icon: "⏰", render: "multi-badge", options: [
@@ -140,65 +205,6 @@ export default function MaidList() {
     { type: "age", label: "Age Range", icon: "🎂", render: "range" },
   ], []);
 
-  const filtered = useMemo(() => {
-    return maids.filter((m) => {
-      const matchSearch = !search || m.name.toLowerCase().includes(search.toLowerCase()) || m.phone.includes(search) || m.work_area.toLowerCase().includes(search.toLowerCase());
-      const matchService = filterServices.length === 0 || filterServices.every((s) => (m.services as string[]).includes(s));
-
-      // Condition builder filters
-      const locVal = getConditionValue("location");
-      const matchLoc = !locVal || m.work_area.toLowerCase().includes(locVal.toLowerCase());
-
-      const wtVal = getConditionValue("work_type") as string[] | undefined;
-      const matchWT = !wtVal || wtVal.length === 0 || wtVal.includes(m.work_type);
-
-      const salVal = getConditionValue("salary") as any;
-      const matchSalMin = !salVal?.min || (m.salary_expectation && m.salary_expectation >= parseInt(salVal.min));
-      const matchSalMax = !salVal?.max || (m.salary_expectation && m.salary_expectation <= parseInt(salVal.max));
-
-      const expVal = getConditionValue("experience") as any;
-      const matchExp = !expVal?.min || (m.experience_years && m.experience_years >= parseInt(expVal.min));
-
-      const statusVal = getConditionValue("status");
-      const matchStatus = !statusVal || m.status === statusVal;
-
-      const genderVal = getConditionValue("gender");
-      const matchGender = !genderVal || m.gender === genderVal;
-
-      const hoursVal = getConditionValue("hours");
-      const matchHours = !hoursVal || m.work_hours === hoursVal;
-
-      const relVal = getConditionValue("religion");
-      const matchRel = !relVal || m.religion?.toLowerCase() === relVal.toLowerCase();
-
-      const ageVal = getConditionValue("age") as any;
-      const matchAgeMin = !ageVal?.min || (m.age && m.age >= parseInt(ageVal.min));
-      const matchAgeMax = !ageVal?.max || (m.age && m.age <= parseInt(ageVal.max));
-
-      const blVal = getConditionValue("blacklisted");
-      const matchBL = !blVal || (blVal === "yes" ? (m as any).is_blacklisted : !(m as any).is_blacklisted);
-
-      const wtypeVal = getConditionValue("worker_type");
-      const matchWType = !wtypeVal || ((m as any).worker_type || "single_female") === wtypeVal;
-
-      const cskVal = getConditionValue("couple_skill") as string | undefined;
-      let matchCSk = true;
-      if (cskVal) {
-        const all = [
-          ...Object.values((m as any).skills || {}).flat(),
-          ...Object.values((m as any).partner_skills_detailed || {}).flat(),
-          ...((m as any).partner_skills || []),
-        ].map((s: any) => String(s).toLowerCase());
-        matchCSk = (m as any).worker_type === "couple" && all.some((s) => s.includes(cskVal));
-      }
-
-      const cliVal = getConditionValue("couple_live_in");
-      const matchCLI = !cliVal || ((m as any).worker_type === "couple" && (m as any).both_live_in);
-
-      return matchSearch && matchService && matchLoc && matchWT && matchSalMin && matchSalMax && matchExp && matchStatus && matchGender && matchHours && matchRel && matchAgeMin && matchAgeMax && matchBL && matchWType && matchCSk && matchCLI;
-    });
-  }, [maids, search, filterServices, filterConditions]);
-
   const hasActiveFilters = filterServices.length > 0 || filterConditions.length > 0 || !!search;
 
   const clearFilters = () => {
@@ -212,6 +218,8 @@ export default function MaidList() {
     const saved = localStorage.getItem("profile_template");
     return saved ? JSON.parse(saved) : DEFAULT_TEMPLATE;
   };
+
+  const loading = list.isLoading;
 
   return (
     <AppLayout>
@@ -249,7 +257,6 @@ export default function MaidList() {
         </div>
       </div>
 
-      {/* Multi-select controls */}
       {selectionMode && filtered.length > 0 && (
         <div className="mb-2 flex items-center gap-2">
           <Checkbox
@@ -257,29 +264,25 @@ export default function MaidList() {
             onCheckedChange={(checked) => checked ? selectAllFiltered() : clearSelection()}
           />
           <span className="text-xs text-muted-foreground">
-            {selectedMaids.size > 0 ? `${selectedMaids.size} selected` : "Select all"}
+            {selectedMaids.size > 0 ? `${selectedMaids.size} selected` : "Select all on page"}
           </span>
         </div>
       )}
 
       <div className="mb-4 space-y-3">
-        {/* Search */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input placeholder="Search by name, phone, or area..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
         </div>
 
-        {/* Service quick-select badges */}
         <ServiceQuickFilter selected={filterServices} onChange={setFilterServices} />
 
-        {/* Advanced condition builder */}
         <FilterConditionBuilder
           definitions={filterDefinitions}
           conditions={filterConditions}
           onChange={setFilterConditions}
         />
 
-        {/* Active filter summary */}
         {hasActiveFilters && (
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs text-muted-foreground">Active:</span>
@@ -300,7 +303,20 @@ export default function MaidList() {
         </div>
       ) : (
         <>
-          <p className="mb-3 text-sm text-muted-foreground">{filtered.length} maids found</p>
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">
+              {list.total.toLocaleString()} maids · showing {filtered.length} on page {page + 1} of {list.pageCount}
+              {list.isFetching && <Loader2 className="ml-2 inline h-3 w-3 animate-spin" />}
+            </p>
+            <div className="flex items-center gap-1">
+              <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+                <ChevronLeft className="h-3 w-3" />
+              </Button>
+              <Button variant="outline" size="sm" disabled={page + 1 >= list.pageCount} onClick={() => setPage((p) => p + 1)}>
+                <ChevronRight className="h-3 w-3" />
+              </Button>
+            </div>
+          </div>
           {filtered.length === 0 && (
             <Card>
               <CardContent className="p-8 text-center">
@@ -390,6 +406,18 @@ export default function MaidList() {
               );
             })}
           </div>
+
+          {list.pageCount > 1 && (
+            <div className="mt-4 flex items-center justify-center gap-2">
+              <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+                <ChevronLeft className="mr-1 h-3 w-3" /> Prev
+              </Button>
+              <span className="text-xs text-muted-foreground">Page {page + 1} of {list.pageCount}</span>
+              <Button variant="outline" size="sm" disabled={page + 1 >= list.pageCount} onClick={() => setPage((p) => p + 1)}>
+                Next <ChevronRight className="ml-1 h-3 w-3" />
+              </Button>
+            </div>
+          )}
         </>
       )}
 
