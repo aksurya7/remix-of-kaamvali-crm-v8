@@ -9,8 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { LogIn, UserPlus } from "lucide-react";
 
-// ⚠️ DEV MODE: Must match ProtectedRoute.tsx
-const DEV_BYPASS_AUTH = true;
+// Authentication enforced (production mode)
+const DEV_BYPASS_AUTH = false;
 
 export default function Login() {
   const navigate = useNavigate();
