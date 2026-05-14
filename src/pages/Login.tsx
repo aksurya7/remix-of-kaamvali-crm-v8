@@ -9,8 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { LogIn, UserPlus } from "lucide-react";
 
-// Authentication enforced (production mode)
-const DEV_BYPASS_AUTH = false;
+// Dev mode: bypass auth for development
+const DEV_BYPASS_AUTH = true;
 
 export default function Login() {
   const navigate = useNavigate();

@@ -3,8 +3,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
-// Authentication enforced (production mode)
-const DEV_BYPASS_AUTH = false;
+// Dev mode: bypass auth for development
+const DEV_BYPASS_AUTH = true;
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
