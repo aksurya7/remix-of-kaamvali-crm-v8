@@ -1,0 +1,69 @@
+// Phase C.1 — Filter engine core types
+// Shared by FieldRegistry, QueryBuilder, useEntityList.
+
+export type FieldType =
+  | "text"
+  | "number"
+  | "boolean"
+  | "select"
+  | "multi-select"
+  | "array-contains"   // text[] columns (e.g. services)
+  | "date"
+  | "uuid";
+
+export type FilterOperator =
+  | "eq"
+  | "neq"
+  | "ilike"            // case-insensitive substring (text)
+  | "starts"           // ilike 'val%'
+  | "in"               // value: string[]
+  | "contains"         // array column contains ALL values
+  | "overlaps"         // array column overlaps any value
+  | "gte"
+  | "lte"
+  | "between"          // value: { min, max }
+  | "is_null"
+  | "not_null";
+
+/** Single applied filter — what useEntityList consumes. */
+export interface AppliedFilter {
+  field: string;            // FieldDef.key
+  op: FilterOperator;
+  value?: any;
+}
+
+/** Field definition in a registry. */
+export interface FieldDef {
+  key: string;              // logical key (matches AppliedFilter.field)
+  column: string;           // db column name
+  label: string;
+  type: FieldType;
+  /** Operators allowed for this field in UI builders. */
+  operators?: FilterOperator[];
+  /** If set, this field is computed client-side, not pushed to server. */
+  clientOnly?: boolean;
+}
+
+export interface FieldRegistry {
+  entity: string;           // table name
+  fields: Record<string, FieldDef>;
+  /** Columns scanned by the global text search input. */
+  searchColumns: string[];
+  /** Default sort applied when none specified. */
+  defaultSort?: { column: string; ascending: boolean };
+  /** Always-on server filter (e.g. soft-delete exclusion). */
+  baseFilter?: (qb: any) => any;
+}
+
+export interface SortSpec {
+  column: string;
+  ascending: boolean;
+}
+
+export interface ListQueryParams {
+  filters?: AppliedFilter[];
+  search?: string;
+  sort?: SortSpec;
+  page?: number;            // 0-indexed
+  pageSize?: number;
+}
