@@ -3,6 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 
 const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
+const DEV_AUTO_LOGIN = true;
+const DEV_ADMIN_EMAIL = "admin@kaamvali.test";
+const DEV_ADMIN_PASSWORD = "Test@1234";
 
 interface AuthContextType {
   user: User | null;
@@ -41,8 +44,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    let bootstrapping = true;
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        if (bootstrapping && event === "INITIAL_SESSION") return;
+
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
@@ -61,14 +68,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
 
     supabase.auth.getSession().then(async ({ data: { session } }) => {
-      // DEV: auto-login as admin so RLS-protected reads work while DEV_BYPASS_AUTH is on.
-      if (!session && import.meta.env.DEV) {
-        const { data } = await supabase.auth.signInWithPassword({
-          email: "admin@kaamvali.test",
-          password: "Test@1234",
+      if (!session && import.meta.env.DEV && DEV_AUTO_LOGIN) {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: DEV_ADMIN_EMAIL,
+          password: DEV_ADMIN_PASSWORD,
         });
+
+        if (error) {
+          console.error("DEV auto-login failed:", error.message);
+        }
+
         session = data.session ?? null;
       }
+      bootstrapping = false;
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
