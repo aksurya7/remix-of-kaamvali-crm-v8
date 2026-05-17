@@ -198,16 +198,18 @@ export default function Explorer() {
     (!location || (c.location || "").toLowerCase().includes(location.toLowerCase())) &&
     (!pipeline || (c.pipeline_stage || "").toLowerCase() === pipeline.toLowerCase()) &&
     matchDate(c.created_at) &&
-    matchAdvanced(c)
-  ), [clients, search, service, location, pipeline, dateRange, advancedConditions]);
+    matchAdvanced(c) &&
+    evaluateAllFilters(clientsRegistry, registryFiltersByTab.clients ?? [], c)
+  ), [clients, search, service, location, pipeline, dateRange, advancedConditions, registryFiltersByTab.clients]);
 
   const fMaids = useMemo(() => maids.filter((m) =>
     matchSearch(m) &&
     (!service || (m.services || []).includes(service)) &&
     (!location || (m.work_area || "").toLowerCase().includes(location.toLowerCase())) &&
     matchDate(m.created_at) &&
-    matchAdvanced(m)
-  ), [maids, search, service, location, dateRange, advancedConditions]);
+    matchAdvanced(m) &&
+    evaluateAllFilters(maidsRegistry, registryFiltersByTab.maids ?? [], m)
+  ), [maids, search, service, location, dateRange, advancedConditions, registryFiltersByTab.maids]);
 
   const fReqs = useMemo(() => requirements.filter((r) =>
     (!service || r.service_type === service) &&
@@ -220,16 +222,19 @@ export default function Explorer() {
   const fContracts = useMemo(() => contracts.filter((c) =>
     (!contractStatus || (c.status || "").toLowerCase() === contractStatus.toLowerCase()) &&
     matchDate(c.created_at) &&
-    matchAdvanced(c)
-  ), [contracts, contractStatus, dateRange, advancedConditions]);
+    matchAdvanced(c) &&
+    evaluateAllFilters(contractsRegistry, registryFiltersByTab.contracts ?? [], c)
+  ), [contracts, contractStatus, dateRange, advancedConditions, registryFiltersByTab.contracts]);
 
   const clearFilters = () => {
     setSearch(""); setService(""); setLocation(""); setPipeline("");
     setContractStatus(""); setDateRange(null);
     setAdvancedConditions([]);
+    setRegistryFiltersByTab({ clients: [], maids: [], contracts: [], requirements: [] });
   };
 
-  const hasFilters = !!(search || service || location || pipeline || contractStatus || dateRange || advancedConditions.length > 0);
+  const registryFilterCount = Object.values(registryFiltersByTab).reduce((n, arr) => n + arr.length, 0);
+  const hasFilters = !!(search || service || location || pipeline || contractStatus || dateRange || advancedConditions.length > 0 || registryFilterCount > 0);
 
   if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
 
