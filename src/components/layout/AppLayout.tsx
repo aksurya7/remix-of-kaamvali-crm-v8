@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload, Activity, MoreHorizontal, MessageCircle, Trash2, LogOut, UserCircle, FileText, Compass, ClipboardList, RefreshCw, PanelLeftClose, PanelLeftOpen, Bell, Database, Download, FileUp } from "lucide-react";
+import { LayoutDashboard, UserPlus, Search, Users, Settings, MessageSquare, Upload, Activity, MoreHorizontal, MessageCircle, Trash2, LogOut, UserCircle, FileText, Compass, ClipboardList, RefreshCw, PanelLeftClose, PanelLeftOpen, Bell, Database, Download, FileUp, ClipboardCheck } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -52,6 +52,7 @@ const navGroups: NavGroup[] = [
       { path: "/admin/logs", label: "Logs", icon: Activity },
       { path: "/admin/messages", label: "Messages", icon: MessageCircle },
       { path: "/admin/trash", label: "Trash", icon: Trash2 },
+      { path: "/qa-center", label: "QA Center", icon: ClipboardCheck, roles: ["admin"] },
       { path: "/admin/settings", label: "Settings", icon: Settings },
     ],
   },
