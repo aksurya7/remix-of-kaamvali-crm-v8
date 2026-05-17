@@ -2,7 +2,7 @@
 // React Query hook for server-side filter/sort/pagination via FieldRegistry + QueryBuilder.
 // Phase C.2.2.a — stable query keys (sorted filter serialization) + perf instrumentation.
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { buildListQuery } from "@/lib/filters/queryBuilder";
 import type { FieldRegistry, ListQueryParams } from "@/lib/filters/types";
 import { serializeFilters } from "@/lib/filters/urlSync";
