@@ -13,11 +13,17 @@ import { Card } from "@/components/ui/card";
 import { FilterCondition, FilterDefinition } from "@/components/shared/FilterConditionBuilder";
 import ExplorerFilters from "@/components/explorer/ExplorerFilters";
 import ExplorerChartView from "@/components/explorer/ExplorerChartView";
+import RegistryFilterSection from "@/components/explorer/RegistryFilterSection";
 import {
   parseDateRange,
   resolveDateRange,
   type DateRangeValue,
 } from "@/lib/filters/dateRange";
+import { maidsRegistry } from "@/lib/filters/registries/maidsRegistry";
+import { clientsRegistry } from "@/lib/filters/registries/clientsRegistry";
+import { contractsRegistry } from "@/lib/filters/registries/contractsRegistry";
+import { evaluateAllFilters } from "@/lib/filters/discover";
+import type { AppliedFilter, FieldRegistry } from "@/lib/filters/types";
 
 export default function Explorer() {
   const [params] = useSearchParams();
@@ -67,6 +73,21 @@ export default function Explorer() {
     }
     return [];
   });
+
+  // Phase C.3.2 — registry-driven filters, scoped per tab.
+  const REGISTRY_MAP: Record<string, FieldRegistry | undefined> = {
+    clients: clientsRegistry,
+    maids: maidsRegistry,
+    contracts: contractsRegistry,
+    requirements: undefined, // no registry yet — picker hidden on this tab
+  };
+  const [registryFiltersByTab, setRegistryFiltersByTab] = useState<Record<string, AppliedFilter[]>>({
+    clients: [], maids: [], contracts: [], requirements: [],
+  });
+  const currentRegistry = REGISTRY_MAP[tab];
+  const currentRegistryFilters = registryFiltersByTab[tab] ?? [];
+  const setCurrentRegistryFilters = (next: AppliedFilter[]) =>
+    setRegistryFiltersByTab((prev) => ({ ...prev, [tab]: next }));
 
   const advancedDefinitions: FilterDefinition[] = useMemo(() => [
     {
@@ -177,16 +198,18 @@ export default function Explorer() {
     (!location || (c.location || "").toLowerCase().includes(location.toLowerCase())) &&
     (!pipeline || (c.pipeline_stage || "").toLowerCase() === pipeline.toLowerCase()) &&
     matchDate(c.created_at) &&
-    matchAdvanced(c)
-  ), [clients, search, service, location, pipeline, dateRange, advancedConditions]);
+    matchAdvanced(c) &&
+    evaluateAllFilters(clientsRegistry, registryFiltersByTab.clients ?? [], c)
+  ), [clients, search, service, location, pipeline, dateRange, advancedConditions, registryFiltersByTab.clients]);
 
   const fMaids = useMemo(() => maids.filter((m) =>
     matchSearch(m) &&
     (!service || (m.services || []).includes(service)) &&
     (!location || (m.work_area || "").toLowerCase().includes(location.toLowerCase())) &&
     matchDate(m.created_at) &&
-    matchAdvanced(m)
-  ), [maids, search, service, location, dateRange, advancedConditions]);
+    matchAdvanced(m) &&
+    evaluateAllFilters(maidsRegistry, registryFiltersByTab.maids ?? [], m)
+  ), [maids, search, service, location, dateRange, advancedConditions, registryFiltersByTab.maids]);
 
   const fReqs = useMemo(() => requirements.filter((r) =>
     (!service || r.service_type === service) &&
@@ -199,16 +222,19 @@ export default function Explorer() {
   const fContracts = useMemo(() => contracts.filter((c) =>
     (!contractStatus || (c.status || "").toLowerCase() === contractStatus.toLowerCase()) &&
     matchDate(c.created_at) &&
-    matchAdvanced(c)
-  ), [contracts, contractStatus, dateRange, advancedConditions]);
+    matchAdvanced(c) &&
+    evaluateAllFilters(contractsRegistry, registryFiltersByTab.contracts ?? [], c)
+  ), [contracts, contractStatus, dateRange, advancedConditions, registryFiltersByTab.contracts]);
 
   const clearFilters = () => {
     setSearch(""); setService(""); setLocation(""); setPipeline("");
     setContractStatus(""); setDateRange(null);
     setAdvancedConditions([]);
+    setRegistryFiltersByTab({ clients: [], maids: [], contracts: [], requirements: [] });
   };
 
-  const hasFilters = !!(search || service || location || pipeline || contractStatus || dateRange || advancedConditions.length > 0);
+  const registryFilterCount = Object.values(registryFiltersByTab).reduce((n, arr) => n + arr.length, 0);
+  const hasFilters = !!(search || service || location || pipeline || contractStatus || dateRange || advancedConditions.length > 0 || registryFilterCount > 0);
 
   if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
 
@@ -257,6 +283,15 @@ export default function Explorer() {
           setAdvancedConditions={setAdvancedConditions}
           advancedDefinitions={advancedDefinitions}
         />
+        {currentRegistry && (
+          <div className="mt-3 border-t border-border/60 pt-3">
+            <RegistryFilterSection
+              registry={currentRegistry}
+              filters={currentRegistryFilters}
+              onChange={setCurrentRegistryFilters}
+            />
+          </div>
+        )}
       </Card>
 
       {/* Data Tabs */}
