@@ -23,6 +23,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import SmartSelect from "@/components/SmartSelect";
 import { Plus, X, Search } from "lucide-react";
 import type { AppliedFilter, FieldRegistry, FilterOperator } from "@/lib/filters/types";
+import DateRangeFilter from "./DateRangeFilter";
+import {
+  isDateRangeEmpty,
+  resolveDateRange,
+  type DateRangeValue,
+} from "@/lib/filters/dateRange";
+import { formatISO } from "date-fns";
 
 export type FilterControl =
   | { kind: "text"; op?: "ilike" | "eq" | "starts" }
@@ -30,7 +37,8 @@ export type FilterControl =
   | { kind: "multi-badge"; options: { value: string; label: string }[]; op?: "in" | "contains" | "overlaps" }
   | { kind: "range"; op?: "between" | "gte" | "lte" }
   | { kind: "boolean-yesno"; op?: "eq" } // "yes" → true, "no" → false
-  | { kind: "smart-select"; fieldName: string; op?: "eq" | "ilike" };
+  | { kind: "smart-select"; fieldName: string; op?: "eq" | "ilike" }
+  | { kind: "date-range"; enableCompare?: boolean; op?: "between" };
 
 export interface FilterFieldConfig {
   /** Must match a key in registry.fields */
