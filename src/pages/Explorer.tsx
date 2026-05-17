@@ -13,11 +13,17 @@ import { Card } from "@/components/ui/card";
 import { FilterCondition, FilterDefinition } from "@/components/shared/FilterConditionBuilder";
 import ExplorerFilters from "@/components/explorer/ExplorerFilters";
 import ExplorerChartView from "@/components/explorer/ExplorerChartView";
+import RegistryFilterSection from "@/components/explorer/RegistryFilterSection";
 import {
   parseDateRange,
   resolveDateRange,
   type DateRangeValue,
 } from "@/lib/filters/dateRange";
+import { maidsRegistry } from "@/lib/filters/registries/maidsRegistry";
+import { clientsRegistry } from "@/lib/filters/registries/clientsRegistry";
+import { contractsRegistry } from "@/lib/filters/registries/contractsRegistry";
+import { evaluateAllFilters } from "@/lib/filters/discover";
+import type { AppliedFilter, FieldRegistry } from "@/lib/filters/types";
 
 export default function Explorer() {
   const [params] = useSearchParams();
