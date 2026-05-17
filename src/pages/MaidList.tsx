@@ -2,7 +2,8 @@
 // Stack: maidsRegistry → useEntityList → FilterBar → DataTable
 // No bespoke filter mapping, no local pagination logic, no legacy FilterConditionBuilder.
 import { useState, useEffect, useMemo } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import AppLayout from "@/components/layout/AppLayout";
 import { MaidProfile } from "@/types/maid";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
