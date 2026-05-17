@@ -33,6 +33,14 @@ import type { AppliedFilter, FieldRegistry } from "@/lib/filters/types";
 import type { FilterControl, FilterFieldConfig } from "./FilterBar";
 import { useSavedViews, type SavedView } from "@/hooks/useSavedViews";
 import type { ColumnDef } from "@/hooks/useColumnPrefs";
+import DateRangeFilter from "./DateRangeFilter";
+import {
+  formatDateRangeShort,
+  isDateRangeEmpty,
+  resolveDateRange,
+  type DateRangeValue,
+} from "@/lib/filters/dateRange";
+import { formatISO } from "date-fns";
 import { cn } from "@/lib/utils";
 
 // ───────────────────────────────────────────────────────────────────────────
