@@ -23,11 +23,9 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const { labelMap } = useServiceCategories();
 
-  const [filters, setFilters] = useState<DashboardFilterState>({
-    dateRange: { from: subDays(new Date(), 30), to: new Date() },
-    location: "",
-    services: [],
-  });
+  const [filters, setFilters] = useState<DashboardFilterState>(() =>
+    buildDashboardFilterState({ location: "", services: [] }),
+  );
 
   const [pipelineStages, setPipelineStages] = useState<string[]>([]);
   const [totalCollected, setTotalCollected] = useState(0);
