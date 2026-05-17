@@ -86,6 +86,34 @@ const CONTRACT_FILTER_CONFIGS: FilterFieldConfig[] = [
   { key: "contract_duration_months", label: "Duration (mo)", icon: "🗓️", control: { kind: "range" } },
 ];
 
+const CONTRACT_QUICK_FILTERS: QuickFilterDef[] = [
+  { key: "status", label: "Status", icon: "🔘", mode: "single", options: [
+    { value: "active",    label: "Active",    tone: "success" },
+    { value: "completed", label: "Completed", tone: "info" },
+    { value: "cancelled", label: "Cancelled", tone: "danger" },
+  ]},
+  { key: "expiry_bucket", label: "Expiry", icon: "⏳", mode: "single", options: [
+    { value: "7days",           label: "≤ 7d",          tone: "danger" },
+    { value: "30days",          label: "≤ 30d",         tone: "warn" },
+    { value: "this_month",      label: "This month",    tone: "info" },
+    { value: "expired",         label: "Expired",       tone: "danger" },
+    { value: "renewal_pending", label: "Renewal",       tone: "warn" },
+  ]},
+  { key: "fee_received", label: "Fee", icon: "💰", mode: "single", options: [
+    { value: "yes", label: "Paid",   tone: "success" },
+    { value: "no",  label: "Unpaid", tone: "warn" },
+  ]},
+];
+
+const CONTRACT_SORT_OPTIONS: SortOption[] = [
+  { label: "Newest first",         column: "created_at", ascending: false },
+  { label: "Oldest first",         column: "created_at", ascending: true  },
+  { label: "Ending soonest",       column: "end_date",   ascending: true  },
+  { label: "Ending latest",        column: "end_date",   ascending: false },
+  { label: "Fee: high → low",      column: "total_fee",  ascending: false },
+  { label: "Fee: low → high",      column: "total_fee",  ascending: true  },
+];
+
 type ContractRow = any; // relationally-shaped row; typed loosely to avoid coupling to types.ts
 
 function getDaysLeft(endDate?: string | null) {
