@@ -177,6 +177,7 @@ export default function Clients() {
   const list = useEntityList<ClientRequirement>(clientsRegistry, {
     filters: appliedFilters,
     search: debouncedSearch,
+    sort: sort ? { column: sort.column, ascending: sort.ascending } : undefined,
     page,
     pageSize: PAGE_SIZE,
   });
