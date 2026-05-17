@@ -13,6 +13,11 @@ import { Card } from "@/components/ui/card";
 import { FilterCondition, FilterDefinition } from "@/components/shared/FilterConditionBuilder";
 import ExplorerFilters from "@/components/explorer/ExplorerFilters";
 import ExplorerChartView from "@/components/explorer/ExplorerChartView";
+import {
+  parseDateRange,
+  resolveDateRange,
+  type DateRangeValue,
+} from "@/lib/filters/dateRange";
 
 export default function Explorer() {
   const [params] = useSearchParams();
@@ -38,22 +43,20 @@ export default function Explorer() {
   const [contractStatus, setContractStatus] = useState(params.get("contractStatus") || "");
   const [tab, setTab] = useState(params.get("tab") || "clients");
 
-  // FIX: Properly parse date params from URL
-  const [dateFrom, setDateFrom] = useState<Date | undefined>(() => {
+  // Canonical operational date range (preset/custom + optional compare).
+  // Backwards-compat with legacy ?from=&to= URL params from Genie/Floating links.
+  const [dateRange, setDateRange] = useState<DateRangeValue | null>(() => {
+    const r = params.get("range");
+    if (r) return parseDateRange(r);
     const fromParam = params.get("from");
-    if (fromParam) {
-      const d = new Date(fromParam);
-      return isNaN(d.getTime()) ? undefined : d;
-    }
-    return undefined;
-  });
-  const [dateTo, setDateTo] = useState<Date | undefined>(() => {
     const toParam = params.get("to");
+    if (fromParam && toParam) return { preset: "custom", from: fromParam, to: toParam };
     if (toParam) {
-      const d = new Date(toParam);
-      return isNaN(d.getTime()) ? undefined : d;
+      // Legacy "expiring within N days" pattern — open-ended from today.
+      const today = new Date().toISOString().split("T")[0];
+      return { preset: "custom", from: today, to: toParam };
     }
-    return undefined;
+    return null;
   });
 
   // Advanced conditions — seed from URL params (e.g. Genie commands)
@@ -132,11 +135,13 @@ export default function Explorer() {
       .some((v: string) => v.toLowerCase().includes(q));
   };
 
+  const resolvedRange = useMemo(() => resolveDateRange(dateRange), [dateRange]);
+
   const matchDate = (dateStr: string) => {
-    if (!dateFrom && !dateTo) return true;
+    if (!resolvedRange) return true;
     const d = new Date(dateStr);
-    if (dateFrom && d < dateFrom) return false;
-    if (dateTo && d > new Date(dateTo.getTime() + 86400000)) return false;
+    if (d < resolvedRange.from) return false;
+    if (d > resolvedRange.to) return false;
     return true;
   };
 
@@ -173,7 +178,7 @@ export default function Explorer() {
     (!pipeline || (c.pipeline_stage || "").toLowerCase() === pipeline.toLowerCase()) &&
     matchDate(c.created_at) &&
     matchAdvanced(c)
-  ), [clients, search, service, location, pipeline, dateFrom, dateTo, advancedConditions]);
+  ), [clients, search, service, location, pipeline, dateRange, advancedConditions]);
 
   const fMaids = useMemo(() => maids.filter((m) =>
     matchSearch(m) &&
@@ -181,7 +186,7 @@ export default function Explorer() {
     (!location || (m.work_area || "").toLowerCase().includes(location.toLowerCase())) &&
     matchDate(m.created_at) &&
     matchAdvanced(m)
-  ), [maids, search, service, location, dateFrom, dateTo, advancedConditions]);
+  ), [maids, search, service, location, dateRange, advancedConditions]);
 
   const fReqs = useMemo(() => requirements.filter((r) =>
     (!service || r.service_type === service) &&
@@ -189,21 +194,21 @@ export default function Explorer() {
     (!pipeline || (r.pipeline_stage || "").toLowerCase() === pipeline.toLowerCase()) &&
     matchDate(r.created_at) &&
     matchAdvanced(r)
-  ), [requirements, service, location, pipeline, dateFrom, dateTo, advancedConditions]);
+  ), [requirements, service, location, pipeline, dateRange, advancedConditions]);
 
   const fContracts = useMemo(() => contracts.filter((c) =>
     (!contractStatus || (c.status || "").toLowerCase() === contractStatus.toLowerCase()) &&
     matchDate(c.created_at) &&
     matchAdvanced(c)
-  ), [contracts, contractStatus, dateFrom, dateTo, advancedConditions]);
+  ), [contracts, contractStatus, dateRange, advancedConditions]);
 
   const clearFilters = () => {
     setSearch(""); setService(""); setLocation(""); setPipeline("");
-    setContractStatus(""); setDateFrom(undefined); setDateTo(undefined);
+    setContractStatus(""); setDateRange(null);
     setAdvancedConditions([]);
   };
 
-  const hasFilters = !!(search || service || location || pipeline || contractStatus || dateFrom || dateTo || advancedConditions.length > 0);
+  const hasFilters = !!(search || service || location || pipeline || contractStatus || dateRange || advancedConditions.length > 0);
 
   if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
 
@@ -213,7 +218,10 @@ export default function Explorer() {
   return (
     <AppLayout>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-xl font-bold text-foreground">Explorer</h2>
+        <div>
+          <h2 className="text-xl font-bold text-foreground">Filters</h2>
+          <p className="text-xs text-muted-foreground">Operational cross-entity search &amp; advanced querying</p>
+        </div>
         <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
           <Button
             variant={viewMode === "table" ? "secondary" : "ghost"}
@@ -242,8 +250,7 @@ export default function Explorer() {
           location={location} setLocation={setLocation}
           pipeline={pipeline} setPipeline={setPipeline}
           contractStatus={contractStatus} setContractStatus={setContractStatus}
-          dateFrom={dateFrom} setDateFrom={setDateFrom}
-          dateTo={dateTo} setDateTo={setDateTo}
+          dateRange={dateRange} setDateRange={setDateRange}
           clearFilters={clearFilters} hasFilters={hasFilters}
           categories={categories} pipelineStages={pipelineStages}
           advancedConditions={advancedConditions}
