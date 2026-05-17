@@ -9,8 +9,15 @@ import { SERVICE_LABELS, ServiceType, ClientRequirement } from "@/types/maid";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import ClientRegistrationWizard from "@/components/client/ClientRegistrationWizard";
 import ServiceQuickFilter from "@/components/shared/ServiceQuickFilter";
-import FilterBar, { FilterFieldConfig, projectFilters } from "@/components/shared/FilterBar";
+import { FilterFieldConfig } from "@/components/shared/FilterBar";
+import OperationalToolbar, {
+  projectOperationalFilters,
+  QuickFilterDef,
+  SortOption,
+} from "@/components/shared/OperationalToolbar";
 import DataTable from "@/components/shared/DataTable";
+import { useColumnPrefs, ColumnDef } from "@/hooks/useColumnPrefs";
+import type { SavedView } from "@/hooks/useSavedViews";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
