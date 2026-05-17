@@ -303,68 +303,69 @@ export default function MaidList() {
                   <Checkbox checked={ctx.selected} onCheckedChange={ctx.toggleSelect} />
                 </div>
               )}
-              <Link to={`/maid/${maid.id}`} className="block flex-1">
-                <Card className="cursor-pointer transition-shadow hover:shadow-sm">
-                  <CardContent className="flex items-center gap-2.5 p-2.5 sm:gap-3 sm:p-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-                      {isCouple ? "👫" : maid.name.charAt(0)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="truncate text-sm font-medium text-foreground">{cardName}</p>
-                        {isCouple && <Badge variant="secondary" className="text-[9px]">COUPLE</Badge>}
-                        <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium ${
-                          maid.status === "active" ? "bg-success-muted text-success-muted-foreground" : "bg-muted text-muted-foreground"
-                        }`}>{maid.status}</span>
-                        {(maid as any).is_blacklisted && (
-                          <span className="inline-flex items-center rounded-full bg-destructive px-1.5 py-0.5 text-[9px] font-medium text-destructive-foreground">🚫 Blacklisted</span>
-                        )}
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap gap-1">
-                        {maid.work_area.split(",").slice(0, 3).map((a: string) => (
-                          <Badge key={a.trim()} variant="outline" className="text-[9px]">{a.trim()}</Badge>
-                        ))}
-                        <span className="text-xs text-muted-foreground">· {maid.work_type.replace("_", " ")} · {maid.work_hours}hrs</span>
-                      </div>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {maid.services.map((s) => (
-                          <span key={s} className="text-[10px] text-muted-foreground">{iconMap[s] || "🔧"} {labelMap[s] || s}</span>
-                        ))}
-                      </div>
-                      {isCouple && (aSkills.length > 0 || bSkills.length > 0) && (
-                        <div className="mt-1 grid gap-0.5 rounded border border-dashed border-border bg-muted/20 px-1.5 py-1 text-[10px]">
-                          <div className="truncate"><span className="font-medium text-foreground">{maid.name}:</span> <span className="text-muted-foreground">{aSkills.slice(0, 4).join(", ") || "—"}</span></div>
-                          <div className="truncate"><span className="font-medium text-foreground">{partnerName || "Partner"}:</span> <span className="text-muted-foreground">{bSkills.slice(0, 4).join(", ") || "—"}</span></div>
-                        </div>
+              <Card
+                className="flex-1 cursor-pointer transition-shadow hover:shadow-sm"
+                onClick={() => navigate(`/maid/${maid.id}`)}
+              >
+                <CardContent className="flex items-center gap-2.5 p-2.5 sm:gap-3 sm:p-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                    {isCouple ? "👫" : maid.name.charAt(0)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="truncate text-sm font-medium text-foreground">{cardName}</p>
+                      {isCouple && <Badge variant="secondary" className="text-[9px]">COUPLE</Badge>}
+                      <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium ${
+                        maid.status === "active" ? "bg-success-muted text-success-muted-foreground" : "bg-muted text-muted-foreground"
+                      }`}>{maid.status}</span>
+                      {(maid as any).is_blacklisted && (
+                        <span className="inline-flex items-center rounded-full bg-destructive px-1.5 py-0.5 text-[9px] font-medium text-destructive-foreground">🚫 Blacklisted</span>
                       )}
-                      <div className="mt-1.5">
-                        <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
-                      </div>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      <p className="text-sm font-bold text-foreground">
-                        ₹{maid.salary_expectation?.toLocaleString() || "—"}
-                        {isCouple && <span className="text-[9px] font-normal text-muted-foreground"> combined</span>}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">{maid.experience_years || 0}y exp</p>
-                      <div className="flex gap-2" onClick={(e) => e.preventDefault()}>
-                        <a href={`tel:${maid.phone}`} className="inline-flex items-center gap-1 text-xs text-primary">
-                          <Phone className="h-3 w-3" /> Call
-                        </a>
-                        <button onClick={(e) => { e.preventDefault(); generateMaidPDF(maid, getTemplate()); }} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-                          <FileText className="h-3 w-3" /> PDF
-                        </button>
-                        <button onClick={(e) => { e.preventDefault(); setWaDialog({ maid }); }} className="inline-flex items-center gap-1 text-xs text-success hover:underline">
-                          <MessageCircle className="h-3 w-3" /> WA
-                        </button>
-                        <button onClick={(e) => { e.preventDefault(); setDeleteTarget({ id: maid.id, name: maid.name }); }} className="inline-flex items-center gap-1 text-xs text-destructive hover:underline">
-                          <Trash2 className="h-3 w-3" /> Del
-                        </button>
-                      </div>
+                    <div className="mt-0.5 flex flex-wrap gap-1">
+                      {maid.work_area.split(",").slice(0, 3).map((a: string) => (
+                        <Badge key={a.trim()} variant="outline" className="text-[9px]">{a.trim()}</Badge>
+                      ))}
+                      <span className="text-xs text-muted-foreground">· {maid.work_type.replace("_", " ")} · {maid.work_hours}hrs</span>
                     </div>
-                  </CardContent>
-                </Card>
-              </Link>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {maid.services.map((s) => (
+                        <span key={s} className="text-[10px] text-muted-foreground">{iconMap[s] || "🔧"} {labelMap[s] || s}</span>
+                      ))}
+                    </div>
+                    {isCouple && (aSkills.length > 0 || bSkills.length > 0) && (
+                      <div className="mt-1 grid gap-0.5 rounded border border-dashed border-border bg-muted/20 px-1.5 py-1 text-[10px]">
+                        <div className="truncate"><span className="font-medium text-foreground">{maid.name}:</span> <span className="text-muted-foreground">{aSkills.slice(0, 4).join(", ") || "—"}</span></div>
+                        <div className="truncate"><span className="font-medium text-foreground">{partnerName || "Partner"}:</span> <span className="text-muted-foreground">{bSkills.slice(0, 4).join(", ") || "—"}</span></div>
+                      </div>
+                    )}
+                    <div className="mt-1.5">
+                      <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <p className="text-sm font-bold text-foreground">
+                      ₹{maid.salary_expectation?.toLocaleString() || "—"}
+                      {isCouple && <span className="text-[9px] font-normal text-muted-foreground"> combined</span>}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">{maid.experience_years || 0}y exp</p>
+                    <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+                      <a href={`tel:${maid.phone}`} className="inline-flex items-center gap-1 text-xs text-primary">
+                        <Phone className="h-3 w-3" /> Call
+                      </a>
+                      <button onClick={() => generateMaidPDF(maid, getTemplate())} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                        <FileText className="h-3 w-3" /> PDF
+                      </button>
+                      <button onClick={() => setWaDialog({ maid })} className="inline-flex items-center gap-1 text-xs text-success hover:underline">
+                        <MessageCircle className="h-3 w-3" /> WA
+                      </button>
+                      <button onClick={() => setDeleteTarget({ id: maid.id, name: maid.name })} className="inline-flex items-center gap-1 text-xs text-destructive hover:underline">
+                        <Trash2 className="h-3 w-3" /> Del
+                      </button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           );
         }}
