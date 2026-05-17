@@ -27,10 +27,17 @@ import BulkCampaignDialog from "@/components/BulkCampaignDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { useToast } from "@/hooks/use-toast";
 import ServiceQuickFilter from "@/components/shared/ServiceQuickFilter";
-import FilterBar, { FilterFieldConfig, projectFilters } from "@/components/shared/FilterBar";
+import { FilterFieldConfig } from "@/components/shared/FilterBar";
+import OperationalToolbar, {
+  projectOperationalFilters,
+  QuickFilterDef,
+  SortOption,
+} from "@/components/shared/OperationalToolbar";
 import DataTable from "@/components/shared/DataTable";
 import { useEntityList } from "@/hooks/useEntityList";
 import { maidsRegistry } from "@/lib/filters/registries/maidsRegistry";
+import { useColumnPrefs, ColumnDef } from "@/hooks/useColumnPrefs";
+import type { SavedView } from "@/hooks/useSavedViews";
 import type { AppliedFilter } from "@/lib/filters/types";
 
 const PAGE_SIZE = 50;
