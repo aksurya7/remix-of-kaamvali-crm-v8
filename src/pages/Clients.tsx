@@ -32,6 +32,7 @@ import WhatsAppMessageDialog from "@/components/WhatsAppMessageDialog";
 import BulkCampaignDialog from "@/components/BulkCampaignDialog";
 import DuplicateDetectedDialog from "@/components/DuplicateDetectedDialog";
 import { useEntityList } from "@/hooks/useEntityList";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { clientsRegistry } from "@/lib/filters/registries/clientsRegistry";
 import type { AppliedFilter } from "@/lib/filters/types";
 
@@ -62,6 +63,7 @@ export default function Clients() {
 
   // Canonical list state
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 250);
   const [rawFilters, setRawFilters] = useState<AppliedFilter[]>([]);
   const [filterServices, setFilterServices] = useState<string[]>([]);
   const [page, setPage] = useState(0);
@@ -129,11 +131,11 @@ export default function Clients() {
     return projected;
   }, [rawFilters, filterServices, filterConfigs]);
 
-  useEffect(() => { setPage(0); }, [appliedFilters, search]);
+  useEffect(() => { setPage(0); }, [appliedFilters, debouncedSearch]);
 
   const list = useEntityList<ClientRequirement>(clientsRegistry, {
     filters: appliedFilters,
-    search,
+    search: debouncedSearch,
     page,
     pageSize: PAGE_SIZE,
   });
