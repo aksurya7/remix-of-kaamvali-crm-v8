@@ -247,8 +247,7 @@ export default function Explorer() {
           location={location} setLocation={setLocation}
           pipeline={pipeline} setPipeline={setPipeline}
           contractStatus={contractStatus} setContractStatus={setContractStatus}
-          dateFrom={dateFrom} setDateFrom={setDateFrom}
-          dateTo={dateTo} setDateTo={setDateTo}
+          dateRange={dateRange} setDateRange={setDateRange}
           clearFilters={clearFilters} hasFilters={hasFilters}
           categories={categories} pipelineStages={pipelineStages}
           advancedConditions={advancedConditions}
