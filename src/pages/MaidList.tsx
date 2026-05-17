@@ -387,41 +387,51 @@ export default function MaidList() {
                       ))}
                       <span className="text-xs text-muted-foreground">· {maid.work_type.replace("_", " ")} · {maid.work_hours}hrs</span>
                     </div>
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {maid.services.map((s) => (
-                        <span key={s} className="text-[10px] text-muted-foreground">{iconMap[s] || "🔧"} {labelMap[s] || s}</span>
-                      ))}
-                    </div>
-                    {isCouple && (aSkills.length > 0 || bSkills.length > 0) && (
+                    {visibleCols.has("services") && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {maid.services.map((s) => (
+                          <span key={s} className="text-[10px] text-muted-foreground">{iconMap[s] || "🔧"} {labelMap[s] || s}</span>
+                        ))}
+                      </div>
+                    )}
+                    {visibleCols.has("couple") && isCouple && (aSkills.length > 0 || bSkills.length > 0) && (
                       <div className="mt-1 grid gap-0.5 rounded border border-dashed border-border bg-muted/20 px-1.5 py-1 text-[10px]">
                         <div className="truncate"><span className="font-medium text-foreground">{maid.name}:</span> <span className="text-muted-foreground">{aSkills.slice(0, 4).join(", ") || "—"}</span></div>
                         <div className="truncate"><span className="font-medium text-foreground">{partnerName || "Partner"}:</span> <span className="text-muted-foreground">{bSkills.slice(0, 4).join(", ") || "—"}</span></div>
                       </div>
                     )}
-                    <div className="mt-1.5">
-                      <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
-                    </div>
+                    {visibleCols.has("completion") && (
+                      <div className="mt-1.5">
+                        <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
+                      </div>
+                    )}
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
-                    <p className="text-sm font-bold text-foreground">
-                      ₹{maid.salary_expectation?.toLocaleString() || "—"}
-                      {isCouple && <span className="text-[9px] font-normal text-muted-foreground"> combined</span>}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground">{maid.experience_years || 0}y exp</p>
-                    <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                      <a href={`tel:${maid.phone}`} className="inline-flex items-center gap-1 text-xs text-primary">
-                        <Phone className="h-3 w-3" /> Call
-                      </a>
-                      <button onClick={() => generateMaidPDF(maid, getTemplate())} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-                        <FileText className="h-3 w-3" /> PDF
-                      </button>
-                      <button onClick={() => setWaDialog({ maid })} className="inline-flex items-center gap-1 text-xs text-success hover:underline">
-                        <MessageCircle className="h-3 w-3" /> WA
-                      </button>
-                      <button onClick={() => setDeleteTarget({ id: maid.id, name: maid.name })} className="inline-flex items-center gap-1 text-xs text-destructive hover:underline">
-                        <Trash2 className="h-3 w-3" /> Del
-                      </button>
-                    </div>
+                    {visibleCols.has("salary") && (
+                      <>
+                        <p className="text-sm font-bold text-foreground">
+                          ₹{maid.salary_expectation?.toLocaleString() || "—"}
+                          {isCouple && <span className="text-[9px] font-normal text-muted-foreground"> combined</span>}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">{maid.experience_years || 0}y exp</p>
+                      </>
+                    )}
+                    {visibleCols.has("actions") && (
+                      <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+                        <a href={`tel:${maid.phone}`} className="inline-flex items-center gap-1 text-xs text-primary">
+                          <Phone className="h-3 w-3" /> Call
+                        </a>
+                        <button onClick={() => generateMaidPDF(maid, getTemplate())} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                          <FileText className="h-3 w-3" /> PDF
+                        </button>
+                        <button onClick={() => setWaDialog({ maid })} className="inline-flex items-center gap-1 text-xs text-success hover:underline">
+                          <MessageCircle className="h-3 w-3" /> WA
+                        </button>
+                        <button onClick={() => setDeleteTarget({ id: maid.id, name: maid.name })} className="inline-flex items-center gap-1 text-xs text-destructive hover:underline">
+                          <Trash2 className="h-3 w-3" /> Del
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
