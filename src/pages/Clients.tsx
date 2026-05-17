@@ -63,6 +63,7 @@ export default function Clients() {
 
   // Canonical list state
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 250);
   const [rawFilters, setRawFilters] = useState<AppliedFilter[]>([]);
   const [filterServices, setFilterServices] = useState<string[]>([]);
   const [page, setPage] = useState(0);
