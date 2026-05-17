@@ -43,22 +43,20 @@ export default function Explorer() {
   const [contractStatus, setContractStatus] = useState(params.get("contractStatus") || "");
   const [tab, setTab] = useState(params.get("tab") || "clients");
 
-  // FIX: Properly parse date params from URL
-  const [dateFrom, setDateFrom] = useState<Date | undefined>(() => {
+  // Canonical operational date range (preset/custom + optional compare).
+  // Backwards-compat with legacy ?from=&to= URL params from Genie/Floating links.
+  const [dateRange, setDateRange] = useState<DateRangeValue | null>(() => {
+    const r = params.get("range");
+    if (r) return parseDateRange(r);
     const fromParam = params.get("from");
-    if (fromParam) {
-      const d = new Date(fromParam);
-      return isNaN(d.getTime()) ? undefined : d;
-    }
-    return undefined;
-  });
-  const [dateTo, setDateTo] = useState<Date | undefined>(() => {
     const toParam = params.get("to");
+    if (fromParam && toParam) return { preset: "custom", from: fromParam, to: toParam };
     if (toParam) {
-      const d = new Date(toParam);
-      return isNaN(d.getTime()) ? undefined : d;
+      // Legacy "expiring within N days" pattern — open-ended from today.
+      const today = new Date().toISOString().split("T")[0];
+      return { preset: "custom", from: today, to: toParam };
     }
-    return undefined;
+    return null;
   });
 
   // Advanced conditions — seed from URL params (e.g. Genie commands)
