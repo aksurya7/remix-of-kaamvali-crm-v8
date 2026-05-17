@@ -106,6 +106,8 @@ export default function Clients() {
   const [rawFilters, setRawFilters] = useState<AppliedFilter[]>([]);
   const [filterServices, setFilterServices] = useState<string[]>([]);
   const [page, setPage] = useState(0);
+  const [sort, setSort] = useState<SortOption | null>(CLIENT_SORT_OPTIONS[0]);
+  const { visible: visibleCols, toggle: toggleCol } = useColumnPrefs("clients", CLIENT_COLUMN_DEFS);
 
   // Selection + dialogs
   const [selectionMode, setSelectionMode] = useState(false);
