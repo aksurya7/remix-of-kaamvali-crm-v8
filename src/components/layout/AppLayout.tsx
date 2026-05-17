@@ -33,7 +33,7 @@ const navGroups: NavGroup[] = [
     label: "Operations",
     items: [
       { path: "/contracts", label: "Contracts", icon: FileText },
-      { path: "/explorer", label: "Explorer", icon: Compass },
+      { path: "/explorer", label: "Filters", icon: Compass },
       { path: "/tasks", label: "Tasks", icon: ClipboardList },
       { path: "/replacements", label: "Replacements", icon: RefreshCw },
       { path: "/chat", label: "Genie", icon: MessageSquare },
