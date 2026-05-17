@@ -176,7 +176,7 @@ export default function MaidList() {
   // Project raw FilterBar filters → server-ready filters (drops empties, coerces values).
   // Then merge service quick filter (kept separate for richer chip UI).
   const appliedFilters = useMemo<AppliedFilter[]>(() => {
-    const projected = projectFilters(MAID_FILTER_CONFIGS, rawFilters);
+    const projected = projectOperationalFilters(MAID_FILTER_CONFIGS, rawFilters);
     if (filterServices.length) {
       projected.push({ field: "services", op: "contains", value: filterServices });
     }
@@ -189,6 +189,7 @@ export default function MaidList() {
   const list = useEntityList<MaidProfile>(maidsRegistry, {
     filters: appliedFilters,
     search: debouncedSearch,
+    sort: sort ? { column: sort.column, ascending: sort.ascending } : undefined,
     page,
     pageSize: PAGE_SIZE,
   });
@@ -269,9 +270,9 @@ export default function MaidList() {
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="mb-4">
-        <FilterBar
+      {/* Operational Toolbar */}
+      <div className="sticky top-0 z-20 -mx-1 mb-3 bg-background/95 px-1 pb-2 pt-1 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+        <OperationalToolbar
           registry={maidsRegistry}
           configs={MAID_FILTER_CONFIGS}
           search={search}
@@ -279,19 +280,30 @@ export default function MaidList() {
           searchPlaceholder="Search by name, phone, or area..."
           filters={rawFilters}
           onFiltersChange={setRawFilters}
-          quickFilter={<ServiceQuickFilter selected={filterServices} onChange={setFilterServices} />}
+          quickFilters={MAID_QUICK_FILTERS}
+          extraQuick={<ServiceQuickFilter selected={filterServices} onChange={setFilterServices} />}
+          extraChips={filterServices.map((s) => (
+            <Badge key={s} variant="default" className="h-7 gap-1 rounded-md px-2 text-[11px]">
+              {iconMap[s]} {labelMap[s]}
+              <X className="ml-0.5 h-3 w-3 cursor-pointer" onClick={() => setFilterServices((p) => p.filter((x) => x !== s))} />
+            </Badge>
+          ))}
+          hasExtraActive={filterServices.length > 0}
+          onClearAll={clearAllFilters}
+          viewsEntity="maids"
+          viewsExtra={filterServices}
+          onApplyView={(v: SavedView) => {
+            setSearch(v.search);
+            setRawFilters(v.filters);
+            setFilterServices(Array.isArray(v.extra) ? v.extra : []);
+          }}
+          columnDefs={MAID_COLUMN_DEFS}
+          visibleColumns={visibleCols}
+          onToggleColumn={toggleCol}
+          sortOptions={MAID_SORT_OPTIONS}
+          currentSort={sort ? { column: sort.column, ascending: sort.ascending } : null}
+          onSortChange={setSort}
         />
-        {hasActiveFilters && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            {filterServices.map((s) => (
-              <Badge key={s} variant="default" className="gap-1 text-[10px]">
-                {iconMap[s]} {labelMap[s]}
-                <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterServices((p) => p.filter((x) => x !== s))} />
-              </Badge>
-            ))}
-            <button className="text-xs text-primary hover:underline" onClick={clearAllFilters}>Clear all</button>
-          </div>
-        )}
       </div>
 
       {/* Table */}
