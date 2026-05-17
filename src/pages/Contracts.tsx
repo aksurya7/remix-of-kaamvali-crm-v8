@@ -173,10 +173,11 @@ export default function Contracts() {
   const debouncedSearch = useDebouncedValue(search, 250);
   const [rawFilters, setRawFilters] = useState<AppliedFilter[]>([]);
   const [page, setPage] = useState(0);
+  const [sort, setSort] = useState<SortOption | null>(CONTRACT_SORT_OPTIONS[0]);
 
   // Project raw filters → server-ready
   const appliedFilters = useMemo<AppliedFilter[]>(
-    () => projectFilters(CONTRACT_FILTER_CONFIGS, rawFilters),
+    () => projectOperationalFilters(CONTRACT_FILTER_CONFIGS, rawFilters),
     [rawFilters],
   );
 
@@ -185,7 +186,9 @@ export default function Contracts() {
 
   const list = useEntityList<ContractRow>(
     contractsRegistry,
-    { filters: appliedFilters, search: "", page, pageSize: PAGE_SIZE },
+    { filters: appliedFilters, search: "",
+      sort: sort ? { column: sort.column, ascending: sort.ascending } : undefined,
+      page, pageSize: PAGE_SIZE },
     { selectClause: SELECT_CLAUSE },
   );
 
@@ -230,9 +233,9 @@ export default function Contracts() {
           </h1>
         </div>
 
-        {/* Canonical FilterBar */}
-        <div className="mb-4">
-          <FilterBar
+        {/* Operational Toolbar */}
+        <div className="sticky top-0 z-20 -mx-1 mb-3 bg-background/95 px-1 pb-2 pt-1 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+          <OperationalToolbar
             registry={contractsRegistry}
             configs={CONTRACT_FILTER_CONFIGS}
             search={search}
@@ -240,6 +243,16 @@ export default function Contracts() {
             searchPlaceholder="Search by client or maid name…"
             filters={rawFilters}
             onFiltersChange={setRawFilters}
+            quickFilters={CONTRACT_QUICK_FILTERS}
+            onClearAll={clearAllFilters}
+            viewsEntity="contracts"
+            onApplyView={(v: SavedView) => {
+              setSearch(v.search);
+              setRawFilters(v.filters);
+            }}
+            sortOptions={CONTRACT_SORT_OPTIONS}
+            currentSort={sort ? { column: sort.column, ascending: sort.ascending } : null}
+            onSortChange={setSort}
           />
         </div>
 
