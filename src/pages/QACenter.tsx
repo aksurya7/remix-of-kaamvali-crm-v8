@@ -121,7 +121,7 @@ export default function QACenter() {
   const runPerf = async () => {
     setPerfLoading(true);
     try {
-      const time = async (fn: () => Promise<any>) => {
+      const time = async (fn: () => PromiseLike<any>) => {
         const t0 = performance.now();
         await fn();
         return Math.round(performance.now() - t0);
