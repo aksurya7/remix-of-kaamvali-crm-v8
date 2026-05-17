@@ -841,7 +841,7 @@ export default function OperationalToolbar({
       {extraQuick}
 
       {/* Row 4 — active filter chips */}
-      {(chipFilters.length > 0 || orphanFilters.length > 0 || extraChips) && (
+      {(chipFilters.length > 0 || orphanFilters.length > 0 || (Array.isArray(extraChips) ? extraChips.length > 0 : !!extraChips)) && (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2">
           <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             <Filter className="h-3 w-3" /> Active
