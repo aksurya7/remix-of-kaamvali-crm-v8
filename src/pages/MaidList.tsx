@@ -95,8 +95,10 @@ function applyClientOnlyFilters(rows: MaidProfile[], filters: AppliedFilter[]): 
 }
 
 export default function MaidList() {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 250);
   const [rawFilters, setRawFilters] = useState<AppliedFilter[]>([]);
   const [filterServices, setFilterServices] = useState<string[]>([]);
   const [page, setPage] = useState(0);
@@ -135,11 +137,11 @@ export default function MaidList() {
   }, [rawFilters, filterServices]);
 
   // Reset page when filters/search change
-  useEffect(() => { setPage(0); }, [appliedFilters, search]);
+  useEffect(() => { setPage(0); }, [appliedFilters, debouncedSearch]);
 
   const list = useEntityList<MaidProfile>(maidsRegistry, {
     filters: appliedFilters,
-    search,
+    search: debouncedSearch,
     page,
     pageSize: PAGE_SIZE,
   });
