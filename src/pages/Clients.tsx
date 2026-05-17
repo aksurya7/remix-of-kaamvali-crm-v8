@@ -1,19 +1,25 @@
-import { useState, useEffect, useMemo, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+// Phase C.2.2 — Clients page: canonical stack
+// Stack: clientsRegistry → useEntityList → FilterBar → DataTable
+// Auxiliary fetches (pipeline_stages, requirement counts, bulk delete limit) kept
+// out of the registry — they're not filterable list data.
+import { useState, useEffect, useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { SERVICE_LABELS, ServiceType, ClientRequirement } from "@/types/maid";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import ClientRegistrationWizard from "@/components/client/ClientRegistrationWizard";
-import FilterConditionBuilder, { FilterCondition, FilterDefinition } from "@/components/shared/FilterConditionBuilder";
 import ServiceQuickFilter from "@/components/shared/ServiceQuickFilter";
+import FilterBar, { FilterFieldConfig, projectFilters } from "@/components/shared/FilterBar";
+import DataTable from "@/components/shared/DataTable";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
 import PipelineStageBadge from "@/components/shared/PipelineStageBadge";
-import { Plus, MapPin, Loader2, Trash2, Search, X, Briefcase, Edit, CheckSquare, CheckCircle2, XCircle, FileUp } from "lucide-react";
-import { Link } from "react-router-dom";
+import {
+  Plus, MapPin, Trash2, X, Briefcase, Edit, CheckSquare, FileUp, MessageCircle,
+} from "lucide-react";
 import { useUserRole } from "@/hooks/useUserRole";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,73 +28,64 @@ import { logActivity } from "@/lib/activityLogger";
 import { getClientCompletion } from "@/lib/profileCompletion";
 import EditClientDialog from "@/components/EditClientDialog";
 import ChangeLogViewer from "@/components/ChangeLogViewer";
-import { Checkbox } from "@/components/ui/checkbox";
 import WhatsAppMessageDialog from "@/components/WhatsAppMessageDialog";
 import BulkCampaignDialog from "@/components/BulkCampaignDialog";
 import DuplicateDetectedDialog from "@/components/DuplicateDetectedDialog";
-import { MessageCircle } from "lucide-react";
+import { useEntityList } from "@/hooks/useEntityList";
+import { clientsRegistry } from "@/lib/filters/registries/clientsRegistry";
+import type { AppliedFilter } from "@/lib/filters/types";
+
+const PAGE_SIZE = 50;
+
+/** Client-side post-filter for clientOnly registry fields (budget overlap). */
+function applyClientOnlyFilters(rows: ClientRequirement[], filters: AppliedFilter[]): ClientRequirement[] {
+  const budget = filters.find((f) => f.field === "budget_overlap")?.value as
+    | { min?: number; max?: number } | undefined;
+  if (!budget || (!budget.min && !budget.max)) return rows;
+  return rows.filter((c) => {
+    const okMin = budget.min === undefined || c.budget_max >= budget.min;
+    const okMax = budget.max === undefined || c.budget_min <= budget.max;
+    return okMin && okMax;
+  });
+}
 
 export default function Clients() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState("list");
-  const [clients, setClients] = useState<ClientRequirement[]>([]);
-  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const { labelMap: svcLabelMap, iconMap: svcIconMap } = useServiceCategories();
 
-  // Client list filters
-  const [clientSearch, setClientSearch] = useState("");
-  const [clientFilterConditions, setClientFilterConditions] = useState<FilterCondition[]>([]);
-  const { categories: serviceCategories, labelMap: svcLabelMap, iconMap: svcIconMap } = useServiceCategories();
+  // Tab + auxiliary data
+  const [tab, setTab] = useState("list");
+  const [pipelineStages, setPipelineStages] = useState<any[]>([]);
+  const [bulkDeleteLimit, setBulkDeleteLimit] = useState(10);
+  const [reqCounts, setReqCounts] = useState<Record<string, { total: number; active: number; closed: number }>>({});
 
-  // Quick service filter badges
-  const [clientFilterServices, setClientFilterServices] = useState<string[]>([]);
+  // Canonical list state
+  const [search, setSearch] = useState("");
+  const [rawFilters, setRawFilters] = useState<AppliedFilter[]>([]);
+  const [filterServices, setFilterServices] = useState<string[]>([]);
+  const [page, setPage] = useState(0);
 
-  // Edit/Log state
+  // Selection + dialogs
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [editClient, setEditClient] = useState<any>(null);
   const [logClient, setLogClient] = useState<any>(null);
-  const [pipelineStages, setPipelineStages] = useState<any[]>([]);
-  const [selectionMode, setSelectionMode] = useState(false);
-  const [selectedClients, setSelectedClients] = useState<Set<string>>(new Set());
   const [waClientDialog, setWaClientDialog] = useState<any>(null);
   const [showClientCampaign, setShowClientCampaign] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
-  const [bulkDeleteLimit, setBulkDeleteLimit] = useState(10);
   const [clientDuplicate, setClientDuplicate] = useState<{ name: string; id: string } | null>(null);
-  const [detailClient, setDetailClient] = useState<any>(null);
-  const [expandedClientId, setExpandedClientId] = useState<string | null>(null);
-  const [savedClientId, setSavedClientId] = useState<string | null>(null);
-  const [savedClientName, setSavedClientName] = useState<string>("");
 
-  // Requirement counts per client
-  const [reqCounts, setReqCounts] = useState<Record<string, { total: number; active: number; closed: number }>>({});
-
-  const toggleClientSelect = (id: string) => {
-    setSelectedClients((prev) => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  };
-
-  useEffect(() => { fetchData(); fetchBulkLimit(); }, []);
-
-  const fetchBulkLimit = async () => {
-    const { data } = await supabase.from("company_settings").select("bulk_delete_limit").limit(1).maybeSingle();
-    if (data && (data as any).bulk_delete_limit) setBulkDeleteLimit((data as any).bulk_delete_limit);
-  };
-
-  const fetchData = async (background = false) => {
-    if (!background) setLoading(true);
-    try {
-      const [{ data: cd }, { data: ps }, { data: reqs }] = await Promise.all([
-        supabase.from("clients").select("*").is("deleted_at", null).order("created_at", { ascending: false }),
+  // Auxiliary fetches — pipeline stages + bulk delete limit + requirement counts
+  useEffect(() => {
+    (async () => {
+      const [{ data: ps }, { data: cs }, { data: reqs }] = await Promise.all([
         supabase.from("pipeline_stages").select("*").order("sort_order"),
+        supabase.from("company_settings").select("bulk_delete_limit").limit(1).maybeSingle(),
         supabase.from("client_requirements").select("id, client_id, status"),
       ]);
-      if (cd) setClients(cd as any[]);
       if (ps) setPipelineStages(ps);
-
-      // Build requirement counts
+      if (cs && (cs as any).bulk_delete_limit) setBulkDeleteLimit((cs as any).bulk_delete_limit);
       if (reqs) {
         const counts: Record<string, { total: number; active: number; closed: number }> = {};
         for (const r of reqs) {
@@ -99,111 +96,109 @@ export default function Clients() {
         }
         setReqCounts(counts);
       }
-    } finally {
-      if (!background) setLoading(false);
-    }
-  };
+    })();
+  }, []);
 
-  const toggleClientService = (s: string) => {
-    setClientFilterServices((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
-  };
-
-  const getClientConditionValue = (type: string) => clientFilterConditions.find((c) => c.type === type)?.value;
-
-  const clientFilterDefs: FilterDefinition[] = useMemo(() => [
-    { type: "location", label: "Location", icon: "📍", render: "smart-select", fieldName: "location" },
-    { type: "status", label: "Status", icon: "🔘", render: "select", options: [
-      { value: "open", label: "Open" }, { value: "matched", label: "Matched" }, { value: "closed", label: "Closed" },
-    ]},
-    { type: "pipeline", label: "Pipeline Stage", icon: "📌", render: "select", options: pipelineStages.map((s: any) => ({ value: s.name, label: s.name })) },
-    { type: "lead_type", label: "Lead Type", icon: "🎯", render: "select", options: [
-      { value: "unknown", label: "Unknown" }, { value: "legit", label: "Legit" }, { value: "not_legit", label: "Not Legit" },
-    ]},
-    { type: "budget", label: "Budget Range", icon: "₹", render: "range" },
-    { type: "work_type", label: "Work Type", icon: "⏰", render: "multi-badge", options: [
-      { value: "full_time", label: "Full Time" }, { value: "part_time", label: "Part Time" }, { value: "live_in", label: "Live In" },
-    ]},
-    { type: "blacklisted", label: "Blacklisted", icon: "🚫", render: "select", options: [
-      { value: "yes", label: "Blacklisted Only" }, { value: "no", label: "Exclude Blacklisted" },
-    ]},
+  // Filter configs (pipeline_stage options depend on dynamic pipeline_stages fetch)
+  const filterConfigs: FilterFieldConfig[] = useMemo(() => [
+    { key: "location",        icon: "📍", control: { kind: "smart-select", fieldName: "location" } },
+    { key: "status",          icon: "🔘", control: { kind: "select", options: [
+        { value: "open", label: "Open" }, { value: "matched", label: "Matched" }, { value: "closed", label: "Closed" },
+      ]}},
+    { key: "pipeline_stage",  icon: "📌", control: { kind: "select",
+        options: pipelineStages.map((s: any) => ({ value: s.name, label: s.name })) }},
+    { key: "lead_type",       icon: "🎯", control: { kind: "select", options: [
+        { value: "unknown", label: "Unknown" }, { value: "legit", label: "Legit" }, { value: "not_legit", label: "Not Legit" },
+      ]}},
+    { key: "budget_overlap",  label: "Budget Range", icon: "₹", control: { kind: "range" } },
+    { key: "work_type",       icon: "⏰", control: { kind: "multi-badge", options: [
+        { value: "full_time", label: "Full Time" }, { value: "part_time", label: "Part Time" }, { value: "live_in", label: "Live In" },
+      ]}},
+    { key: "is_blacklisted",  label: "Blacklisted", icon: "🚫", control: { kind: "boolean-yesno" }},
+    { key: "enrolled_status", label: "Enrolled", icon: "✅", control: { kind: "select", options: [
+        { value: "enrolled", label: "Enrolled" }, { value: "not_enrolled", label: "Not Enrolled" },
+      ]}},
   ], [pipelineStages]);
 
-  const filteredClients = useMemo(() => {
-    return clients.filter((c) => {
-      const matchSearch = !clientSearch || c.client_name.toLowerCase().includes(clientSearch.toLowerCase()) || c.phone.includes(clientSearch) || c.location.toLowerCase().includes(clientSearch.toLowerCase());
-      const matchService = clientFilterServices.length === 0 || clientFilterServices.every((s) => (c.services_needed as string[]).includes(s));
+  // Project filters → server, merge service quick filter
+  const appliedFilters = useMemo<AppliedFilter[]>(() => {
+    const projected = projectFilters(filterConfigs, rawFilters);
+    if (filterServices.length) {
+      projected.push({ field: "services_needed", op: "contains", value: filterServices });
+    }
+    return projected;
+  }, [rawFilters, filterServices, filterConfigs]);
 
-      const locVal = getClientConditionValue("location");
-      const matchLoc = !locVal || c.location.toLowerCase().includes(locVal.toLowerCase());
+  useEffect(() => { setPage(0); }, [appliedFilters, search]);
 
-      const statusVal = getClientConditionValue("status");
-      const matchStatus = !statusVal || c.status === statusVal;
+  const list = useEntityList<ClientRequirement>(clientsRegistry, {
+    filters: appliedFilters,
+    search,
+    page,
+    pageSize: PAGE_SIZE,
+  });
 
-      const pipeVal = getClientConditionValue("pipeline");
-      const matchPipe = !pipeVal || (c as any).pipeline_stage === pipeVal;
+  const rows = useMemo(
+    () => applyClientOnlyFilters(list.data, appliedFilters),
+    [list.data, appliedFilters],
+  );
 
-      const ltVal = getClientConditionValue("lead_type");
-      const matchLT = !ltVal || (c as any).lead_type === ltVal;
-
-      const budgetVal = getClientConditionValue("budget") as any;
-      const matchBudMin = !budgetVal?.min || c.budget_max >= parseInt(budgetVal.min);
-      const matchBudMax = !budgetVal?.max || c.budget_min <= parseInt(budgetVal.max);
-
-      const wtVal = getClientConditionValue("work_type") as string[] | undefined;
-      const matchWT = !wtVal || wtVal.length === 0 || wtVal.includes((c as any).work_type || "full_time");
-
-      const blVal = getClientConditionValue("blacklisted");
-      const matchBL = !blVal || (blVal === "yes" ? (c as any).is_blacklisted : !(c as any).is_blacklisted);
-
-      return matchSearch && matchService && matchLoc && matchStatus && matchPipe && matchLT && matchBudMin && matchBudMax && matchWT && matchBL;
+  // Selection helpers
+  const toggleSelect = (id: string) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
     });
-  }, [clients, clientSearch, clientFilterServices, clientFilterConditions]);
+  const selectAllOnPage = () => setSelectedIds(new Set(rows.map((r) => r.id)));
+  const clearSelection = () => setSelectedIds(new Set());
+  const exitSelectionMode = () => { setSelectionMode(false); clearSelection(); };
 
+  // Mutations
   const updateStage = async (clientId: string, newStage: string, reason?: string) => {
-    const updatePayload: any = { pipeline_stage: newStage };
-    if (newStage.toLowerCase() === "lost") updatePayload.lost_reason = reason || null;
-    if (newStage.toLowerCase() === "on hold") updatePayload.hold_reason = reason || null;
-    await supabase.from("clients").update(updatePayload).eq("id", clientId);
-    setClients((prev) => prev.map((c) => c.id === clientId ? { ...c, ...updatePayload } as any : c));
+    const payload: any = { pipeline_stage: newStage };
+    if (newStage.toLowerCase() === "lost") payload.lost_reason = reason || null;
+    if (newStage.toLowerCase() === "on hold") payload.hold_reason = reason || null;
+    await supabase.from("clients").update(payload).eq("id", clientId);
     toast({ title: `Stage → ${newStage}` });
+    list.refetch();
   };
-
 
   const softDeleteClient = async (id: string, name: string) => {
     await supabase.from("clients").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
     logActivity("record_deleted", `Soft-deleted client "${name}"`, "client", id);
     toast({ title: `${name} moved to trash` });
-    fetchData();
+    list.refetch();
   };
 
   const bulkSoftDeleteClients = async () => {
-    if (selectedClients.size > bulkDeleteLimit) {
-      toast({ title: "Limit Exceeded", description: `You can only delete ${bulkDeleteLimit} records at a time. Contact admin to increase.`, variant: "destructive" });
+    if (selectedIds.size > bulkDeleteLimit) {
+      toast({ title: "Limit Exceeded", description: `You can only delete ${bulkDeleteLimit} records at a time.`, variant: "destructive" });
       return;
     }
-    for (const id of selectedClients) {
+    for (const id of selectedIds) {
       await supabase.from("clients").update({ deleted_at: new Date().toISOString() } as any).eq("id", id);
     }
-    logActivity("bulk_deleted", `Bulk soft-deleted ${selectedClients.size} clients`, "client");
-    toast({ title: `${selectedClients.size} clients moved to trash` });
+    logActivity("bulk_deleted", `Bulk soft-deleted ${selectedIds.size} clients`, "client");
+    toast({ title: `${selectedIds.size} clients moved to trash` });
     exitSelectionMode();
-    fetchData();
+    list.refetch();
   };
 
-  const exitSelectionMode = () => {
-    setSelectionMode(false);
-    setSelectedClients(new Set());
+  const clearAllFilters = () => {
+    setRawFilters([]);
+    setFilterServices([]);
+    setSearch("");
   };
 
-  const hasClientFilters = clientFilterServices.length > 0 || clientFilterConditions.length > 0 || !!clientSearch;
-
-  if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
+  const hasActiveFilters = filterServices.length > 0 || rawFilters.length > 0 || !!search;
 
   return (
     <AppLayout>
+      {/* Header */}
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-xl font-bold text-foreground">Client Requirements</h2>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <ImportClientsCsvButton />
           {!selectionMode ? (
             <Button variant="outline" size="sm" onClick={() => setSelectionMode(true)}>
@@ -213,16 +208,6 @@ export default function Clients() {
             <Button variant="outline" size="sm" onClick={exitSelectionMode}>
               <X className="mr-1 h-3 w-3" /> Cancel
             </Button>
-          )}
-          {selectionMode && selectedClients.size > 0 && (
-            <>
-               <Button size="sm" className="bg-success hover:bg-success/90 text-success-foreground" onClick={() => setShowClientCampaign(true)}>
-                 <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedClients.size})
-               </Button>
-              <Button size="sm" variant="destructive" onClick={bulkSoftDeleteClients}>
-                <Trash2 className="mr-1 h-3 w-3" /> Delete ({selectedClients.size})
-              </Button>
-            </>
           )}
         </div>
       </div>
@@ -234,125 +219,148 @@ export default function Clients() {
         </TabsList>
 
         <TabsContent value="list">
-          {/* Client filters */}
-          <div className="mb-4 space-y-3">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input placeholder="Search clients by name, phone, location..." value={clientSearch} onChange={(e) => setClientSearch(e.target.value)} className="pl-10" />
-            </div>
-            <ServiceQuickFilter selected={clientFilterServices} onChange={setClientFilterServices} />
-            <FilterConditionBuilder
-              definitions={clientFilterDefs}
-              conditions={clientFilterConditions}
-              onChange={setClientFilterConditions}
+          {/* Canonical FilterBar */}
+          <div className="mb-4">
+            <FilterBar
+              registry={clientsRegistry}
+              configs={filterConfigs}
+              search={search}
+              onSearchChange={setSearch}
+              searchPlaceholder="Search clients by name, phone, location..."
+              filters={rawFilters}
+              onFiltersChange={setRawFilters}
+              quickFilter={<ServiceQuickFilter selected={filterServices} onChange={setFilterServices} />}
             />
-            {hasClientFilters && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs text-muted-foreground">Active:</span>
-                {clientFilterServices.map((s) => (
-                  <Badge key={s} variant="default" className="gap-1 text-[10px]">{svcIconMap[s]} {svcLabelMap[s]} <X className="h-3 w-3 cursor-pointer" onClick={() => toggleClientService(s)} /></Badge>
+            {hasActiveFilters && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                {filterServices.map((s) => (
+                  <Badge key={s} variant="default" className="gap-1 text-[10px]">
+                    {svcIconMap[s]} {svcLabelMap[s]}
+                    <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterServices((p) => p.filter((x) => x !== s))} />
+                  </Badge>
                 ))}
-                <button className="text-xs text-primary hover:underline" onClick={() => { setClientFilterServices([]); setClientFilterConditions([]); setClientSearch(""); }}>Clear all</button>
+                <button className="text-xs text-primary hover:underline" onClick={clearAllFilters}>Clear all</button>
               </div>
             )}
           </div>
 
-          <p className="mb-3 text-sm text-muted-foreground">{filteredClients.length} clients found</p>
-          {filteredClients.length === 0 ? (
-            <Card><CardContent className="p-8 text-center"><p className="text-muted-foreground">No clients match your filters.</p></CardContent></Card>
-          ) : (
-            <div className="space-y-1.5">
-              {/* Select all — only in selection mode */}
-              {selectionMode && (
+          {/* Canonical DataTable */}
+          <DataTable<ClientRequirement>
+            rows={rows}
+            getRowId={(c) => c.id}
+            page={page}
+            pageCount={list.pageCount}
+            pageSize={PAGE_SIZE}
+            total={list.total}
+            onPageChange={setPage}
+            isLoading={list.isLoading}
+            isFetching={list.isFetching}
+            selectionMode={selectionMode}
+            selectedIds={selectedIds}
+            onToggleSelect={toggleSelect}
+            onSelectAllOnPage={selectAllOnPage}
+            onClearSelection={clearSelection}
+            countLabel={({ total, shown, page, pageCount }) =>
+              `${total.toLocaleString()} clients · showing ${shown} on page ${page + 1} of ${pageCount}`
+            }
+            toolbar={
+              selectionMode && selectedIds.size > 0 ? (
+                <>
+                  <Button size="sm" className="bg-success hover:bg-success/90 text-success-foreground" onClick={() => setShowClientCampaign(true)}>
+                    <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp ({selectedIds.size})
+                  </Button>
+                  <Button size="sm" variant="destructive" onClick={bulkSoftDeleteClients}>
+                    <Trash2 className="mr-1 h-3 w-3" /> Delete ({selectedIds.size})
+                  </Button>
+                </>
+              ) : null
+            }
+            emptyState={
+              <>
+                <p className="text-muted-foreground">No clients match your filters.</p>
+                {hasActiveFilters && (
+                  <Button variant="outline" className="mt-3" onClick={clearAllFilters}>Clear Filters</Button>
+                )}
+              </>
+            }
+            renderRow={(client, ctx) => {
+              const rc = reqCounts[client.id] || { total: 0, active: 0, closed: 0 };
+              const stage = (client as any).pipeline_stage || "fresh";
+              const completion = getClientCompletion(client);
+              return (
                 <div className="flex items-center gap-2">
-                  <Checkbox
-                    checked={selectedClients.size === filteredClients.length && filteredClients.length > 0}
-                    onCheckedChange={(checked) => setSelectedClients(checked ? new Set(filteredClients.map(c => c.id)) : new Set())}
-                  />
-                  <span className="text-xs text-muted-foreground">{selectedClients.size > 0 ? `${selectedClients.size} selected` : "Select all"}</span>
-                </div>
-              )}
-               {filteredClients.map((client) => {
-                const rc = reqCounts[client.id] || { total: 0, active: 0, closed: 0 };
-                const stage = (client as any).pipeline_stage || "fresh";
-                const completion = getClientCompletion(client);
-                return (
-                <div key={client.id} className="flex items-center gap-2">
-                  {selectionMode && (
-                    <Checkbox
-                      checked={selectedClients.has(client.id)}
-                      onCheckedChange={() => toggleClientSelect(client.id)}
-                    />
+                  {ctx.selectionMode && (
+                    <Checkbox checked={ctx.selected} onCheckedChange={ctx.toggleSelect} />
                   )}
-                   <Card className="flex-1 hover:shadow-sm transition-shadow cursor-pointer" onClick={() => navigate(`/client/${client.id}`)}>
-                     <CardContent className="p-2.5">
-                       <div className="flex items-center gap-2.5">
-                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-                           {client.client_name.charAt(0).toUpperCase()}
-                         </div>
-                         <div className="flex-1 min-w-0">
-                           <div className="flex items-center gap-1.5">
-                             <p className="text-sm font-medium text-foreground truncate">{client.client_name}</p>
-                             {(client as any).client_id && (
-                               <span className="text-[9px] font-mono text-muted-foreground">{(client as any).client_id}</span>
-                             )}
-                           </div>
-                           <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground mt-0.5">
-                             <span className="flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5" /> {client.location || "—"}</span>
-                             <span>₹{client.budget_min/1000}-{client.budget_max/1000}K</span>
-                             {rc.total > 0 && (
-                               <span className="flex items-center gap-0.5">
-                                 <Briefcase className="h-2.5 w-2.5" />
-                                 {rc.total} req{rc.total !== 1 ? "s" : ""}
-                               </span>
-                              )}
-                           </div>
+                  <Card
+                    className="flex-1 cursor-pointer transition-shadow hover:shadow-sm"
+                    onClick={() => navigate(`/client/${client.id}`)}
+                  >
+                    <CardContent className="p-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                          {client.client_name.charAt(0).toUpperCase()}
                         </div>
-                        {/* Stage badge + Status badges */}
-                         <div className="flex items-center gap-1 flex-wrap shrink-0" onClick={(e) => e.stopPropagation()}>
-                           <PipelineStageBadge
-                             currentStage={stage}
-                             stages={pipelineStages}
-                             onChangeStage={(v, reason) => updateStage(client.id, v, reason)}
-                           />
-                           {(client as any).enrolled_status === "enrolled" && <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium bg-success-muted text-success-muted-foreground">Enrolled</span>}
-                           {(client as any).is_blacklisted && <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-medium bg-destructive text-destructive-foreground">🚫 Blacklisted</span>}
-                         </div>
-                        {/* Minimal actions */}
-                         <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                           <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => setEditClient(client)}>
-                             <Edit className="h-3 w-3" />
-                           </Button>
-                           <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-destructive" onClick={() => setDeleteTarget({ id: client.id, name: client.client_name })}>
-                             <Trash2 className="h-3 w-3" />
-                           </Button>
-                         </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate text-sm font-medium text-foreground">{client.client_name}</p>
+                            {(client as any).client_id && (
+                              <span className="font-mono text-[9px] text-muted-foreground">{(client as any).client_id}</span>
+                            )}
+                          </div>
+                          <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                            <span className="flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5" /> {client.location || "—"}</span>
+                            <span>₹{client.budget_min / 1000}-{client.budget_max / 1000}K</span>
+                            {rc.total > 0 && (
+                              <span className="flex items-center gap-0.5">
+                                <Briefcase className="h-2.5 w-2.5" />
+                                {rc.total} req{rc.total !== 1 ? "s" : ""}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                          <PipelineStageBadge
+                            currentStage={stage}
+                            stages={pipelineStages}
+                            onChangeStage={(v, reason) => updateStage(client.id, v, reason)}
+                          />
+                          {(client as any).enrolled_status === "enrolled" && (
+                            <span className="inline-flex items-center rounded-full bg-success-muted px-1.5 py-0.5 text-[9px] font-medium text-success-muted-foreground">Enrolled</span>
+                          )}
+                          {(client as any).is_blacklisted && (
+                            <span className="inline-flex items-center rounded-full bg-destructive px-1.5 py-0.5 text-[9px] font-medium text-destructive-foreground">🚫 Blacklisted</span>
+                          )}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+                          <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => setEditClient(client)}>
+                            <Edit className="h-3 w-3" />
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-destructive" onClick={() => setDeleteTarget({ id: client.id, name: client.client_name })}>
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
                 </div>
-                );
-              })}
-            </div>
-          )}
+              );
+            }}
+          />
         </TabsContent>
 
         <TabsContent value="add">
-          <ClientRegistrationWizard pipelineStages={pipelineStages} onClientSaved={() => { void fetchData(true); }} />
+          <ClientRegistrationWizard pipelineStages={pipelineStages} onClientSaved={() => { list.refetch(); }} />
         </TabsContent>
-
-
       </Tabs>
 
+      {/* Dialogs */}
       {editClient && (
         <EditClientDialog
           client={editClient}
           open={!!editClient}
           onClose={() => setEditClient(null)}
-          onSaved={(updated) => {
-            setClients((prev) => prev.map((c) => c.id === updated.id ? updated : c));
-            setEditClient(null);
-          }}
+          onSaved={() => { setEditClient(null); list.refetch(); }}
           pipelineStages={pipelineStages}
         />
       )}
@@ -365,8 +373,6 @@ export default function Clients() {
           onClose={() => setLogClient(null)}
         />
       )}
-
-      {/* WhatsApp Message Dialog */}
       {waClientDialog && (
         <WhatsAppMessageDialog
           open={!!waClientDialog}
@@ -378,29 +384,25 @@ export default function Clients() {
             name: waClientDialog.client_name,
             location: waClientDialog.location,
             services: waClientDialog.services_needed.map((s: string) => SERVICE_LABELS[s as ServiceType]).join(", "),
-            budget: `${waClientDialog.budget_min/1000}-${waClientDialog.budget_max/1000}K`,
+            budget: `${waClientDialog.budget_min / 1000}-${waClientDialog.budget_max / 1000}K`,
           }}
         />
       )}
-
-      {/* Bulk Campaign Dialog */}
       <BulkCampaignDialog
         open={showClientCampaign}
         onClose={() => setShowClientCampaign(false)}
         entityType="client"
-        recipients={filteredClients.filter((c) => selectedClients.has(c.id)).map((c) => ({
+        recipients={rows.filter((c) => selectedIds.has(c.id)).map((c) => ({
           name: c.client_name,
           phone: c.phone,
           variables: {
             name: c.client_name,
             location: c.location,
             services: c.services_needed.map((s: string) => SERVICE_LABELS[s as ServiceType]).join(", "),
-            budget: `${c.budget_min/1000}-${c.budget_max/1000}K`,
+            budget: `${c.budget_min / 1000}-${c.budget_max / 1000}K`,
           },
         }))}
       />
-
-      {/* Delete confirmation */}
       {deleteTarget && (
         <DeleteConfirmDialog
           open={!!deleteTarget}
@@ -410,8 +412,6 @@ export default function Clients() {
           entityType="client"
         />
       )}
-
-      {/* Client Duplicate Detection Dialog */}
       {clientDuplicate && (
         <DuplicateDetectedDialog
           open={!!clientDuplicate}
@@ -419,14 +419,8 @@ export default function Clients() {
           entityType="client"
           entityName={clientDuplicate.name}
           entityId={clientDuplicate.id}
-          onView={() => {
-            const c = clients.find((cl) => cl.id === clientDuplicate.id);
-            if (c) { setDetailClient(c); setTab("detail"); }
-            setClientDuplicate(null);
-          }}
-          onContinue={() => {
-            setClientDuplicate(null);
-          }}
+          onView={() => setClientDuplicate(null)}
+          onContinue={() => setClientDuplicate(null)}
         />
       )}
     </AppLayout>
