@@ -18,11 +18,17 @@ import { Button } from "@/components/ui/button";
 import { FileText, Eye, Download } from "lucide-react";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { generateContractPdf } from "@/lib/contractPdf";
-import FilterBar, { FilterFieldConfig, projectFilters } from "@/components/shared/FilterBar";
+import { FilterFieldConfig } from "@/components/shared/FilterBar";
+import OperationalToolbar, {
+  projectOperationalFilters,
+  QuickFilterDef,
+  SortOption,
+} from "@/components/shared/OperationalToolbar";
 import DataTable from "@/components/shared/DataTable";
 import { useEntityList } from "@/hooks/useEntityList";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { contractsRegistry } from "@/lib/filters/registries/contractsRegistry";
+import type { SavedView } from "@/hooks/useSavedViews";
 import type { AppliedFilter } from "@/lib/filters/types";
 
 const PAGE_SIZE = 50;
@@ -78,6 +84,34 @@ const CONTRACT_FILTER_CONFIGS: FilterFieldConfig[] = [
   { key: "end_date",   label: "End Date",   icon: "📆", control: { kind: "range" } },
   { key: "total_fee",  label: "Total Fee",  icon: "₹",  control: { kind: "range" } },
   { key: "contract_duration_months", label: "Duration (mo)", icon: "🗓️", control: { kind: "range" } },
+];
+
+const CONTRACT_QUICK_FILTERS: QuickFilterDef[] = [
+  { key: "status", label: "Status", icon: "🔘", mode: "single", options: [
+    { value: "active",    label: "Active",    tone: "success" },
+    { value: "completed", label: "Completed", tone: "info" },
+    { value: "cancelled", label: "Cancelled", tone: "danger" },
+  ]},
+  { key: "expiry_bucket", label: "Expiry", icon: "⏳", mode: "single", options: [
+    { value: "7days",           label: "≤ 7d",          tone: "danger" },
+    { value: "30days",          label: "≤ 30d",         tone: "warn" },
+    { value: "this_month",      label: "This month",    tone: "info" },
+    { value: "expired",         label: "Expired",       tone: "danger" },
+    { value: "renewal_pending", label: "Renewal",       tone: "warn" },
+  ]},
+  { key: "fee_received", label: "Fee", icon: "💰", mode: "single", options: [
+    { value: "yes", label: "Paid",   tone: "success" },
+    { value: "no",  label: "Unpaid", tone: "warn" },
+  ]},
+];
+
+const CONTRACT_SORT_OPTIONS: SortOption[] = [
+  { label: "Newest first",         column: "created_at", ascending: false },
+  { label: "Oldest first",         column: "created_at", ascending: true  },
+  { label: "Ending soonest",       column: "end_date",   ascending: true  },
+  { label: "Ending latest",        column: "end_date",   ascending: false },
+  { label: "Fee: high → low",      column: "total_fee",  ascending: false },
+  { label: "Fee: low → high",      column: "total_fee",  ascending: true  },
 ];
 
 type ContractRow = any; // relationally-shaped row; typed loosely to avoid coupling to types.ts
@@ -139,10 +173,11 @@ export default function Contracts() {
   const debouncedSearch = useDebouncedValue(search, 250);
   const [rawFilters, setRawFilters] = useState<AppliedFilter[]>([]);
   const [page, setPage] = useState(0);
+  const [sort, setSort] = useState<SortOption | null>(CONTRACT_SORT_OPTIONS[0]);
 
   // Project raw filters → server-ready
   const appliedFilters = useMemo<AppliedFilter[]>(
-    () => projectFilters(CONTRACT_FILTER_CONFIGS, rawFilters),
+    () => projectOperationalFilters(CONTRACT_FILTER_CONFIGS, rawFilters),
     [rawFilters],
   );
 
@@ -151,7 +186,9 @@ export default function Contracts() {
 
   const list = useEntityList<ContractRow>(
     contractsRegistry,
-    { filters: appliedFilters, search: "", page, pageSize: PAGE_SIZE },
+    { filters: appliedFilters, search: "",
+      sort: sort ? { column: sort.column, ascending: sort.ascending } : undefined,
+      page, pageSize: PAGE_SIZE },
     { selectClause: SELECT_CLAUSE },
   );
 
@@ -196,9 +233,9 @@ export default function Contracts() {
           </h1>
         </div>
 
-        {/* Canonical FilterBar */}
-        <div className="mb-4">
-          <FilterBar
+        {/* Operational Toolbar */}
+        <div className="sticky top-0 z-20 -mx-1 mb-3 bg-background/95 px-1 pb-2 pt-1 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+          <OperationalToolbar
             registry={contractsRegistry}
             configs={CONTRACT_FILTER_CONFIGS}
             search={search}
@@ -206,6 +243,16 @@ export default function Contracts() {
             searchPlaceholder="Search by client or maid name…"
             filters={rawFilters}
             onFiltersChange={setRawFilters}
+            quickFilters={CONTRACT_QUICK_FILTERS}
+            onClearAll={clearAllFilters}
+            viewsEntity="contracts"
+            onApplyView={(v: SavedView) => {
+              setSearch(v.search);
+              setRawFilters(v.filters);
+            }}
+            sortOptions={CONTRACT_SORT_OPTIONS}
+            currentSort={sort ? { column: sort.column, ascending: sort.ascending } : null}
+            onSortChange={setSort}
           />
         </div>
 

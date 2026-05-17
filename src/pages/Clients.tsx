@@ -9,8 +9,15 @@ import { SERVICE_LABELS, ServiceType, ClientRequirement } from "@/types/maid";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import ClientRegistrationWizard from "@/components/client/ClientRegistrationWizard";
 import ServiceQuickFilter from "@/components/shared/ServiceQuickFilter";
-import FilterBar, { FilterFieldConfig, projectFilters } from "@/components/shared/FilterBar";
+import { FilterFieldConfig } from "@/components/shared/FilterBar";
+import OperationalToolbar, {
+  projectOperationalFilters,
+  QuickFilterDef,
+  SortOption,
+} from "@/components/shared/OperationalToolbar";
 import DataTable from "@/components/shared/DataTable";
+import { useColumnPrefs, ColumnDef } from "@/hooks/useColumnPrefs";
+import type { SavedView } from "@/hooks/useSavedViews";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +44,38 @@ import { clientsRegistry } from "@/lib/filters/registries/clientsRegistry";
 import type { AppliedFilter } from "@/lib/filters/types";
 
 const PAGE_SIZE = 50;
+
+const CLIENT_QUICK_FILTERS: QuickFilterDef[] = [
+  { key: "status", label: "Status", icon: "🔘", mode: "single", options: [
+    { value: "open",    label: "Open",    tone: "info" },
+    { value: "matched", label: "Matched", tone: "success" },
+    { value: "closed",  label: "Closed",  tone: "warn" },
+  ]},
+  { key: "work_type", label: "Type", icon: "⏰", mode: "multi", options: [
+    { value: "full_time", label: "Full Time" },
+    { value: "part_time", label: "Part Time" },
+    { value: "live_in",   label: "Live In" },
+  ]},
+  { key: "enrolled_status", label: "Enrolled", icon: "✅", mode: "single", options: [
+    { value: "enrolled",     label: "Enrolled",     tone: "success" },
+    { value: "not_enrolled", label: "Not Enrolled", tone: "info" },
+  ]},
+];
+
+const CLIENT_SORT_OPTIONS: SortOption[] = [
+  { label: "Newest first", column: "created_at", ascending: false },
+  { label: "Oldest first", column: "created_at", ascending: true },
+  { label: "Name A→Z",     column: "client_name", ascending: true },
+  { label: "Name Z→A",     column: "client_name", ascending: false },
+  { label: "Budget: high", column: "budget_max",  ascending: false },
+  { label: "Budget: low",  column: "budget_min",  ascending: true },
+];
+
+const CLIENT_COLUMN_DEFS: ColumnDef[] = [
+  { id: "pipeline",   label: "Pipeline stage",  icon: "📌" },
+  { id: "badges",     label: "Status badges",   icon: "🏷️" },
+  { id: "actions",    label: "Quick actions",   icon: "⚡" },
+];
 
 /** Client-side post-filter for clientOnly registry fields (budget overlap). */
 function applyClientOnlyFilters(rows: ClientRequirement[], filters: AppliedFilter[]): ClientRequirement[] {
@@ -67,6 +106,8 @@ export default function Clients() {
   const [rawFilters, setRawFilters] = useState<AppliedFilter[]>([]);
   const [filterServices, setFilterServices] = useState<string[]>([]);
   const [page, setPage] = useState(0);
+  const [sort, setSort] = useState<SortOption | null>(CLIENT_SORT_OPTIONS[0]);
+  const { visible: visibleCols, toggle: toggleCol } = useColumnPrefs("clients", CLIENT_COLUMN_DEFS);
 
   // Selection + dialogs
   const [selectionMode, setSelectionMode] = useState(false);
@@ -124,7 +165,7 @@ export default function Clients() {
 
   // Project filters → server, merge service quick filter
   const appliedFilters = useMemo<AppliedFilter[]>(() => {
-    const projected = projectFilters(filterConfigs, rawFilters);
+    const projected = projectOperationalFilters(filterConfigs, rawFilters);
     if (filterServices.length) {
       projected.push({ field: "services_needed", op: "contains", value: filterServices });
     }
@@ -136,6 +177,7 @@ export default function Clients() {
   const list = useEntityList<ClientRequirement>(clientsRegistry, {
     filters: appliedFilters,
     search: debouncedSearch,
+    sort: sort ? { column: sort.column, ascending: sort.ascending } : undefined,
     page,
     pageSize: PAGE_SIZE,
   });
@@ -221,9 +263,9 @@ export default function Clients() {
         </TabsList>
 
         <TabsContent value="list">
-          {/* Canonical FilterBar */}
-          <div className="mb-4">
-            <FilterBar
+          {/* Operational Toolbar */}
+          <div className="sticky top-0 z-20 -mx-1 mb-3 bg-background/95 px-1 pb-2 pt-1 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+            <OperationalToolbar
               registry={clientsRegistry}
               configs={filterConfigs}
               search={search}
@@ -231,19 +273,30 @@ export default function Clients() {
               searchPlaceholder="Search clients by name, phone, location..."
               filters={rawFilters}
               onFiltersChange={setRawFilters}
-              quickFilter={<ServiceQuickFilter selected={filterServices} onChange={setFilterServices} />}
+              quickFilters={CLIENT_QUICK_FILTERS}
+              extraQuick={<ServiceQuickFilter selected={filterServices} onChange={setFilterServices} />}
+              extraChips={filterServices.map((s) => (
+                <Badge key={s} variant="default" className="h-7 gap-1 rounded-md px-2 text-[11px]">
+                  {svcIconMap[s]} {svcLabelMap[s]}
+                  <X className="ml-0.5 h-3 w-3 cursor-pointer" onClick={() => setFilterServices((p) => p.filter((x) => x !== s))} />
+                </Badge>
+              ))}
+              hasExtraActive={filterServices.length > 0}
+              onClearAll={clearAllFilters}
+              viewsEntity="clients"
+              viewsExtra={filterServices}
+              onApplyView={(v: SavedView) => {
+                setSearch(v.search);
+                setRawFilters(v.filters);
+                setFilterServices(Array.isArray(v.extra) ? v.extra : []);
+              }}
+              columnDefs={CLIENT_COLUMN_DEFS}
+              visibleColumns={visibleCols}
+              onToggleColumn={toggleCol}
+              sortOptions={CLIENT_SORT_OPTIONS}
+              currentSort={sort ? { column: sort.column, ascending: sort.ascending } : null}
+              onSortChange={setSort}
             />
-            {hasActiveFilters && (
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                {filterServices.map((s) => (
-                  <Badge key={s} variant="default" className="gap-1 text-[10px]">
-                    {svcIconMap[s]} {svcLabelMap[s]}
-                    <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterServices((p) => p.filter((x) => x !== s))} />
-                  </Badge>
-                ))}
-                <button className="text-xs text-primary hover:underline" onClick={clearAllFilters}>Clear all</button>
-              </div>
-            )}
           </div>
 
           {/* Canonical DataTable */}
@@ -321,27 +374,33 @@ export default function Clients() {
                             )}
                           </div>
                         </div>
-                        <div className="flex shrink-0 flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                          <PipelineStageBadge
-                            currentStage={stage}
-                            stages={pipelineStages}
-                            onChangeStage={(v, reason) => updateStage(client.id, v, reason)}
-                          />
-                          {(client as any).enrolled_status === "enrolled" && (
-                            <span className="inline-flex items-center rounded-full bg-success-muted px-1.5 py-0.5 text-[9px] font-medium text-success-muted-foreground">Enrolled</span>
-                          )}
-                          {(client as any).is_blacklisted && (
-                            <span className="inline-flex items-center rounded-full bg-destructive px-1.5 py-0.5 text-[9px] font-medium text-destructive-foreground">🚫 Blacklisted</span>
-                          )}
-                        </div>
-                        <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-                          <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => setEditClient(client)}>
-                            <Edit className="h-3 w-3" />
-                          </Button>
-                          <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-destructive" onClick={() => setDeleteTarget({ id: client.id, name: client.client_name })}>
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
+                        {(visibleCols.has("pipeline") || visibleCols.has("badges")) && (
+                          <div className="flex shrink-0 flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                            {visibleCols.has("pipeline") && (
+                              <PipelineStageBadge
+                                currentStage={stage}
+                                stages={pipelineStages}
+                                onChangeStage={(v, reason) => updateStage(client.id, v, reason)}
+                              />
+                            )}
+                            {visibleCols.has("badges") && (client as any).enrolled_status === "enrolled" && (
+                              <span className="inline-flex items-center rounded-full bg-success-muted px-1.5 py-0.5 text-[9px] font-medium text-success-muted-foreground">Enrolled</span>
+                            )}
+                            {visibleCols.has("badges") && (client as any).is_blacklisted && (
+                              <span className="inline-flex items-center rounded-full bg-destructive px-1.5 py-0.5 text-[9px] font-medium text-destructive-foreground">🚫 Blacklisted</span>
+                            )}
+                          </div>
+                        )}
+                        {visibleCols.has("actions") && (
+                          <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+                            <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => setEditClient(client)}>
+                              <Edit className="h-3 w-3" />
+                            </Button>
+                            <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-destructive" onClick={() => setDeleteTarget({ id: client.id, name: client.client_name })}>
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     </CardContent>
                   </Card>

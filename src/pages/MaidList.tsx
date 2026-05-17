@@ -27,10 +27,17 @@ import BulkCampaignDialog from "@/components/BulkCampaignDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { useToast } from "@/hooks/use-toast";
 import ServiceQuickFilter from "@/components/shared/ServiceQuickFilter";
-import FilterBar, { FilterFieldConfig, projectFilters } from "@/components/shared/FilterBar";
+import { FilterFieldConfig } from "@/components/shared/FilterBar";
+import OperationalToolbar, {
+  projectOperationalFilters,
+  QuickFilterDef,
+  SortOption,
+} from "@/components/shared/OperationalToolbar";
 import DataTable from "@/components/shared/DataTable";
 import { useEntityList } from "@/hooks/useEntityList";
 import { maidsRegistry } from "@/lib/filters/registries/maidsRegistry";
+import { useColumnPrefs, ColumnDef } from "@/hooks/useColumnPrefs";
+import type { SavedView } from "@/hooks/useSavedViews";
 import type { AppliedFilter } from "@/lib/filters/types";
 
 const PAGE_SIZE = 50;
@@ -72,6 +79,44 @@ const MAID_FILTER_CONFIGS: FilterFieldConfig[] = [
   { key: "age",          label: "Age Range", icon: "🎂", control: { kind: "range" } },
 ];
 
+// Quick filter pills — always-visible operational shortcuts.
+const MAID_QUICK_FILTERS: QuickFilterDef[] = [
+  { key: "status", label: "Status", icon: "🔘", mode: "single", options: [
+    { value: "active",   label: "Active",   tone: "success" },
+    { value: "inactive", label: "Inactive", tone: "info" },
+    { value: "on_hold",  label: "On Hold",  tone: "warn" },
+  ]},
+  { key: "work_type", label: "Type", icon: "⏰", mode: "multi", options: [
+    { value: "full_time", label: "Full Time" },
+    { value: "part_time", label: "Part Time" },
+    { value: "live_in",   label: "Live In" },
+  ]},
+  { key: "worker_type", label: "Worker", icon: "👤", mode: "single", options: [
+    { value: "single_female", label: "Female" },
+    { value: "single_male",   label: "Male" },
+    { value: "couple",        label: "Couple" },
+  ]},
+];
+
+const MAID_SORT_OPTIONS: SortOption[] = [
+  { label: "Newest first",       column: "created_at",         ascending: false },
+  { label: "Oldest first",       column: "created_at",         ascending: true  },
+  { label: "Name A→Z",           column: "name",               ascending: true  },
+  { label: "Name Z→A",           column: "name",               ascending: false },
+  { label: "Salary: low → high", column: "salary_expectation", ascending: true  },
+  { label: "Salary: high → low", column: "salary_expectation", ascending: false },
+  { label: "Experience: high",   column: "experience_years",   ascending: false },
+];
+
+// Optional row-level "columns" (sections of the maid card).
+const MAID_COLUMN_DEFS: ColumnDef[] = [
+  { id: "services",   label: "Services",   icon: "🔧" },
+  { id: "couple",     label: "Couple split", icon: "👫" },
+  { id: "completion", label: "Profile completion", icon: "📊" },
+  { id: "salary",     label: "Salary & experience", icon: "₹" },
+  { id: "actions",    label: "Quick actions", icon: "⚡" },
+];
+
 // Client-side post-filter for clientOnly registry fields (couple_*).
 function applyClientOnlyFilters(rows: MaidProfile[], filters: AppliedFilter[]): MaidProfile[] {
   const cskFilter = filters.find((f) => f.field === "couple_skill");
@@ -109,8 +154,10 @@ export default function MaidList() {
   const [showCampaign, setShowCampaign] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [bulkDeleteLimit, setBulkDeleteLimit] = useState(10);
+  const [sort, setSort] = useState<SortOption | null>(MAID_SORT_OPTIONS[0]);
   const { toast } = useToast();
   const { labelMap, iconMap } = useServiceCategories();
+  const { visible: visibleCols, toggle: toggleCol } = useColumnPrefs("maids", MAID_COLUMN_DEFS);
 
   // URL prefill from dashboard tile (?filter=service&value=cook)
   useEffect(() => {
@@ -129,7 +176,7 @@ export default function MaidList() {
   // Project raw FilterBar filters → server-ready filters (drops empties, coerces values).
   // Then merge service quick filter (kept separate for richer chip UI).
   const appliedFilters = useMemo<AppliedFilter[]>(() => {
-    const projected = projectFilters(MAID_FILTER_CONFIGS, rawFilters);
+    const projected = projectOperationalFilters(MAID_FILTER_CONFIGS, rawFilters);
     if (filterServices.length) {
       projected.push({ field: "services", op: "contains", value: filterServices });
     }
@@ -142,6 +189,7 @@ export default function MaidList() {
   const list = useEntityList<MaidProfile>(maidsRegistry, {
     filters: appliedFilters,
     search: debouncedSearch,
+    sort: sort ? { column: sort.column, ascending: sort.ascending } : undefined,
     page,
     pageSize: PAGE_SIZE,
   });
@@ -222,9 +270,9 @@ export default function MaidList() {
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="mb-4">
-        <FilterBar
+      {/* Operational Toolbar */}
+      <div className="sticky top-0 z-20 -mx-1 mb-3 bg-background/95 px-1 pb-2 pt-1 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+        <OperationalToolbar
           registry={maidsRegistry}
           configs={MAID_FILTER_CONFIGS}
           search={search}
@@ -232,19 +280,30 @@ export default function MaidList() {
           searchPlaceholder="Search by name, phone, or area..."
           filters={rawFilters}
           onFiltersChange={setRawFilters}
-          quickFilter={<ServiceQuickFilter selected={filterServices} onChange={setFilterServices} />}
+          quickFilters={MAID_QUICK_FILTERS}
+          extraQuick={<ServiceQuickFilter selected={filterServices} onChange={setFilterServices} />}
+          extraChips={filterServices.map((s) => (
+            <Badge key={s} variant="default" className="h-7 gap-1 rounded-md px-2 text-[11px]">
+              {iconMap[s]} {labelMap[s]}
+              <X className="ml-0.5 h-3 w-3 cursor-pointer" onClick={() => setFilterServices((p) => p.filter((x) => x !== s))} />
+            </Badge>
+          ))}
+          hasExtraActive={filterServices.length > 0}
+          onClearAll={clearAllFilters}
+          viewsEntity="maids"
+          viewsExtra={filterServices}
+          onApplyView={(v: SavedView) => {
+            setSearch(v.search);
+            setRawFilters(v.filters);
+            setFilterServices(Array.isArray(v.extra) ? v.extra : []);
+          }}
+          columnDefs={MAID_COLUMN_DEFS}
+          visibleColumns={visibleCols}
+          onToggleColumn={toggleCol}
+          sortOptions={MAID_SORT_OPTIONS}
+          currentSort={sort ? { column: sort.column, ascending: sort.ascending } : null}
+          onSortChange={setSort}
         />
-        {hasActiveFilters && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            {filterServices.map((s) => (
-              <Badge key={s} variant="default" className="gap-1 text-[10px]">
-                {iconMap[s]} {labelMap[s]}
-                <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterServices((p) => p.filter((x) => x !== s))} />
-              </Badge>
-            ))}
-            <button className="text-xs text-primary hover:underline" onClick={clearAllFilters}>Clear all</button>
-          </div>
-        )}
       </div>
 
       {/* Table */}
@@ -328,41 +387,51 @@ export default function MaidList() {
                       ))}
                       <span className="text-xs text-muted-foreground">· {maid.work_type.replace("_", " ")} · {maid.work_hours}hrs</span>
                     </div>
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {maid.services.map((s) => (
-                        <span key={s} className="text-[10px] text-muted-foreground">{iconMap[s] || "🔧"} {labelMap[s] || s}</span>
-                      ))}
-                    </div>
-                    {isCouple && (aSkills.length > 0 || bSkills.length > 0) && (
+                    {visibleCols.has("services") && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {maid.services.map((s) => (
+                          <span key={s} className="text-[10px] text-muted-foreground">{iconMap[s] || "🔧"} {labelMap[s] || s}</span>
+                        ))}
+                      </div>
+                    )}
+                    {visibleCols.has("couple") && isCouple && (aSkills.length > 0 || bSkills.length > 0) && (
                       <div className="mt-1 grid gap-0.5 rounded border border-dashed border-border bg-muted/20 px-1.5 py-1 text-[10px]">
                         <div className="truncate"><span className="font-medium text-foreground">{maid.name}:</span> <span className="text-muted-foreground">{aSkills.slice(0, 4).join(", ") || "—"}</span></div>
                         <div className="truncate"><span className="font-medium text-foreground">{partnerName || "Partner"}:</span> <span className="text-muted-foreground">{bSkills.slice(0, 4).join(", ") || "—"}</span></div>
                       </div>
                     )}
-                    <div className="mt-1.5">
-                      <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
-                    </div>
+                    {visibleCols.has("completion") && (
+                      <div className="mt-1.5">
+                        <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} compact />
+                      </div>
+                    )}
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
-                    <p className="text-sm font-bold text-foreground">
-                      ₹{maid.salary_expectation?.toLocaleString() || "—"}
-                      {isCouple && <span className="text-[9px] font-normal text-muted-foreground"> combined</span>}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground">{maid.experience_years || 0}y exp</p>
-                    <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                      <a href={`tel:${maid.phone}`} className="inline-flex items-center gap-1 text-xs text-primary">
-                        <Phone className="h-3 w-3" /> Call
-                      </a>
-                      <button onClick={() => generateMaidPDF(maid, getTemplate())} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-                        <FileText className="h-3 w-3" /> PDF
-                      </button>
-                      <button onClick={() => setWaDialog({ maid })} className="inline-flex items-center gap-1 text-xs text-success hover:underline">
-                        <MessageCircle className="h-3 w-3" /> WA
-                      </button>
-                      <button onClick={() => setDeleteTarget({ id: maid.id, name: maid.name })} className="inline-flex items-center gap-1 text-xs text-destructive hover:underline">
-                        <Trash2 className="h-3 w-3" /> Del
-                      </button>
-                    </div>
+                    {visibleCols.has("salary") && (
+                      <>
+                        <p className="text-sm font-bold text-foreground">
+                          ₹{maid.salary_expectation?.toLocaleString() || "—"}
+                          {isCouple && <span className="text-[9px] font-normal text-muted-foreground"> combined</span>}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">{maid.experience_years || 0}y exp</p>
+                      </>
+                    )}
+                    {visibleCols.has("actions") && (
+                      <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+                        <a href={`tel:${maid.phone}`} className="inline-flex items-center gap-1 text-xs text-primary">
+                          <Phone className="h-3 w-3" /> Call
+                        </a>
+                        <button onClick={() => generateMaidPDF(maid, getTemplate())} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                          <FileText className="h-3 w-3" /> PDF
+                        </button>
+                        <button onClick={() => setWaDialog({ maid })} className="inline-flex items-center gap-1 text-xs text-success hover:underline">
+                          <MessageCircle className="h-3 w-3" /> WA
+                        </button>
+                        <button onClick={() => setDeleteTarget({ id: maid.id, name: maid.name })} className="inline-flex items-center gap-1 text-xs text-destructive hover:underline">
+                          <Trash2 className="h-3 w-3" /> Del
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
