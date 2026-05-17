@@ -18,11 +18,17 @@ import { Button } from "@/components/ui/button";
 import { FileText, Eye, Download } from "lucide-react";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { generateContractPdf } from "@/lib/contractPdf";
-import FilterBar, { FilterFieldConfig, projectFilters } from "@/components/shared/FilterBar";
+import { FilterFieldConfig } from "@/components/shared/FilterBar";
+import OperationalToolbar, {
+  projectOperationalFilters,
+  QuickFilterDef,
+  SortOption,
+} from "@/components/shared/OperationalToolbar";
 import DataTable from "@/components/shared/DataTable";
 import { useEntityList } from "@/hooks/useEntityList";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { contractsRegistry } from "@/lib/filters/registries/contractsRegistry";
+import type { SavedView } from "@/hooks/useSavedViews";
 import type { AppliedFilter } from "@/lib/filters/types";
 
 const PAGE_SIZE = 50;
