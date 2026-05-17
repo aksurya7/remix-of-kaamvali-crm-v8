@@ -374,27 +374,33 @@ export default function Clients() {
                             )}
                           </div>
                         </div>
-                        <div className="flex shrink-0 flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                          <PipelineStageBadge
-                            currentStage={stage}
-                            stages={pipelineStages}
-                            onChangeStage={(v, reason) => updateStage(client.id, v, reason)}
-                          />
-                          {(client as any).enrolled_status === "enrolled" && (
-                            <span className="inline-flex items-center rounded-full bg-success-muted px-1.5 py-0.5 text-[9px] font-medium text-success-muted-foreground">Enrolled</span>
-                          )}
-                          {(client as any).is_blacklisted && (
-                            <span className="inline-flex items-center rounded-full bg-destructive px-1.5 py-0.5 text-[9px] font-medium text-destructive-foreground">🚫 Blacklisted</span>
-                          )}
-                        </div>
-                        <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-                          <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => setEditClient(client)}>
-                            <Edit className="h-3 w-3" />
-                          </Button>
-                          <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-destructive" onClick={() => setDeleteTarget({ id: client.id, name: client.client_name })}>
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
+                        {(visibleCols.has("pipeline") || visibleCols.has("badges")) && (
+                          <div className="flex shrink-0 flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                            {visibleCols.has("pipeline") && (
+                              <PipelineStageBadge
+                                currentStage={stage}
+                                stages={pipelineStages}
+                                onChangeStage={(v, reason) => updateStage(client.id, v, reason)}
+                              />
+                            )}
+                            {visibleCols.has("badges") && (client as any).enrolled_status === "enrolled" && (
+                              <span className="inline-flex items-center rounded-full bg-success-muted px-1.5 py-0.5 text-[9px] font-medium text-success-muted-foreground">Enrolled</span>
+                            )}
+                            {visibleCols.has("badges") && (client as any).is_blacklisted && (
+                              <span className="inline-flex items-center rounded-full bg-destructive px-1.5 py-0.5 text-[9px] font-medium text-destructive-foreground">🚫 Blacklisted</span>
+                            )}
+                          </div>
+                        )}
+                        {visibleCols.has("actions") && (
+                          <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+                            <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => setEditClient(client)}>
+                              <Edit className="h-3 w-3" />
+                            </Button>
+                            <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-destructive" onClick={() => setDeleteTarget({ id: client.id, name: client.client_name })}>
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     </CardContent>
                   </Card>
