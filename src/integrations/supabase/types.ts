@@ -1863,6 +1863,45 @@ export type Database = {
         }
         Relationships: []
       }
+      qa_issues: {
+        Row: {
+          created_at: string
+          id: string
+          module: string
+          notes: string | null
+          reporter: string
+          repro_steps: string | null
+          severity: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          module: string
+          notes?: string | null
+          reporter?: string
+          repro_steps?: string | null
+          severity?: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          module?: string
+          notes?: string | null
+          reporter?: string
+          repro_steps?: string | null
+          severity?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       religions: {
         Row: {
           created_at: string
