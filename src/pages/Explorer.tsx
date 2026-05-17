@@ -283,6 +283,15 @@ export default function Explorer() {
           setAdvancedConditions={setAdvancedConditions}
           advancedDefinitions={advancedDefinitions}
         />
+        {currentRegistry && (
+          <div className="mt-3 border-t border-border/60 pt-3">
+            <RegistryFilterSection
+              registry={currentRegistry}
+              filters={currentRegistryFilters}
+              onChange={setCurrentRegistryFilters}
+            />
+          </div>
+        )}
       </Card>
 
       {/* Data Tabs */}
