@@ -204,7 +204,7 @@ export default function Explorer() {
 
   const clearFilters = () => {
     setSearch(""); setService(""); setLocation(""); setPipeline("");
-    setContractStatus(""); setDateFrom(undefined); setDateTo(undefined);
+    setContractStatus(""); setDateRange(null);
     setAdvancedConditions([]);
   };
 
