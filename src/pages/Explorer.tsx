@@ -218,7 +218,10 @@ export default function Explorer() {
   return (
     <AppLayout>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-xl font-bold text-foreground">Explorer</h2>
+        <div>
+          <h2 className="text-xl font-bold text-foreground">Filters</h2>
+          <p className="text-xs text-muted-foreground">Operational cross-entity search &amp; advanced querying</p>
+        </div>
         <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
           <Button
             variant={viewMode === "table" ? "secondary" : "ghost"}
