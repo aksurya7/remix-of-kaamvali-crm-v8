@@ -178,7 +178,7 @@ export default function Explorer() {
     (!pipeline || (c.pipeline_stage || "").toLowerCase() === pipeline.toLowerCase()) &&
     matchDate(c.created_at) &&
     matchAdvanced(c)
-  ), [clients, search, service, location, pipeline, dateFrom, dateTo, advancedConditions]);
+  ), [clients, search, service, location, pipeline, dateRange, advancedConditions]);
 
   const fMaids = useMemo(() => maids.filter((m) =>
     matchSearch(m) &&
@@ -186,7 +186,7 @@ export default function Explorer() {
     (!location || (m.work_area || "").toLowerCase().includes(location.toLowerCase())) &&
     matchDate(m.created_at) &&
     matchAdvanced(m)
-  ), [maids, search, service, location, dateFrom, dateTo, advancedConditions]);
+  ), [maids, search, service, location, dateRange, advancedConditions]);
 
   const fReqs = useMemo(() => requirements.filter((r) =>
     (!service || r.service_type === service) &&
@@ -194,13 +194,13 @@ export default function Explorer() {
     (!pipeline || (r.pipeline_stage || "").toLowerCase() === pipeline.toLowerCase()) &&
     matchDate(r.created_at) &&
     matchAdvanced(r)
-  ), [requirements, service, location, pipeline, dateFrom, dateTo, advancedConditions]);
+  ), [requirements, service, location, pipeline, dateRange, advancedConditions]);
 
   const fContracts = useMemo(() => contracts.filter((c) =>
     (!contractStatus || (c.status || "").toLowerCase() === contractStatus.toLowerCase()) &&
     matchDate(c.created_at) &&
     matchAdvanced(c)
-  ), [contracts, contractStatus, dateFrom, dateTo, advancedConditions]);
+  ), [contracts, contractStatus, dateRange, advancedConditions]);
 
   const clearFilters = () => {
     setSearch(""); setService(""); setLocation(""); setPipeline("");
@@ -208,7 +208,7 @@ export default function Explorer() {
     setAdvancedConditions([]);
   };
 
-  const hasFilters = !!(search || service || location || pipeline || contractStatus || dateFrom || dateTo || advancedConditions.length > 0);
+  const hasFilters = !!(search || service || location || pipeline || contractStatus || dateRange || advancedConditions.length > 0);
 
   if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
 
