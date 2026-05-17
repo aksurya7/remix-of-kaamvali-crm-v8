@@ -256,6 +256,15 @@ function ControlRenderer({ cfg, value, onChange }: ControlRendererProps) {
           placeholder="Select..."
         />
       );
+    case "date-range":
+      return (
+        <DateRangeFilter
+          value={(value as DateRangeValue | null) ?? null}
+          onChange={onChange}
+          enableCompare={control.enableCompare}
+          clearable
+        />
+      );
   }
 }
 
