@@ -32,6 +32,7 @@ import WhatsAppMessageDialog from "@/components/WhatsAppMessageDialog";
 import BulkCampaignDialog from "@/components/BulkCampaignDialog";
 import DuplicateDetectedDialog from "@/components/DuplicateDetectedDialog";
 import { useEntityList } from "@/hooks/useEntityList";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { clientsRegistry } from "@/lib/filters/registries/clientsRegistry";
 import type { AppliedFilter } from "@/lib/filters/types";
 
