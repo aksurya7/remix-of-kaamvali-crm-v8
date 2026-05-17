@@ -165,7 +165,7 @@ export default function Clients() {
 
   // Project filters → server, merge service quick filter
   const appliedFilters = useMemo<AppliedFilter[]>(() => {
-    const projected = projectFilters(filterConfigs, rawFilters);
+    const projected = projectOperationalFilters(filterConfigs, rawFilters);
     if (filterServices.length) {
       projected.push({ field: "services_needed", op: "contains", value: filterServices });
     }
