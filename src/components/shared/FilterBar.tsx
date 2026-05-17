@@ -253,6 +253,15 @@ export default function FilterBar({
             />
           </div>
         );
+      case "date-range":
+        return (
+          <DateRangeFilter
+            value={(value as DateRangeValue | null) ?? null}
+            onChange={(v) => updateValue(cfg.key, v)}
+            enableCompare={control.enableCompare}
+            clearable
+          />
+        );
     }
   };
 
