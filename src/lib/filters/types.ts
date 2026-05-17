@@ -42,6 +42,22 @@ export interface FieldDef {
   operators?: FilterOperator[];
   /** If set, this field is computed client-side, not pushed to server. */
   clientOnly?: boolean;
+
+  // ── Discovery metadata (Phase C.3.2 — registry-driven Filters) ───────────
+  /** If false, the field is NOT exposed in registry-driven UIs (Filters picker, etc.). Default: true. */
+  filterable?: boolean;
+  /** Category label for grouping in the Add-Filter picker (e.g. "Personal", "Work"). */
+  category?: string;
+  /** Emoji or short string shown next to the field in pickers/chips. */
+  icon?: string;
+  /** Lower = higher priority within a category. */
+  displayPriority?: number;
+  /** Flag a field as a quick filter (rendered as a pill row instead of buried in the picker). */
+  quickFilter?: boolean;
+  /** Hide from the cross-entity Filters/Explorer page (e.g. internal uuid joins). */
+  hiddenFromExplorer?: boolean;
+  /** For select-like fields: fixed option list (when the registry can express it). */
+  options?: { value: string; label: string }[];
 }
 
 export interface FieldRegistry {
