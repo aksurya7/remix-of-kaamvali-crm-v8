@@ -282,6 +282,8 @@ export default function QACenter() {
                 </TableBody>
               </Table>
             </CardContent></Card>
+
+            <LiveQueryMetricsPanel />
           </TabsContent>
 
           {/* TECH DEBT */}
