@@ -32,11 +32,22 @@ export default function EditMaid() {
   const { toast } = useToast();
 
   useEffect(() => {
+    const isValidUuid = (value?: string) =>
+      !!value && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
     const fetchMaid = async () => {
-      const { data } = await supabase.from("maids").select("*").eq("id", id!).maybeSingle();
-      if (!data) {
-        toast({ title: "Maid not found", variant: "destructive" });
+      if (!isValidUuid(id)) {
+        toast({ title: "Invalid maid edit link", description: "Open Edit from a maid profile so the real maid ID is included.", variant: "destructive" });
         navigate("/maids");
+        setLoading(false);
+        return;
+      }
+
+      const { data, error } = await supabase.from("maids").select("*").eq("id", id).maybeSingle();
+      if (error || !data) {
+        toast({ title: "Maid not found", description: error?.message, variant: "destructive" });
+        navigate("/maids");
+        setLoading(false);
         return;
       }
       const m = data as any;
@@ -96,7 +107,7 @@ export default function EditMaid() {
       setLoading(false);
     };
     fetchMaid();
-  }, [id]);
+  }, [id, navigate, toast]);
 
   const update = (key: string, value: any) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
