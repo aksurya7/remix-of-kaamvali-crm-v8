@@ -263,9 +263,9 @@ export default function Clients() {
         </TabsList>
 
         <TabsContent value="list">
-          {/* Canonical FilterBar */}
-          <div className="mb-4">
-            <FilterBar
+          {/* Operational Toolbar */}
+          <div className="sticky top-0 z-20 -mx-1 mb-3 bg-background/95 px-1 pb-2 pt-1 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+            <OperationalToolbar
               registry={clientsRegistry}
               configs={filterConfigs}
               search={search}
@@ -273,19 +273,30 @@ export default function Clients() {
               searchPlaceholder="Search clients by name, phone, location..."
               filters={rawFilters}
               onFiltersChange={setRawFilters}
-              quickFilter={<ServiceQuickFilter selected={filterServices} onChange={setFilterServices} />}
+              quickFilters={CLIENT_QUICK_FILTERS}
+              extraQuick={<ServiceQuickFilter selected={filterServices} onChange={setFilterServices} />}
+              extraChips={filterServices.map((s) => (
+                <Badge key={s} variant="default" className="h-7 gap-1 rounded-md px-2 text-[11px]">
+                  {svcIconMap[s]} {svcLabelMap[s]}
+                  <X className="ml-0.5 h-3 w-3 cursor-pointer" onClick={() => setFilterServices((p) => p.filter((x) => x !== s))} />
+                </Badge>
+              ))}
+              hasExtraActive={filterServices.length > 0}
+              onClearAll={clearAllFilters}
+              viewsEntity="clients"
+              viewsExtra={filterServices}
+              onApplyView={(v: SavedView) => {
+                setSearch(v.search);
+                setRawFilters(v.filters);
+                setFilterServices(Array.isArray(v.extra) ? v.extra : []);
+              }}
+              columnDefs={CLIENT_COLUMN_DEFS}
+              visibleColumns={visibleCols}
+              onToggleColumn={toggleCol}
+              sortOptions={CLIENT_SORT_OPTIONS}
+              currentSort={sort ? { column: sort.column, ascending: sort.ascending } : null}
+              onSortChange={setSort}
             />
-            {hasActiveFilters && (
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                {filterServices.map((s) => (
-                  <Badge key={s} variant="default" className="gap-1 text-[10px]">
-                    {svcIconMap[s]} {svcLabelMap[s]}
-                    <X className="h-3 w-3 cursor-pointer" onClick={() => setFilterServices((p) => p.filter((x) => x !== s))} />
-                  </Badge>
-                ))}
-                <button className="text-xs text-primary hover:underline" onClick={clearAllFilters}>Clear all</button>
-              </div>
-            )}
           </div>
 
           {/* Canonical DataTable */}
