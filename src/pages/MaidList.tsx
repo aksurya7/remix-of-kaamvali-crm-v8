@@ -154,8 +154,10 @@ export default function MaidList() {
   const [showCampaign, setShowCampaign] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [bulkDeleteLimit, setBulkDeleteLimit] = useState(10);
+  const [sort, setSort] = useState<SortOption | null>(MAID_SORT_OPTIONS[0]);
   const { toast } = useToast();
   const { labelMap, iconMap } = useServiceCategories();
+  const { visible: visibleCols, toggle: toggleCol } = useColumnPrefs("maids", MAID_COLUMN_DEFS);
 
   // URL prefill from dashboard tile (?filter=service&value=cook)
   useEffect(() => {
