@@ -74,6 +74,21 @@ export default function Explorer() {
     return [];
   });
 
+  // Phase C.3.2 — registry-driven filters, scoped per tab.
+  const REGISTRY_MAP: Record<string, FieldRegistry | undefined> = {
+    clients: clientsRegistry,
+    maids: maidsRegistry,
+    contracts: contractsRegistry,
+    requirements: undefined, // no registry yet — picker hidden on this tab
+  };
+  const [registryFiltersByTab, setRegistryFiltersByTab] = useState<Record<string, AppliedFilter[]>>({
+    clients: [], maids: [], contracts: [], requirements: [],
+  });
+  const currentRegistry = REGISTRY_MAP[tab];
+  const currentRegistryFilters = registryFiltersByTab[tab] ?? [];
+  const setCurrentRegistryFilters = (next: AppliedFilter[]) =>
+    setRegistryFiltersByTab((prev) => ({ ...prev, [tab]: next }));
+
   const advancedDefinitions: FilterDefinition[] = useMemo(() => [
     {
       type: "budget",
