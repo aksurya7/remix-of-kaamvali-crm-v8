@@ -33,6 +33,14 @@ import type { AppliedFilter, FieldRegistry } from "@/lib/filters/types";
 import type { FilterControl, FilterFieldConfig } from "./FilterBar";
 import { useSavedViews, type SavedView } from "@/hooks/useSavedViews";
 import type { ColumnDef } from "@/hooks/useColumnPrefs";
+import DateRangeFilter from "./DateRangeFilter";
+import {
+  formatDateRangeShort,
+  isDateRangeEmpty,
+  resolveDateRange,
+  type DateRangeValue,
+} from "@/lib/filters/dateRange";
+import { formatISO } from "date-fns";
 import { cn } from "@/lib/utils";
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -67,6 +75,7 @@ function defaultOp(control: FilterControl) {
     case "range":         return control.op ?? "between";
     case "boolean-yesno": return control.op ?? "eq";
     case "smart-select":  return control.op ?? "ilike";
+    case "date-range":    return control.op ?? "between";
   }
 }
 
@@ -74,11 +83,13 @@ function emptyValue(control: FilterControl): any {
   switch (control.kind) {
     case "multi-badge": return [];
     case "range":       return { min: "", max: "" };
+    case "date-range":  return null;
     default:            return "";
   }
 }
 
 function isEmpty(control: FilterControl, value: any): boolean {
+  if (control.kind === "date-range") return isDateRangeEmpty(value);
   if (value === null || value === undefined || value === "") return true;
   if (control.kind === "multi-badge") return !Array.isArray(value) || value.length === 0;
   if (control.kind === "range") return !value || (!value.min && !value.max);
@@ -113,6 +124,8 @@ function formatChipValue(cfg: FilterFieldConfig, value: any): string {
     }
     case "boolean-yesno":
       return value === "yes" || value === true ? "Yes" : "No";
+    case "date-range":
+      return formatDateRangeShort(value as DateRangeValue | null);
   }
 }
 
@@ -123,6 +136,11 @@ function coerceForServer(control: FilterControl, value: any): any {
       min: value?.min !== "" && value?.min !== undefined ? Number(value.min) : undefined,
       max: value?.max !== "" && value?.max !== undefined ? Number(value.max) : undefined,
     };
+  }
+  if (control.kind === "date-range") {
+    const r = resolveDateRange(value as DateRangeValue | null);
+    if (!r) return undefined;
+    return { min: formatISO(r.from), max: formatISO(r.to) };
   }
   return value;
 }
@@ -236,6 +254,15 @@ function ControlRenderer({ cfg, value, onChange }: ControlRendererProps) {
           value={value || ""}
           onChange={onChange}
           placeholder="Select..."
+        />
+      );
+    case "date-range":
+      return (
+        <DateRangeFilter
+          value={(value as DateRangeValue | null) ?? null}
+          onChange={onChange}
+          enableCompare={control.enableCompare}
+          clearable
         />
       );
   }

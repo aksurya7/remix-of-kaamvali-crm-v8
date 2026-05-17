@@ -1,15 +1,19 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon, Filter } from "lucide-react";
-import { format, subDays, startOfMonth } from "date-fns";
-import { cn } from "@/lib/utils";
+import { Filter } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { Badge } from "@/components/ui/badge";
+import DateRangeFilter from "@/components/shared/DateRangeFilter";
+import {
+  resolveDateRange,
+  type DateRangeValue,
+  DEFAULT_DATE_RANGE,
+} from "@/lib/filters/dateRange";
 
 export interface DashboardFilterState {
+  /** Canonical operational date range — backwards-compat resolves to { from, to } where needed. */
+  range: DateRangeValue;
+  /** Concrete { from, to } resolved from `range` for consumers that need Date objects. */
   dateRange: { from: Date; to: Date };
   location: string;
   services: string[];
@@ -20,19 +24,28 @@ interface Props {
   onChange: (f: DashboardFilterState) => void;
 }
 
-const PRESETS = [
-  { label: "Today", from: () => new Date(), to: () => new Date() },
-  { label: "7 Days", from: () => subDays(new Date(), 7), to: () => new Date() },
-  { label: "30 Days", from: () => subDays(new Date(), 30), to: () => new Date() },
-  { label: "This Month", from: () => startOfMonth(new Date()), to: () => new Date() },
-];
+/** Build a DashboardFilterState from a DateRangeValue, keeping legacy `dateRange` populated. */
+export function buildDashboardFilterState(
+  partial: Partial<DashboardFilterState> & { range?: DateRangeValue },
+): DashboardFilterState {
+  const range = partial.range ?? DEFAULT_DATE_RANGE;
+  const resolved = resolveDateRange(range);
+  return {
+    range,
+    dateRange: resolved
+      ? { from: resolved.from, to: resolved.to }
+      : { from: new Date(0), to: new Date() },
+    location: partial.location ?? "",
+    services: partial.services ?? [],
+  };
+}
 
 export default function DashboardFilters({ filters, onChange }: Props) {
   const { categories } = useServiceCategories();
-  const [customOpen, setCustomOpen] = useState(false);
 
-  const setPreset = (p: typeof PRESETS[0]) => {
-    onChange({ ...filters, dateRange: { from: p.from(), to: p.to() } });
+  const handleRangeChange = (v: DateRangeValue | null) => {
+    const next = v ?? DEFAULT_DATE_RANGE;
+    onChange(buildDashboardFilterState({ ...filters, range: next }));
   };
 
   const toggleService = (key: string) => {
@@ -47,42 +60,17 @@ export default function DashboardFilters({ filters, onChange }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         <Filter className="h-4 w-4 text-muted-foreground" />
 
-        {PRESETS.map((p) => (
-          <Button key={p.label} variant="outline" size="sm" className="h-7 text-xs" onClick={() => setPreset(p)}>
-            {p.label}
-          </Button>
-        ))}
-
-        <Popover open={customOpen} onOpenChange={setCustomOpen}>
-          <PopoverTrigger asChild>
-            <Button variant="outline" size="sm" className="h-7 text-xs gap-1">
-              <CalendarIcon className="h-3 w-3" />
-              {format(filters.dateRange.from, "dd MMM")} – {format(filters.dateRange.to, "dd MMM")}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
-            <Calendar
-              mode="range"
-              selected={{ from: filters.dateRange.from, to: filters.dateRange.to }}
-              onSelect={(range) => {
-                if (range?.from && range?.to) {
-                  onChange({ ...filters, dateRange: { from: range.from, to: range.to } });
-                  setCustomOpen(false);
-                } else if (range?.from) {
-                  onChange({ ...filters, dateRange: { from: range.from, to: range.from } });
-                }
-              }}
-              numberOfMonths={2}
-              className="p-3 pointer-events-auto"
-            />
-          </PopoverContent>
-        </Popover>
+        <DateRangeFilter
+          value={filters.range}
+          onChange={handleRangeChange}
+          enableCompare
+        />
 
         <Input
           placeholder="Location..."
           value={filters.location}
           onChange={(e) => onChange({ ...filters, location: e.target.value })}
-          className="h-7 w-36 text-xs"
+          className="h-8 w-36 text-xs"
         />
       </div>
 
