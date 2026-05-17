@@ -45,6 +45,38 @@ import type { AppliedFilter } from "@/lib/filters/types";
 
 const PAGE_SIZE = 50;
 
+const CLIENT_QUICK_FILTERS: QuickFilterDef[] = [
+  { key: "status", label: "Status", icon: "🔘", mode: "single", options: [
+    { value: "open",    label: "Open",    tone: "info" },
+    { value: "matched", label: "Matched", tone: "success" },
+    { value: "closed",  label: "Closed",  tone: "warn" },
+  ]},
+  { key: "work_type", label: "Type", icon: "⏰", mode: "multi", options: [
+    { value: "full_time", label: "Full Time" },
+    { value: "part_time", label: "Part Time" },
+    { value: "live_in",   label: "Live In" },
+  ]},
+  { key: "enrolled_status", label: "Enrolled", icon: "✅", mode: "single", options: [
+    { value: "enrolled",     label: "Enrolled",     tone: "success" },
+    { value: "not_enrolled", label: "Not Enrolled", tone: "info" },
+  ]},
+];
+
+const CLIENT_SORT_OPTIONS: SortOption[] = [
+  { label: "Newest first", column: "created_at", ascending: false },
+  { label: "Oldest first", column: "created_at", ascending: true },
+  { label: "Name A→Z",     column: "client_name", ascending: true },
+  { label: "Name Z→A",     column: "client_name", ascending: false },
+  { label: "Budget: high", column: "budget_max",  ascending: false },
+  { label: "Budget: low",  column: "budget_min",  ascending: true },
+];
+
+const CLIENT_COLUMN_DEFS: ColumnDef[] = [
+  { id: "pipeline",   label: "Pipeline stage",  icon: "📌" },
+  { id: "badges",     label: "Status badges",   icon: "🏷️" },
+  { id: "actions",    label: "Quick actions",   icon: "⚡" },
+];
+
 /** Client-side post-filter for clientOnly registry fields (budget overlap). */
 function applyClientOnlyFilters(rows: ClientRequirement[], filters: AppliedFilter[]): ClientRequirement[] {
   const budget = filters.find((f) => f.field === "budget_overlap")?.value as
