@@ -8,7 +8,7 @@ import { exportAllToExcel } from "@/lib/exportUtils";
 import { logActivity } from "@/lib/activityLogger";
 import { subDays, isWithinInterval, startOfDay, endOfDay, differenceInDays } from "date-fns";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
-import DashboardFilters, { DashboardFilterState } from "@/components/dashboard/DashboardFilters";
+import DashboardFilters, { DashboardFilterState, buildDashboardFilterState } from "@/components/dashboard/DashboardFilters";
 import OverviewTab from "@/components/dashboard/OverviewTab";
 import ClientTab from "@/components/dashboard/ClientTab";
 import MaidTab from "@/components/dashboard/MaidTab";
