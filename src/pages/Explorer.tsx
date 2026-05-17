@@ -135,11 +135,13 @@ export default function Explorer() {
       .some((v: string) => v.toLowerCase().includes(q));
   };
 
+  const resolvedRange = useMemo(() => resolveDateRange(dateRange), [dateRange]);
+
   const matchDate = (dateStr: string) => {
-    if (!dateFrom && !dateTo) return true;
+    if (!resolvedRange) return true;
     const d = new Date(dateStr);
-    if (dateFrom && d < dateFrom) return false;
-    if (dateTo && d > new Date(dateTo.getTime() + 86400000)) return false;
+    if (d < resolvedRange.from) return false;
+    if (d > resolvedRange.to) return false;
     return true;
   };
 
