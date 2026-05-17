@@ -385,3 +385,58 @@ export default function QACenter() {
     </AppLayout>
   );
 }
+
+function LiveQueryMetricsPanel() {
+  const metrics = useSyncExternalStore(subscribeQueryMetrics, getQueryMetrics, getQueryMetrics);
+  const summary = useMemo(() => summarizeByEntity(), [metrics]);
+  const entries = Object.entries(summary);
+  return (
+    <Card>
+      <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
+        <CardTitle className="text-sm flex items-center gap-2"><Gauge className="h-4 w-4" />Live query metrics (canonical lists)</CardTitle>
+        <Button size="sm" variant="ghost" onClick={clearQueryMetrics} disabled={!metrics.length}>Clear</Button>
+      </CardHeader>
+      <CardContent className="p-0">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Entity</TableHead>
+              <TableHead className="text-right">Samples</TableHead>
+              <TableHead className="text-right">Avg ms</TableHead>
+              <TableHead className="text-right">Max ms</TableHead>
+              <TableHead>Verdict</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {entries.length === 0 && (
+              <TableRow><TableCell colSpan={5} className="text-center text-xs text-muted-foreground py-6">
+                Browse Maids / Clients with filters to populate metrics.
+              </TableCell></TableRow>
+            )}
+            {entries.map(([entity, s]) => {
+              const avg = Math.round(s.avg);
+              const verdict = avg < 300 ? "fast" : avg < 800 ? "ok" : "slow";
+              const variant = (verdict === "fast" ? "default" : verdict === "ok" ? "secondary" : "destructive") as any;
+              return (
+                <TableRow key={entity}>
+                  <TableCell className="text-xs font-mono">{entity}</TableCell>
+                  <TableCell className="text-right font-mono">{s.count}</TableCell>
+                  <TableCell className="text-right font-mono">{avg}</TableCell>
+                  <TableCell className="text-right font-mono">{s.max}</TableCell>
+                  <TableCell><Badge variant={variant}>{verdict}</Badge></TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+        {metrics.length > 0 && (
+          <div className="border-t p-2 text-[11px] text-muted-foreground">
+            Recent: {metrics.slice(0, 8).map((m, i) => (
+              <span key={i} className="mr-2 font-mono">{m.entity}:{m.durationMs}ms</span>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
