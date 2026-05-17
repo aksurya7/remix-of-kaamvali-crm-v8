@@ -131,11 +131,11 @@ export default function Clients() {
     return projected;
   }, [rawFilters, filterServices, filterConfigs]);
 
-  useEffect(() => { setPage(0); }, [appliedFilters, search]);
+  useEffect(() => { setPage(0); }, [appliedFilters, debouncedSearch]);
 
   const list = useEntityList<ClientRequirement>(clientsRegistry, {
     filters: appliedFilters,
-    search,
+    search: debouncedSearch,
     page,
     pageSize: PAGE_SIZE,
   });
