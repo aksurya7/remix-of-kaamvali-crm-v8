@@ -79,10 +79,7 @@ export function useEntityList<T = any>(
     staleTime: 10_000,
   });
 
-  // Ensure metric flows even when queryFn doesn't re-run but data updates.
-  useEffect(() => {
-    /* no-op — kept for future render-side instrumentation */
-  }, [q.dataUpdatedAt]);
+
 
   return {
     data: q.data?.rows ?? [],
