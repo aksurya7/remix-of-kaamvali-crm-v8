@@ -2,12 +2,11 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CalendarIcon, Search, X, SlidersHorizontal } from "lucide-react";
-import { format } from "date-fns";
+import { Search, X, SlidersHorizontal } from "lucide-react";
 import FilterConditionBuilder, { FilterCondition, FilterDefinition } from "@/components/shared/FilterConditionBuilder";
+import DateRangeFilter from "@/components/shared/DateRangeFilter";
+import type { DateRangeValue } from "@/lib/filters/dateRange";
 
 interface ExplorerFiltersProps {
   search: string;
@@ -20,10 +19,9 @@ interface ExplorerFiltersProps {
   setPipeline: (v: string) => void;
   contractStatus: string;
   setContractStatus: (v: string) => void;
-  dateFrom: Date | undefined;
-  setDateFrom: (v: Date | undefined) => void;
-  dateTo: Date | undefined;
-  setDateTo: (v: Date | undefined) => void;
+  /** Canonical operational date range (preset/custom + optional compare). */
+  dateRange: DateRangeValue | null;
+  setDateRange: (v: DateRangeValue | null) => void;
   clearFilters: () => void;
   hasFilters: boolean;
   categories: { key: string; label: string; icon: string }[];
@@ -40,8 +38,7 @@ export default function ExplorerFilters({
   location, setLocation,
   pipeline, setPipeline,
   contractStatus, setContractStatus,
-  dateFrom, setDateFrom,
-  dateTo, setDateTo,
+  dateRange, setDateRange,
   clearFilters, hasFilters,
   categories, pipelineStages,
   advancedConditions, setAdvancedConditions, advancedDefinitions,
@@ -113,26 +110,7 @@ export default function ExplorerFilters({
           </SelectContent>
         </Select>
 
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5">
-              <CalendarIcon className="h-3.5 w-3.5" />
-              {dateFrom ? format(dateFrom, "dd MMM") : "From"} – {dateTo ? format(dateTo, "dd MMM") : "To"}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
-            <Calendar
-              mode="range"
-              selected={{ from: dateFrom, to: dateTo }}
-              onSelect={(range) => {
-                setDateFrom(range?.from);
-                setDateTo(range?.to);
-              }}
-              numberOfMonths={2}
-              className="p-3 pointer-events-auto"
-            />
-          </PopoverContent>
-        </Popover>
+        <DateRangeFilter value={dateRange} onChange={setDateRange} clearable enableCompare />
 
         <Button
           variant={showAdvanced ? "secondary" : "outline"}
