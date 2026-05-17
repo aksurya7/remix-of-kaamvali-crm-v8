@@ -79,6 +79,44 @@ const MAID_FILTER_CONFIGS: FilterFieldConfig[] = [
   { key: "age",          label: "Age Range", icon: "🎂", control: { kind: "range" } },
 ];
 
+// Quick filter pills — always-visible operational shortcuts.
+const MAID_QUICK_FILTERS: QuickFilterDef[] = [
+  { key: "status", label: "Status", icon: "🔘", mode: "single", options: [
+    { value: "active",   label: "Active",   tone: "success" },
+    { value: "inactive", label: "Inactive", tone: "info" },
+    { value: "on_hold",  label: "On Hold",  tone: "warn" },
+  ]},
+  { key: "work_type", label: "Type", icon: "⏰", mode: "multi", options: [
+    { value: "full_time", label: "Full Time" },
+    { value: "part_time", label: "Part Time" },
+    { value: "live_in",   label: "Live In" },
+  ]},
+  { key: "worker_type", label: "Worker", icon: "👤", mode: "single", options: [
+    { value: "single_female", label: "Female" },
+    { value: "single_male",   label: "Male" },
+    { value: "couple",        label: "Couple" },
+  ]},
+];
+
+const MAID_SORT_OPTIONS: SortOption[] = [
+  { label: "Newest first",       column: "created_at",         ascending: false },
+  { label: "Oldest first",       column: "created_at",         ascending: true  },
+  { label: "Name A→Z",           column: "name",               ascending: true  },
+  { label: "Name Z→A",           column: "name",               ascending: false },
+  { label: "Salary: low → high", column: "salary_expectation", ascending: true  },
+  { label: "Salary: high → low", column: "salary_expectation", ascending: false },
+  { label: "Experience: high",   column: "experience_years",   ascending: false },
+];
+
+// Optional row-level "columns" (sections of the maid card).
+const MAID_COLUMN_DEFS: ColumnDef[] = [
+  { id: "services",   label: "Services",   icon: "🔧" },
+  { id: "couple",     label: "Couple split", icon: "👫" },
+  { id: "completion", label: "Profile completion", icon: "📊" },
+  { id: "salary",     label: "Salary & experience", icon: "₹" },
+  { id: "actions",    label: "Quick actions", icon: "⚡" },
+];
+
 // Client-side post-filter for clientOnly registry fields (couple_*).
 function applyClientOnlyFilters(rows: MaidProfile[], filters: AppliedFilter[]): MaidProfile[] {
   const cskFilter = filters.find((f) => f.field === "couple_skill");
