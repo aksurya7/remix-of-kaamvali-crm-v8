@@ -12,18 +12,10 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import SmartSelect from "@/components/SmartSelect";
 import { Plus, X, Search } from "lucide-react";
 import type { AppliedFilter, FieldRegistry, FilterOperator } from "@/lib/filters/types";
-import DateRangeFilter from "./DateRangeFilter";
+import ValueEditor, { type ValueEditorType } from "@/components/shared/filters/ValueEditor";
 import {
   isDateRangeEmpty,
   resolveDateRange,
