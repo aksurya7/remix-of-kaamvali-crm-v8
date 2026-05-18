@@ -230,24 +230,33 @@ export default function RegistryFilterSection({ registry, filters, onChange }: P
   const removeFilter = (key: string) => onChange(filters.filter((f) => f.field !== key));
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+    <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible">
+      <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
         <Filter className="h-3 w-3" /> Filters
       </span>
+      {filters.length === 0 && (
+        <span className="shrink-0 text-[11px] italic text-muted-foreground/70">
+          None yet — add one to narrow the list
+        </span>
+      )}
       {filters.map((f) => {
         const field = fieldByKey[f.field];
         if (!field) return null;
         return (
-          <FilterChip
-            key={f.field}
-            field={field}
-            filter={f}
-            onChange={(v) => updateValue(f.field, v)}
-            onRemove={() => removeFilter(f.field)}
-          />
+          <div key={f.field} className="shrink-0">
+            <FilterChip
+              field={field}
+              filter={f}
+              onChange={(v) => updateValue(f.field, v)}
+              onRemove={() => removeFilter(f.field)}
+            />
+          </div>
         );
       })}
-      <FilterPicker registry={registry} activeKeys={activeKeys} onPick={addFilter} />
+      <div className="shrink-0">
+        <FilterPicker registry={registry} activeKeys={activeKeys} onPick={addFilter} />
+      </div>
     </div>
   );
 }
+
