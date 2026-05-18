@@ -74,12 +74,7 @@ export default function ExplorerFilters({
           </SelectContent>
         </Select>
 
-        <Input
-          placeholder="Location..."
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          className="h-8 w-36 text-xs"
-        />
+        {/* Location quick-input deprecated — use structured City/Area in Add Filter below */}
 
         <Select value={pipeline || "__all__"} onValueChange={(v) => setPipeline(v === "__all__" ? "" : v)}>
           <SelectTrigger className="h-8 w-36 text-xs">
