@@ -10,7 +10,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card } from "@/components/ui/card";
-import { FilterCondition, FilterDefinition } from "@/components/shared/FilterConditionBuilder";
 import ExplorerFilters from "@/components/explorer/ExplorerFilters";
 import ExplorerChartView from "@/components/explorer/ExplorerChartView";
 import RegistryFilterSection from "@/components/explorer/RegistryFilterSection";
