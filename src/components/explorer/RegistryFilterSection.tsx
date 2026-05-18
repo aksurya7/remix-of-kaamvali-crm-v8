@@ -12,9 +12,11 @@ import {
   getFilterableFields,
   groupByCategory,
   formatFilterValue,
+  operatorWord,
   type EnrichedFieldDef,
 } from "@/lib/filters/discover";
 import type { AppliedFilter, FieldRegistry, FilterOperator } from "@/lib/filters/types";
+
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -146,6 +148,8 @@ function FilterEditor({ field, value, onChange }: { field: EnrichedFieldDef; val
       value={value}
       onChange={onChange}
       options={field.options}
+      vocabSource={field.vocabSource as any}
+      unit={field.unit}
       autoFocus
     />
   );
@@ -153,7 +157,6 @@ function FilterEditor({ field, value, onChange }: { field: EnrichedFieldDef; val
 
 function FilterChip({ field, filter, onChange, onRemove }: { field: EnrichedFieldDef; filter: AppliedFilter; onChange: (v: any) => void; onRemove: () => void }) {
   const [open, setOpen] = useState(false);
-  // Auto-open new (empty) chips so the user can enter a value immediately.
   useEffect(() => {
     const empty = filter.value === "" || filter.value == null ||
       (Array.isArray(filter.value) && filter.value.length === 0) ||
@@ -162,17 +165,23 @@ function FilterChip({ field, filter, onChange, onRemove }: { field: EnrichedFiel
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const valueLabel = formatFilterValue(field, filter.value);
+  const isEmpty = valueLabel === "any";
+  const op = operatorWord(filter.op as FilterOperator, field);
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button className={cn(
-          "group inline-flex h-7 items-center gap-1 rounded-md border bg-card px-2 text-xs transition-colors",
-          "border-primary/30 bg-primary/5 text-foreground hover:bg-primary/10",
+          "group inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs transition-colors",
+          isEmpty
+            ? "border-dashed border-muted-foreground/40 bg-transparent text-muted-foreground hover:border-primary/40"
+            : "border-primary/30 bg-primary/5 text-foreground hover:bg-primary/10",
         )}>
           {field.icon && <span className="text-[11px]">{field.icon}</span>}
           <span className="font-medium">{field.label}</span>
-          <span className="text-muted-foreground">·</span>
-          <span className="max-w-[160px] truncate">{formatFilterValue(field, filter.value)}</span>
+          <span className="text-muted-foreground">{op}</span>
+          <span className="max-w-[180px] truncate font-medium">{valueLabel}</span>
           <span
             role="button"
             tabIndex={0}
@@ -196,6 +205,7 @@ function FilterChip({ field, filter, onChange, onRemove }: { field: EnrichedFiel
     </Popover>
   );
 }
+
 
 // ───────────────────────────────────────────────────────────────────────────
 // Main
