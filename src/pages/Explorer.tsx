@@ -10,7 +10,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card } from "@/components/ui/card";
-import { FilterCondition, FilterDefinition } from "@/components/shared/FilterConditionBuilder";
 import ExplorerFilters from "@/components/explorer/ExplorerFilters";
 import ExplorerChartView from "@/components/explorer/ExplorerChartView";
 import RegistryFilterSection from "@/components/explorer/RegistryFilterSection";
@@ -65,14 +64,9 @@ export default function Explorer() {
     return null;
   });
 
-  // Advanced conditions — seed from URL params (e.g. Genie commands)
-  const [advancedConditions, setAdvancedConditions] = useState<FilterCondition[]>(() => {
-    const budgetMin = params.get("advBudgetMin");
-    if (budgetMin) {
-      return [{ id: crypto.randomUUID(), type: "budget", label: "Budget Range", value: { min: budgetMin, max: "" } }];
-    }
-    return [];
-  });
+  // Legacy "advancedConditions" removed in C.3.5 — registry-driven filters are
+  // the single canonical advanced UX. Genie deep-links for budget now flow
+  // through registryFiltersByTab (handled in a later phase if needed).
 
   // Phase C.3.2 — registry-driven filters, scoped per tab.
   const REGISTRY_MAP: Record<string, FieldRegistry | undefined> = {
@@ -88,44 +82,6 @@ export default function Explorer() {
   const currentRegistryFilters = registryFiltersByTab[tab] ?? [];
   const setCurrentRegistryFilters = (next: AppliedFilter[]) =>
     setRegistryFiltersByTab((prev) => ({ ...prev, [tab]: next }));
-
-  const advancedDefinitions: FilterDefinition[] = useMemo(() => [
-    {
-      type: "budget",
-      label: "Budget Range",
-      icon: "💰",
-      render: "range",
-    },
-    {
-      type: "work_type",
-      label: "Work Type",
-      icon: "⏱️",
-      render: "select",
-      options: [
-        { value: "full_time", label: "Full Time" },
-        { value: "part_time", label: "Part Time" },
-        { value: "live_in", label: "Live In" },
-      ],
-    },
-    {
-      type: "status",
-      label: "Status",
-      icon: "📌",
-      render: "select",
-      options: [
-        { value: "active", label: "Active" },
-        { value: "open", label: "Open" },
-        { value: "inactive", label: "Inactive" },
-        { value: "blacklisted", label: "Blacklisted" },
-      ],
-    },
-    {
-      type: "experience",
-      label: "Experience (yrs)",
-      icon: "📅",
-      render: "range",
-    },
-  ], []);
 
   // Fetch data + pipeline stages
   useEffect(() => {
@@ -166,75 +122,44 @@ export default function Explorer() {
     return true;
   };
 
-  // Advanced condition matchers
-  const matchAdvanced = (item: any) => {
-    for (const cond of advancedConditions) {
-      const def = advancedDefinitions.find((d) => d.type === cond.type);
-      if (!def) continue;
-
-      if (def.render === "range") {
-        const { min, max } = (cond.value || {}) as { min: string; max: string };
-        if (cond.type === "budget") {
-          const budget = item.budget_max || item.salary_expectation || 0;
-          if (min && budget < Number(min)) return false;
-          if (max && budget > Number(max)) return false;
-        } else if (cond.type === "experience") {
-          const exp = item.experience_years || 0;
-          if (min && exp < Number(min)) return false;
-          if (max && exp > Number(max)) return false;
-        }
-      } else if (def.render === "select") {
-        if (!cond.value) continue;
-        if (cond.type === "work_type" && item.work_type !== cond.value) return false;
-        if (cond.type === "status" && item.status !== cond.value) return false;
-      }
-    }
-    return true;
-  };
-
   const fClients = useMemo(() => clients.filter((c) =>
     matchSearch(c) &&
     (!service || (c.services_needed || []).includes(service)) &&
     (!location || (c.location || "").toLowerCase().includes(location.toLowerCase())) &&
     (!pipeline || (c.pipeline_stage || "").toLowerCase() === pipeline.toLowerCase()) &&
     matchDate(c.created_at) &&
-    matchAdvanced(c) &&
     evaluateAllFilters(clientsRegistry, registryFiltersByTab.clients ?? [], c)
-  ), [clients, search, service, location, pipeline, dateRange, advancedConditions, registryFiltersByTab.clients]);
+  ), [clients, search, service, location, pipeline, dateRange, registryFiltersByTab.clients]);
 
   const fMaids = useMemo(() => maids.filter((m) =>
     matchSearch(m) &&
     (!service || (m.services || []).includes(service)) &&
     (!location || (m.work_area || "").toLowerCase().includes(location.toLowerCase())) &&
     matchDate(m.created_at) &&
-    matchAdvanced(m) &&
     evaluateAllFilters(maidsRegistry, registryFiltersByTab.maids ?? [], m)
-  ), [maids, search, service, location, dateRange, advancedConditions, registryFiltersByTab.maids]);
+  ), [maids, search, service, location, dateRange, registryFiltersByTab.maids]);
 
   const fReqs = useMemo(() => requirements.filter((r) =>
     (!service || r.service_type === service) &&
     (!location || (r.location || "").toLowerCase().includes(location.toLowerCase())) &&
     (!pipeline || (r.pipeline_stage || "").toLowerCase() === pipeline.toLowerCase()) &&
-    matchDate(r.created_at) &&
-    matchAdvanced(r)
-  ), [requirements, service, location, pipeline, dateRange, advancedConditions]);
+    matchDate(r.created_at)
+  ), [requirements, service, location, pipeline, dateRange]);
 
   const fContracts = useMemo(() => contracts.filter((c) =>
     (!contractStatus || (c.status || "").toLowerCase() === contractStatus.toLowerCase()) &&
     matchDate(c.created_at) &&
-    matchAdvanced(c) &&
     evaluateAllFilters(contractsRegistry, registryFiltersByTab.contracts ?? [], c)
-  ), [contracts, contractStatus, dateRange, advancedConditions, registryFiltersByTab.contracts]);
+  ), [contracts, contractStatus, dateRange, registryFiltersByTab.contracts]);
 
   const clearFilters = () => {
     setSearch(""); setService(""); setLocation(""); setPipeline("");
     setContractStatus(""); setDateRange(null);
-    setAdvancedConditions([]);
     setRegistryFiltersByTab({ clients: [], maids: [], contracts: [], requirements: [] });
   };
 
   const registryFilterCount = Object.values(registryFiltersByTab).reduce((n, arr) => n + arr.length, 0);
-  const hasFilters = !!(search || service || location || pipeline || contractStatus || dateRange || advancedConditions.length > 0 || registryFilterCount > 0);
+  const hasFilters = !!(search || service || location || pipeline || contractStatus || dateRange || registryFilterCount > 0);
 
   if (loading) return <AppLayout><div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppLayout>;
 
@@ -279,10 +204,8 @@ export default function Explorer() {
           dateRange={dateRange} setDateRange={setDateRange}
           clearFilters={clearFilters} hasFilters={hasFilters}
           categories={categories} pipelineStages={pipelineStages}
-          advancedConditions={advancedConditions}
-          setAdvancedConditions={setAdvancedConditions}
-          advancedDefinitions={advancedDefinitions}
         />
+
         {currentRegistry && (
           <div className="mt-3 border-t border-border/60 pt-3">
             <RegistryFilterSection

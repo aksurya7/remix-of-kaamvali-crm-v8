@@ -4,12 +4,10 @@
 
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, X, Search, Filter, Sparkles } from "lucide-react";
-import DateRangeFilter from "@/components/shared/DateRangeFilter";
+import ValueEditor from "@/components/shared/filters/ValueEditor";
 import {
   getFilterableFields,
   groupByCategory,
@@ -17,7 +15,6 @@ import {
   type EnrichedFieldDef,
 } from "@/lib/filters/discover";
 import type { AppliedFilter, FieldRegistry, FilterOperator } from "@/lib/filters/types";
-import type { DateRangeValue } from "@/lib/filters/dateRange";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -143,62 +140,15 @@ function FilterPicker({
 // ───────────────────────────────────────────────────────────────────────────
 
 function FilterEditor({ field, value, onChange }: { field: EnrichedFieldDef; value: any; onChange: (v: any) => void }) {
-  switch (field.type) {
-    case "boolean":
-      return (
-        <Select value={value === true ? "yes" : value === false ? "no" : ""} onValueChange={(v) => onChange(v === "yes")}>
-          <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Any" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="yes">Yes</SelectItem>
-            <SelectItem value="no">No</SelectItem>
-          </SelectContent>
-        </Select>
-      );
-    case "date":
-      return <DateRangeFilter value={value as DateRangeValue | null} onChange={onChange} clearable />;
-    case "number":
-      return (
-        <div className="flex items-center gap-1.5">
-          <Input type="number" placeholder="Min" value={value?.min ?? ""} onChange={(e) => onChange({ ...value, min: e.target.value })} className="h-8 w-24 text-xs" />
-          <span className="text-xs text-muted-foreground">to</span>
-          <Input type="number" placeholder="Max" value={value?.max ?? ""} onChange={(e) => onChange({ ...value, max: e.target.value })} className="h-8 w-24 text-xs" />
-        </div>
-      );
-    case "select":
-      if (field.options && field.options.length > 0) {
-        return (
-          <Select value={value || ""} onValueChange={onChange}>
-            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Choose..." /></SelectTrigger>
-            <SelectContent>
-              {field.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        );
-      }
-      return <Input autoFocus value={value || ""} onChange={(e) => onChange(e.target.value)} className="h-8 text-xs" placeholder="Value..." />;
-    case "multi-select":
-    case "array-contains": {
-      const arr = (value as string[]) || [];
-      if (field.options && field.options.length > 0) {
-        return (
-          <div className="flex flex-wrap gap-1">
-            {field.options.map((o) => {
-              const sel = arr.includes(o.value);
-              return (
-                <Badge key={o.value} variant={sel ? "default" : "outline"} className="cursor-pointer text-[10px]"
-                  onClick={() => onChange(sel ? arr.filter((v) => v !== o.value) : [...arr, o.value])}>
-                  {o.label}
-                </Badge>
-              );
-            })}
-          </div>
-        );
-      }
-      return <Input autoFocus value={arr.join(", ")} onChange={(e) => onChange(e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} className="h-8 text-xs" placeholder="Comma-separated..." />;
-    }
-    default:
-      return <Input autoFocus value={value || ""} onChange={(e) => onChange(e.target.value)} className="h-8 text-xs" placeholder="Type to filter..." />;
-  }
+  return (
+    <ValueEditor
+      type={field.type}
+      value={value}
+      onChange={onChange}
+      options={field.options}
+      autoFocus
+    />
+  );
 }
 
 function FilterChip({ field, filter, onChange, onRemove }: { field: EnrichedFieldDef; filter: AppliedFilter; onChange: (v: any) => void; onRemove: () => void }) {
