@@ -2,14 +2,21 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 // ── Types ──────────────────────────────────────────────
-export interface Religion {
+// Phase Foundation.1: all vocabulary rows carry system/locked/default flags.
+export interface SystemFlags {
+  is_system?: boolean;
+  is_locked?: boolean;
+  is_default?: boolean;
+}
+
+export interface Religion extends SystemFlags {
   id: string;
   name: string;
   is_active: boolean;
   sort_order: number;
 }
 
-export interface Community {
+export interface Community extends SystemFlags {
   id: string;
   religion_id: string;
   name: string;
@@ -17,14 +24,14 @@ export interface Community {
   sort_order: number;
 }
 
-export interface Gender {
+export interface Gender extends SystemFlags {
   id: string;
   name: string;
   is_active: boolean;
   sort_order: number;
 }
 
-export interface WorkType {
+export interface WorkType extends SystemFlags {
   id: string;
   name: string;
   key: string;

@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, X, Power } from "lucide-react";
+import { SystemFlagBadges, isProtectedDelete } from "./SystemFlags";
 
 interface Source {
   id: string;
@@ -15,6 +16,9 @@ interface Source {
   category: string;
   is_active: boolean;
   sort_order: number;
+  is_system?: boolean;
+  is_locked?: boolean;
+  is_default?: boolean;
 }
 
 const CATEGORIES = [
@@ -36,9 +40,7 @@ export default function LeadSourcesManager() {
     setSources((data as Source[]) || []);
   };
 
-  useEffect(() => {
-    fetchAll();
-  }, []);
+  useEffect(() => { fetchAll(); }, []);
 
   const handleAdd = async () => {
     const name = newName.trim();
@@ -48,16 +50,12 @@ export default function LeadSourcesManager() {
     }
     const maxSort = Math.max(0, ...sources.map((s) => s.sort_order)) + 1;
     const { error } = await (supabase.from as any)("lead_sources").insert({
-      name,
-      category: newCategory,
-      sort_order: maxSort,
-      is_active: true,
+      name, category: newCategory, sort_order: maxSort, is_active: true,
     });
     if (error) {
       toast({
         title: error.code === "23505" ? "Already exists" : "Error",
-        description: error.message,
-        variant: "destructive",
+        description: error.message, variant: "destructive",
       });
       return;
     }
@@ -66,15 +64,18 @@ export default function LeadSourcesManager() {
   };
 
   const toggle = async (s: Source) => {
-    await (supabase.from as any)("lead_sources")
-      .update({ is_active: !s.is_active })
-      .eq("id", s.id);
+    await (supabase.from as any)("lead_sources").update({ is_active: !s.is_active }).eq("id", s.id);
     fetchAll();
   };
 
-  const remove = async (id: string) => {
+  const remove = async (s: Source) => {
+    if (isProtectedDelete(s)) {
+      toast({ title: "Core value", description: "System lead sources cannot be deleted. You can disable instead.", variant: "destructive" });
+      return;
+    }
     if (!confirm("Delete this lead source permanently?")) return;
-    await (supabase.from as any)("lead_sources").delete().eq("id", id);
+    const { error } = await (supabase.from as any)("lead_sources").delete().eq("id", s.id);
+    if (error) toast({ title: "Cannot delete", description: error.message, variant: "destructive" });
     fetchAll();
   };
 
@@ -123,15 +124,18 @@ export default function LeadSourcesManager() {
                     <Badge
                       key={s.id}
                       variant={s.is_active ? "default" : "outline"}
-                      className="gap-1 px-2 py-1"
+                      className="gap-1.5 px-2 py-1"
                     >
                       {s.name}
+                      <SystemFlagBadges row={s} />
                       <button onClick={() => toggle(s)} title={s.is_active ? "Disable" : "Enable"}>
                         <Power className="h-3 w-3" />
                       </button>
-                      <button onClick={() => remove(s.id)} className="hover:text-destructive" title="Delete">
-                        <X className="h-3 w-3" />
-                      </button>
+                      {!isProtectedDelete(s) && (
+                        <button onClick={() => remove(s)} className="hover:text-destructive" title="Delete">
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
                     </Badge>
                   ))}
                 </div>

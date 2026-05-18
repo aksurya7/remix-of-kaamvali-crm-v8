@@ -5,12 +5,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, Trash2, Edit, Check, X } from "lucide-react";
+import { SystemFlagBadges, isProtectedDelete, isProtectedRename } from "./SystemFlags";
 
 interface Reason {
   id: string;
   name: string;
   is_active: boolean;
   sort_order: number;
+  is_system?: boolean;
+  is_locked?: boolean;
+  is_default?: boolean;
 }
 
 interface Props {
@@ -41,16 +45,22 @@ export default function ReasonsManager({ table, title }: Props) {
     load();
   };
 
-  const remove = async (id: string) => {
+  const remove = async (r: Reason) => {
+    if (isProtectedDelete(r)) {
+      toast({ title: "Core reason", description: "System reasons cannot be deleted.", variant: "destructive" });
+      return;
+    }
     if (!confirm("Delete this reason?")) return;
-    await supabase.from(table).delete().eq("id", id);
+    const { error } = await supabase.from(table).delete().eq("id", r.id);
+    if (error) { toast({ title: "Cannot delete", description: error.message, variant: "destructive" }); return; }
     toast({ title: "Reason deleted" });
     load();
   };
 
   const saveEdit = async () => {
     if (!editId || !editName.trim()) return;
-    await supabase.from(table).update({ name: editName.trim() } as any).eq("id", editId);
+    const { error } = await supabase.from(table).update({ name: editName.trim() } as any).eq("id", editId);
+    if (error) { toast({ title: "Cannot rename", description: error.message, variant: "destructive" }); return; }
     setEditId(null);
     toast({ title: "Reason updated" });
     load();
@@ -65,27 +75,36 @@ export default function ReasonsManager({ table, title }: Props) {
           <Button size="sm" onClick={add}><Plus className="mr-1 h-3 w-3" /> Add</Button>
         </div>
         <div className="space-y-1">
-          {reasons.map((r) => (
-            <div key={r.id} className="flex items-center gap-2 rounded-md border p-2">
-              {editId === r.id ? (
-                <>
-                  <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="flex-1 h-8 text-sm" />
-                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={saveEdit}><Check className="h-3 w-3" /></Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditId(null)}><X className="h-3 w-3" /></Button>
-                </>
-              ) : (
-                <>
-                  <span className="flex-1 text-sm">{r.name}</span>
-                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditId(r.id); setEditName(r.name); }}>
-                    <Edit className="h-3 w-3" />
-                  </Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => remove(r.id)}>
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </>
-              )}
-            </div>
-          ))}
+          {reasons.map((r) => {
+            const locked = isProtectedRename(r);
+            const protectedDel = isProtectedDelete(r);
+            return (
+              <div key={r.id} className="flex items-center gap-2 rounded-md border p-2">
+                {editId === r.id ? (
+                  <>
+                    <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="flex-1 h-8 text-sm" readOnly={locked} />
+                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={saveEdit}><Check className="h-3 w-3" /></Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditId(null)}><X className="h-3 w-3" /></Button>
+                  </>
+                ) : (
+                  <>
+                    <span className="flex-1 text-sm">{r.name}</span>
+                    <SystemFlagBadges row={r} />
+                    {!locked && (
+                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditId(r.id); setEditName(r.name); }}>
+                        <Edit className="h-3 w-3" />
+                      </Button>
+                    )}
+                    {!protectedDel && (
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => remove(r)}>
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    )}
+                  </>
+                )}
+              </div>
+            );
+          })}
           {reasons.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No reasons added yet.</p>}
         </div>
       </CardContent>
