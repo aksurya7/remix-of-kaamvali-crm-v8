@@ -1,10 +1,7 @@
-import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, X, SlidersHorizontal } from "lucide-react";
-import FilterConditionBuilder, { FilterCondition, FilterDefinition } from "@/components/shared/FilterConditionBuilder";
+import { Search, X } from "lucide-react";
 import DateRangeFilter from "@/components/shared/DateRangeFilter";
 import type { DateRangeValue } from "@/lib/filters/dateRange";
 
@@ -26,12 +23,13 @@ interface ExplorerFiltersProps {
   hasFilters: boolean;
   categories: { key: string; label: string; icon: string }[];
   pipelineStages: string[];
-  // Advanced conditions
-  advancedConditions: FilterCondition[];
-  setAdvancedConditions: (c: FilterCondition[]) => void;
-  advancedDefinitions: FilterDefinition[];
 }
 
+/**
+ * Quick filters row — search + a few operational selects + date range.
+ * All deep/advanced filtering lives in <RegistryFilterSection /> below this.
+ * There is intentionally only ONE "Add Filter" UX on the Filters page now.
+ */
 export default function ExplorerFilters({
   search, setSearch,
   service, setService,
@@ -41,10 +39,7 @@ export default function ExplorerFilters({
   dateRange, setDateRange,
   clearFilters, hasFilters,
   categories, pipelineStages,
-  advancedConditions, setAdvancedConditions, advancedDefinitions,
 }: ExplorerFiltersProps) {
-  const [showAdvanced, setShowAdvanced] = useState(advancedConditions.length > 0);
-
   return (
     <div className="space-y-3">
       {/* Row 1: Search bar */}
@@ -65,7 +60,7 @@ export default function ExplorerFilters({
         )}
       </div>
 
-      {/* Row 2: Primary filters */}
+      {/* Row 2: Quick filters */}
       <div className="flex flex-wrap items-center gap-2">
         <Select value={service || "__all__"} onValueChange={(v) => setService(v === "__all__" ? "" : v)}>
           <SelectTrigger className="h-8 w-40 text-xs">
@@ -111,31 +106,7 @@ export default function ExplorerFilters({
         </Select>
 
         <DateRangeFilter value={dateRange} onChange={setDateRange} clearable enableCompare />
-
-        <Button
-          variant={showAdvanced ? "secondary" : "outline"}
-          size="sm"
-          className="h-8 text-xs gap-1.5"
-          onClick={() => setShowAdvanced(!showAdvanced)}
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          Advanced
-          {advancedConditions.length > 0 && (
-            <Badge variant="secondary" className="h-4 px-1 text-[9px] ml-0.5">{advancedConditions.length}</Badge>
-          )}
-        </Button>
       </div>
-
-      {/* Row 3: Advanced filter builder */}
-      {showAdvanced && (
-        <div className="rounded-lg border border-border bg-muted/30 p-3">
-          <FilterConditionBuilder
-            definitions={advancedDefinitions}
-            conditions={advancedConditions}
-            onChange={setAdvancedConditions}
-          />
-        </div>
-      )}
     </div>
   );
 }
