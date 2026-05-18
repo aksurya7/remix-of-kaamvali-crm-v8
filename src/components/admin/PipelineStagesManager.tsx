@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, GripVertical, Edit, Check, X } from "lucide-react";
+import { Plus, Trash2, Edit, Check, X } from "lucide-react";
+import { SystemFlagBadges, isProtectedDelete, isProtectedRename } from "./SystemFlags";
 
 interface Stage {
   id: string;
@@ -14,6 +15,8 @@ interface Stage {
   category: string;
   sort_order: number;
   is_default: boolean;
+  is_system?: boolean;
+  is_locked?: boolean;
 }
 
 const CATEGORIES = [
@@ -56,16 +59,22 @@ export default function PipelineStagesManager() {
     load();
   };
 
-  const remove = async (id: string) => {
+  const remove = async (s: Stage) => {
+    if (isProtectedDelete(s)) {
+      toast({ title: "Core stage", description: "System pipeline stages cannot be deleted.", variant: "destructive" });
+      return;
+    }
     if (!confirm("Delete this pipeline stage?")) return;
-    await supabase.from("pipeline_stages").delete().eq("id", id);
+    const { error } = await supabase.from("pipeline_stages").delete().eq("id", s.id);
+    if (error) { toast({ title: "Cannot delete", description: error.message, variant: "destructive" }); return; }
     toast({ title: "Stage deleted" });
     load();
   };
 
   const saveEdit = async () => {
     if (!editId || !editName.trim()) return;
-    await supabase.from("pipeline_stages").update({ name: editName.trim(), category: editCategory }).eq("id", editId);
+    const { error } = await supabase.from("pipeline_stages").update({ name: editName.trim(), category: editCategory }).eq("id", editId);
+    if (error) { toast({ title: "Cannot rename", description: error.message, variant: "destructive" }); return; }
     setEditId(null);
     toast({ title: "Stage updated" });
     load();
@@ -104,38 +113,47 @@ export default function PipelineStagesManager() {
       <Card>
         <CardHeader><CardTitle className="text-sm">Pipeline Stages ({stages.length})</CardTitle></CardHeader>
         <CardContent className="space-y-1">
-          {stages.map((s, i) => (
-            <div key={s.id} className="flex items-center gap-2 rounded-md border p-2">
-              <div className="flex flex-col gap-0.5">
-                <button className="text-muted-foreground hover:text-foreground text-xs" onClick={() => moveStage(i, -1)} disabled={i === 0}>▲</button>
-                <button className="text-muted-foreground hover:text-foreground text-xs" onClick={() => moveStage(i, 1)} disabled={i === stages.length - 1}>▼</button>
+          {stages.map((s, i) => {
+            const locked = isProtectedRename(s);
+            const protectedDel = isProtectedDelete(s);
+            return (
+              <div key={s.id} className="flex items-center gap-2 rounded-md border p-2">
+                <div className="flex flex-col gap-0.5">
+                  <button className="text-muted-foreground hover:text-foreground text-xs" onClick={() => moveStage(i, -1)} disabled={i === 0}>▲</button>
+                  <button className="text-muted-foreground hover:text-foreground text-xs" onClick={() => moveStage(i, 1)} disabled={i === stages.length - 1}>▼</button>
+                </div>
+                {editId === s.id ? (
+                  <>
+                    <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="flex-1 h-8 text-sm" readOnly={locked} />
+                    <Select value={editCategory} onValueChange={setEditCategory}>
+                      <SelectTrigger className="w-28 h-8"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {CATEGORIES.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={saveEdit}><Check className="h-3 w-3" /></Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditId(null)}><X className="h-3 w-3" /></Button>
+                  </>
+                ) : (
+                  <>
+                    <span className="flex-1 text-sm font-medium">{s.name}</span>
+                    <SystemFlagBadges row={s} />
+                    <Badge className={`text-[10px] ${catColor(s.category)}`}>{s.category}</Badge>
+                    {!locked && (
+                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditId(s.id); setEditName(s.name); setEditCategory(s.category); }}>
+                        <Edit className="h-3 w-3" />
+                      </Button>
+                    )}
+                    {!protectedDel && (
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => remove(s)}>
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    )}
+                  </>
+                )}
               </div>
-              {editId === s.id ? (
-                <>
-                  <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="flex-1 h-8 text-sm" />
-                  <Select value={editCategory} onValueChange={setEditCategory}>
-                    <SelectTrigger className="w-28 h-8"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {CATEGORIES.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={saveEdit}><Check className="h-3 w-3" /></Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditId(null)}><X className="h-3 w-3" /></Button>
-                </>
-              ) : (
-                <>
-                  <span className="flex-1 text-sm font-medium">{s.name}</span>
-                  <Badge className={`text-[10px] ${catColor(s.category)}`}>{s.category}</Badge>
-                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditId(s.id); setEditName(s.name); setEditCategory(s.category); }}>
-                    <Edit className="h-3 w-3" />
-                  </Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => remove(s.id)}>
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </>
-              )}
-            </div>
-          ))}
+            );
+          })}
           {stages.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No stages. Add one above.</p>}
         </CardContent>
       </Card>

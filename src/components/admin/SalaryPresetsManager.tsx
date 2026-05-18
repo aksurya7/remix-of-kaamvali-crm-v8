@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, X, Power } from "lucide-react";
+import { SystemFlagBadges, isProtectedDelete } from "./SystemFlags";
 
 interface Preset {
   id: string;
@@ -14,12 +15,15 @@ interface Preset {
   amount: number;
   is_active: boolean;
   sort_order: number;
+  is_system?: boolean;
+  is_locked?: boolean;
 }
 
 const WORK_TYPES = [
   { key: "part_time", label: "Part Time" },
   { key: "full_time", label: "Full Time" },
   { key: "live_in", label: "Live In" },
+  { key: "live_out", label: "Live Out" },
 ];
 
 export default function SalaryPresetsManager() {
@@ -34,9 +38,7 @@ export default function SalaryPresetsManager() {
     setPresets((data as Preset[]) || []);
   };
 
-  useEffect(() => {
-    fetchAll();
-  }, []);
+  useEffect(() => { fetchAll(); }, []);
 
   const handleAdd = async (workType: string) => {
     const raw = newAmount[workType] || "";
@@ -46,17 +48,10 @@ export default function SalaryPresetsManager() {
       return;
     }
     const { error } = await (supabase.from as any)("salary_presets").insert({
-      work_type: workType,
-      amount,
-      sort_order: amount,
-      is_active: true,
+      work_type: workType, amount, sort_order: amount, is_active: true,
     });
     if (error) {
-      toast({
-        title: error.code === "23505" ? "Already exists" : "Error",
-        description: error.message,
-        variant: "destructive",
-      });
+      toast({ title: error.code === "23505" ? "Already exists" : "Error", description: error.message, variant: "destructive" });
       return;
     }
     setNewAmount((p) => ({ ...p, [workType]: "" }));
@@ -64,15 +59,18 @@ export default function SalaryPresetsManager() {
   };
 
   const toggle = async (p: Preset) => {
-    await (supabase.from as any)("salary_presets")
-      .update({ is_active: !p.is_active })
-      .eq("id", p.id);
+    await (supabase.from as any)("salary_presets").update({ is_active: !p.is_active }).eq("id", p.id);
     fetchAll();
   };
 
-  const remove = async (id: string) => {
+  const remove = async (p: Preset) => {
+    if (isProtectedDelete(p)) {
+      toast({ title: "Core preset", description: "System salary presets cannot be deleted. You can disable instead.", variant: "destructive" });
+      return;
+    }
     if (!confirm("Delete this preset permanently?")) return;
-    await (supabase.from as any)("salary_presets").delete().eq("id", id);
+    const { error } = await (supabase.from as any)("salary_presets").delete().eq("id", p.id);
+    if (error) toast({ title: "Cannot delete", description: error.message, variant: "destructive" });
     fetchAll();
   };
 
@@ -97,14 +95,11 @@ export default function SalaryPresetsManager() {
                     type="number"
                     placeholder="Add new amount (e.g. 6500)"
                     value={newAmount[w.key] || ""}
-                    onChange={(e) =>
-                      setNewAmount((p) => ({ ...p, [w.key]: e.target.value }))
-                    }
+                    onChange={(e) => setNewAmount((p) => ({ ...p, [w.key]: e.target.value }))}
                     onKeyDown={(e) => e.key === "Enter" && handleAdd(w.key)}
                   />
                   <Button size="sm" onClick={() => handleAdd(w.key)}>
-                    <Plus className="h-4 w-4 mr-1" />
-                    Add
+                    <Plus className="h-4 w-4 mr-1" /> Add
                   </Button>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -112,26 +107,17 @@ export default function SalaryPresetsManager() {
                     <p className="text-xs text-muted-foreground">No presets yet.</p>
                   )}
                   {list.map((p) => (
-                    <Badge
-                      key={p.id}
-                      variant={p.is_active ? "default" : "outline"}
-                      className="gap-1 px-2 py-1"
-                    >
+                    <Badge key={p.id} variant={p.is_active ? "default" : "outline"} className="gap-1.5 px-2 py-1">
                       ₹{p.amount.toLocaleString()}
-                      <button
-                        onClick={() => toggle(p)}
-                        className="ml-1 hover:text-primary-foreground/70"
-                        title={p.is_active ? "Disable" : "Enable"}
-                      >
+                      <SystemFlagBadges row={p} />
+                      <button onClick={() => toggle(p)} className="ml-1 hover:text-primary-foreground/70" title={p.is_active ? "Disable" : "Enable"}>
                         <Power className="h-3 w-3" />
                       </button>
-                      <button
-                        onClick={() => remove(p.id)}
-                        className="hover:text-destructive"
-                        title="Delete"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
+                      {!isProtectedDelete(p) && (
+                        <button onClick={() => remove(p)} className="hover:text-destructive" title="Delete">
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
                     </Badge>
                   ))}
                 </div>
