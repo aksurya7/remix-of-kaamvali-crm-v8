@@ -58,6 +58,14 @@ export interface FieldDef {
   hiddenFromExplorer?: boolean;
   /** For select-like fields: fixed option list (when the registry can express it). */
   options?: { value: string; label: string }[];
+  /** Phase FILTER.FINAL.1 — if set, options are loaded from a DB vocabulary at render time. */
+  vocabSource?:
+    | "religions" | "communities" | "genders" | "pipeline_stages"
+    | "lead_sources" | "lead_sources_maid" | "lead_sources_client"
+    | "service_categories" | "cuisines" | "reason_catalog"
+    | "hold_reasons" | "lost_reasons" | "marital_status" | "work_types" | "cities";
+  /** Friendly unit/suffix shown in chips (e.g. "yrs", "₹"). */
+  unit?: string;
 }
 
 export interface FieldRegistry {

@@ -10,9 +10,22 @@ import type { FieldRegistry } from "../types";
 export const replacementsRegistry: FieldRegistry = {
   entity: "replacement_requests",
   fields: {
-    status:           { key: "status",           column: "status",           label: "Status",        type: "select",  operators: ["eq", "in"] },
-    priority:         { key: "priority",         column: "priority",         label: "Priority",      type: "select",  operators: ["eq"] },
-    reason:           { key: "reason",           column: "reason",           label: "Reason",        type: "select",  operators: ["eq", "in"] },
+    status:           { key: "status",           column: "status",           label: "Status",        type: "select",  operators: ["eq", "in"], category: "Status", icon: "📌", displayPriority: 10,
+      options: [
+        { value: "pending", label: "Pending" },
+        { value: "in_progress", label: "In Progress" },
+        { value: "completed", label: "Completed" },
+        { value: "cancelled", label: "Cancelled" },
+      ] },
+    priority:         { key: "priority",         column: "priority",         label: "Priority",      type: "select",  operators: ["eq"], category: "Status", icon: "⚡", displayPriority: 20,
+      options: [
+        { value: "low", label: "Low" },
+        { value: "normal", label: "Normal" },
+        { value: "high", label: "High" },
+        { value: "urgent", label: "Urgent" },
+      ] },
+    reason:           { key: "reason",           column: "reason",           label: "Reason",        type: "select",  operators: ["eq", "in"], category: "Status", icon: "💬", displayPriority: 30, vocabSource: "reason_catalog" },
+
     client_id:        { key: "client_id",        column: "client_id",        label: "Client",        type: "uuid",    operators: ["eq", "in"] },
     contract_id:      { key: "contract_id",      column: "contract_id",      label: "Contract",      type: "uuid",    operators: ["eq"] },
     requirement_id:   { key: "requirement_id",   column: "requirement_id",   label: "Requirement",   type: "uuid",    operators: ["eq"] },

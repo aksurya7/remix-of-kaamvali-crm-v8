@@ -1,160 +1,110 @@
+# Phase FILTER.FINAL.1 — Operational Filter Completion + UX Polish
 
-# Phase Foundation.1 — System Seed + Locked Core Modules
+A focused, non-architectural pass to make the existing registry-driven filter system **operationally complete** and **UX-polished**, without introducing query trees, AND/OR groups, or AI querying.
 
-Goal: transform the CRM from "dynamic but empty" → "dynamic but operationally stable" without reverting to hardcoded frontend values.
+## Scope (and non-scope)
 
----
+**In scope**
+- Add missing operationally meaningful filters to existing registries
+- Hide/deprecate confusing duplicate fields from Explorer
+- Replace hardcoded `options:[]` with DB-vocab-driven options
+- Polish Add Filter UX, chips, empty states, mobile behavior
 
-## Part A — Schema changes (one migration)
+**Out of scope (do NOT touch)**
+- FilterNode trees, nested AND/OR groups, operator picker expansion
+- AI-assisted querying, saved-shared-team filters
+- Query engine, `queryBuilder.ts` core, `urlSync.ts` serialization, `useEntityList` hook
+- Saved views, dashboard filters, selection/bulk, QA metrics
 
-Add three flags to every controlled-vocabulary table. All nullable-safe with defaults so existing rows are unaffected.
+## Plan
 
-```text
-is_system  boolean NOT NULL DEFAULT false   -- shipped by platform, cannot delete
-is_locked  boolean NOT NULL DEFAULT false   -- name/key cannot be edited (sort_order + is_active still editable)
-is_default boolean NOT NULL DEFAULT false   -- pre-selected in new forms / fallback value
+### 1. Vocab resolver (foundation for everything else)
+Create `src/lib/filters/vocabResolver.ts` — a small hook/util that, given a vocab key (`religions`, `genders`, `pipeline_stages`, `lead_sources`, `communities`, `cuisines`, `service_categories`, `reason_catalog`, `hold_reasons`, `lost_reasons`, `work_types`, `marital_status` …), returns `{value,label}[]` from the DB tables (using existing `useGlobalData` hooks where possible).
+
+Extend `FieldConfig` in `src/lib/filters/types.ts` with optional `vocabSource?: VocabKey` (additive, non-breaking). When `ValueEditor` sees a `select` field with `vocabSource`, it loads options dynamically. Hardcoded `options` remain supported as fallback.
+
+### 2. Registry completions
+
+**maidsRegistry**
+- Convert to vocab: `gender → genders`, `marital_status → marital_status` (DB), `religion → religions`, `work_type → work_types`, `status` stays static (system enum)
+- Add: `community` (vocab `communities`), `languages` (array-contains text), `lead_source` (vocab `lead_sources`), `availability` (`available_now` boolean + `available_from` date), `experience_years` already present ✓, `salary_min`/`salary_max` range, `address_city`/`address_area` (vocab cities/areas), `pet_friendly` boolean, `pet_types_handled` array, `times_hired` number
+- Deprecate from Explorer (set `hiddenFromExplorer: true`): free-text `work_area` (replaced by structured `address_city/area`)
+
+**clientsRegistry**
+- Convert to vocab: `work_type`, `pipeline_stage → pipeline_stages`, `lead_type` static, status static
+- Add: `lead_source` (vocab), `address_city`/`address_area` (vocab), `pref_religion` (vocab), `pref_age_min/max` range, `enrolled_status` ✓, `ready_to_pay` boolean, `assigned_to` text, `last_activity_at` date, `marital_status` (vocab)
+- Deprecate from Explorer: free-text `location` (replaced by `address_city/area`)
+
+**requirementsRegistry** (NEW — create `src/lib/filters/registries/requirementsRegistry.ts`)
+- Fields: `service_type`, `work_type`, `pipeline_stage` (vocab), `urgency`, `status`, `needs_worker_type`, `budget_min/max`, `hours_needed`, `hiring_address_city/area` (vocab), `need_by_date`, `assigned_maid_id`, `has_pets`, `lead_heat`, `created_at`
+- Register in `src/lib/filters/registries/index.ts` (if exists) so Explorer can select it
+
+**contractsRegistry**
+- Convert to vocab: `template_type` (if vocab exists, otherwise keep), `fee_type` static, `payment_mode` static
+- Add: `expiry_window` synthetic (clientOnly select: expiring 30d / expired / active), `renewal_of` boolean (is_renewal), `cancel_reason` (vocab reason_catalog)
+
+**replacementsRegistry**
+- Convert to vocab: `reason → reason_catalog`, `status` static, `priority` static
+- Add: `created_at` already ✓
+
+### 3. UX polish (ValueEditor + FilterBar + chips)
+File: `src/components/shared/filters/ValueEditor.tsx`
+- Better grouping in Add Filter popover: group fields by `category` with sticky headers, icons aligned, hover state
+- Stronger selected-state for active filters (border + bg)
+- Empty state: "No filters yet — narrow your list by adding one" with primary CTA
+- Replace technical operator labels: `gte → "at least"`, `lte → "at most"`, `between → "between"`, `ilike → "contains"`, `eq → "is"`, `in → "is any of"`, `contains → "includes"`, `overlaps → "any of"`
+- Chip format helper: `{label} {operatorWord} {valueWord}` — e.g. "Religion is Hindu", "Experience between 2–5 yrs", "Salary at least ₹25k"
+- Currency/number formatting in chip values (₹ for salary/budget, "yrs" suffix for experience/age)
+
+File: `src/components/shared/FilterBar.tsx`
+- Mobile: horizontal-scroll chip rail (`overflow-x-auto whitespace-nowrap snap-x`), larger tap targets (h-9 on mobile)
+- Active filter count badge on Add Filter button
+- Collapse/expand chip rail when >6 filters
+
+### 4. Remove duplicate quick filters
+File: `src/components/explorer/ExplorerFilters.tsx`
+- Drop free-text `Location` input (now handled via structured city/area in Add Filter)
+- Keep: Search, Service, Pipeline Stage, Contract Status, Date Range
+- This removes the duplicate-location confusion
+
+### 5. Performance & compat
+- `vocabResolver` results cached via React Query (5min stale) — no extra round trips
+- All additions are additive to existing registries → URL sync, saved views, deep links keep working
+- `clientOnly` synthetic filters unchanged
+
+## Technical details
+
+```
+src/lib/filters/
+  types.ts                  ← add vocabSource?: VocabKey to FieldConfig
+  vocabResolver.ts          ← NEW: useVocabOptions(key) hook
+  registries/
+    maidsRegistry.ts        ← edit
+    clientsRegistry.ts      ← edit
+    contractsRegistry.ts    ← edit
+    replacementsRegistry.ts ← edit
+    requirementsRegistry.ts ← NEW
+    index.ts                ← register requirements (if exists)
+src/components/shared/filters/
+  ValueEditor.tsx           ← vocab loading, friendly operator words, chip formatter
+  FilterChip.tsx            ← NEW (extracted): readable chip render
+src/components/shared/
+  FilterBar.tsx             ← mobile scroll, count badge, polish
+src/components/explorer/
+  ExplorerFilters.tsx       ← drop duplicate location input
 ```
 
-Tables receiving these columns:
+No DB migrations — all vocab tables already seeded in Foundation.1.
 
-- `pipeline_stages`
-- `service_categories`
-- `work_types`
-- `religions`
-- `communities`
-- `genders`
-- `lead_sources`
-- `salary_presets`
-- `hold_reasons`
-- `lost_reasons`
-- `cuisines`
-- `dishes`
-- `custom_skills`
+## Deliverable
+After implementation, a report at `docs/PHASE_FILTER_FINAL_1.md` covering:
+- newly added filters per entity
+- deprecated/hidden filters
+- vocab integrations completed
+- UX changes
+- perf impact (none expected — vocab cached)
+- remaining limitations
+- recommended stopping point for filter dev
 
-Plus add a new table for reason taxonomies that don't exist yet:
-
-```text
-reason_catalog (
-  id, category text,        -- 'replacement' | 'stage_change' | 'contract_cancel' | 'blacklist'
-  name text,
-  is_system, is_locked, is_default, is_active, sort_order
-)
-```
-
-Add a DB trigger on each table that blocks `DELETE` and `UPDATE name/key` when `is_system = true`, raising a friendly exception. Admins can still toggle `is_active` and change `sort_order`.
-
----
-
-## Part B — Idempotent seed migration
-
-Single migration using `INSERT ... ON CONFLICT (name) DO UPDATE SET is_system=true, is_locked=true, ...` so:
-- existing user-added rows with the same name get upgraded to system-protected (acceptable — they represent the same concept)
-- repeat runs are no-ops
-- net-new rows are inserted with proper `sort_order`
-
-### Seeded core values
-
-**pipeline_stages** (category, name): active→Fresh, Follow Up, Interested, Negotiation; closed→Converted, Lost, On Hold
-
-**service_categories**: house_maid, cook, babysitter, elder_care, patient_care, japa_maid, housekeeping, driver
-
-**work_types**: full_time, part_time, live_in, live_out
-
-**religions**: Hindu, Muslim, Christian, Sikh, Jain, Buddhist, Other
-
-**communities**: minimal per-religion baseline (Brahmin/Maratha for Hindu, Sunni/Shia for Muslim, Catholic/Protestant for Christian, etc.)
-
-**genders**: Female, Male, Other
-
-**lead_sources**: WhatsApp Ad, Facebook Ad, Instagram, Google, Reference, Walk-in, Phone Call, Existing Maid, JustDial, Sulekha, Other
-
-**salary_presets**: per work_type — 6k/8k/10k/12k/15k/18k/20k/25k/30k
-
-**hold_reasons**: Budget Mismatch, Timing Issue, Need More Profiles, Family Decision Pending, Other
-
-**lost_reasons**: Hired Elsewhere, Budget Too Low, Not Responding, Location Mismatch, Service Not Available, Other
-
-**reason_catalog**:
-- replacement: Performance Issue, Behavior Issue, Health Issue, Left Without Notice, Salary Dispute, Client Request, Trial Failed
-- stage_change: Client Request, Pricing Mismatch, Maid Unavailable, Better Match Found
-- contract_cancel: Mutual Agreement, Non-payment, Service Issue, Maid Left
-- blacklist: Fraud, Theft, Abusive Behavior, No-show, Fake Information
-
-**cuisines** (cook service): North Indian, South Indian, Maharashtrian, Gujarati, Bengali, Punjabi, Chinese, Continental
-
-**dishes**: 3-5 anchors per cuisine (Roti/Dal/Sabzi for North Indian, etc.)
-
----
-
-## Part C — Frontend changes
-
-### Admin managers (Global Modules section)
-
-Update each manager component to show system status:
-
-- `LeadSourcesManager.tsx`
-- `PipelineStagesManager.tsx`
-- `OptionsManager.tsx` (religions/genders/work types/cuisines/etc)
-- `ReasonsManager.tsx` (hold/lost/new reason_catalog)
-- `SalaryPresetsManager.tsx`
-- `GlobalModulesManager.tsx`
-
-UI additions per row:
-- Lock icon (🔒) next to name when `is_system = true`
-- "Core" badge (use existing `Badge` with `variant="secondary"`)
-- Star icon for `is_default = true`
-- Delete button → disabled with tooltip "Core system value — cannot be deleted" when `is_system`
-- Name input → read-only when `is_locked`
-- Reorder + active toggle remain enabled always
-- New "Set as default" action (one default per scope)
-
-### Hooks
-
-Extend `useGlobalData.ts` and admin hooks to:
-- include `is_system`, `is_locked`, `is_default` in returned rows
-- expose `defaultName` helper for each vocabulary (used by forms for auto-select)
-- block delete client-side when `is_system` (DB also blocks as defense-in-depth)
-
-### Forms
-
-Forms that pick from these vocabularies auto-select the `is_default = true` row on first mount when value is empty. No hardcoded fallbacks anywhere — pure DB-driven.
-
-### Filters
-
-`registries/*Registry.ts` continue to source options from the same hooks. No change to filter architecture — they automatically benefit from stable seed data. Empty-state messaging in `ValueEditor` updated: when an `optionsSource` returns 0 rows, show "No values configured — set up in Admin → Global Modules" instead of an empty dropdown.
-
----
-
-## Part D — Empty-state audit report (delivered after migration)
-
-Will produce `docs/PHASE_FOUNDATION_1_AUDIT.md` mapping:
-- module → dependent vocabulary table → seeded? (yes/no) → filter usage → forms using it
-- explicit list of every place a null-vocabulary previously caused: empty dropdown, broken filter chip, broken pipeline view, missing badge color, broken segment
-
----
-
-## Execution order
-
-1. Migration #1: add 3 columns to all 13 existing tables + create `reason_catalog` + protection triggers.
-2. Migration #2: idempotent seed of all core values with `is_system=true, is_locked=true` and appropriate `is_default` flags.
-3. Frontend: hook updates → admin manager UI (lock/badge/default) → form auto-default behavior → filter empty-state copy.
-4. Audit doc + engineering report.
-
-Migrations 1 and 2 are submitted separately so types regenerate cleanly between them.
-
----
-
-## Risks
-
-- **Name collision upgrades**: if a user has a row named "Fresh" already, it gets promoted to system-locked. Acceptable and reversible (admin can rename their custom one beforehand — not expected since these tables are mostly empty per your report).
-- **Triggers blocking legitimate edits**: edit-name on system rows will throw. Mitigated by hiding the input/disable in UI and clear error toast.
-- **Default uniqueness**: enforced via partial unique index `WHERE is_default = true` per scope (per category for pipeline, per work_type for salary, etc.).
-
-## Out of scope (future phases)
-
-- FilterNode tree / AND-OR groups
-- Per-chip operator picker
-- Saved views sharing
-- Vocabulary versioning / audit history per row
-
-Approve to proceed with Migration #1.
+## Recommended stop after this phase
+After FILTER.FINAL.1, the filter system is production-complete for operational use. Further work (operator picker, AND/OR groups, AI) should be **explicitly requested** with a separate phase brief — they are not needed to ship.

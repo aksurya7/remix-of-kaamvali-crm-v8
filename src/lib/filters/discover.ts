@@ -87,6 +87,7 @@ export function groupByCategory(fields: EnrichedFieldDef[]): { category: string;
 
 export function deriveControl(field: EnrichedFieldDef | FieldDef): FilterControl {
   const ops = field.operators ?? [];
+  const hasOptionsSource = !!(field.options?.length) || !!field.vocabSource;
   switch (field.type) {
     case "boolean":
       return { kind: "boolean-yesno" };
@@ -95,15 +96,14 @@ export function deriveControl(field: EnrichedFieldDef | FieldDef): FilterControl
     case "number":
       return { kind: "range" };
     case "select":
-      if (field.options && field.options.length > 0) {
-        return { kind: "select", options: field.options };
+      if (hasOptionsSource) {
+        return { kind: "select", options: field.options ?? [] };
       }
-      // Fall back to free text if options aren't known yet.
       return { kind: "text" };
     case "multi-select":
     case "array-contains":
-      if (field.options && field.options.length > 0) {
-        return { kind: "multi-badge", options: field.options, op: ops.includes("contains") ? "contains" : "overlaps" };
+      if (hasOptionsSource) {
+        return { kind: "multi-badge", options: field.options ?? [], op: ops.includes("contains") ? "contains" : "overlaps" };
       }
       return { kind: "text" };
     case "uuid":
@@ -113,6 +113,7 @@ export function deriveControl(field: EnrichedFieldDef | FieldDef): FilterControl
       return { kind: "text" };
   }
 }
+
 
 export function toFilterFieldConfig(field: EnrichedFieldDef | FieldDef): FilterFieldConfig {
   return {
@@ -213,8 +214,29 @@ export function evaluateAllFilters(
 // Convenience: turn a raw filter value into a chip-display string
 // ───────────────────────────────────────────────────────────────────────────
 
+import { getCachedVocab } from "./vocabResolver";
+
+/** Friendly operator phrase for chip rendering. */
+export function operatorWord(op: FilterOperator, field?: FieldDef): string {
+  switch (op) {
+    case "eq":       return "is";
+    case "neq":      return "is not";
+    case "ilike":    return "contains";
+    case "starts":   return "starts with";
+    case "in":       return "is any of";
+    case "contains": return "includes";
+    case "overlaps": return "any of";
+    case "gte":      return "at least";
+    case "lte":      return "at most";
+    case "between":  return field?.type === "date" ? "within" : "between";
+    case "is_null":  return "is empty";
+    case "not_null": return "is set";
+  }
+}
+
 export function formatFilterValue(field: FieldDef, value: any): string {
   if (value == null || value === "") return "any";
+  const unit = field.unit ?? "";
   switch (field.type) {
     case "boolean":
       return value === true || value === "yes" ? "Yes" : "No";
@@ -225,18 +247,25 @@ export function formatFilterValue(field: FieldDef, value: any): string {
     }
     case "number": {
       const { min, max } = value || {};
-      if (min != null && max != null) return `${min} – ${max}`;
-      if (min != null) return `≥ ${min}`;
-      if (max != null) return `≤ ${max}`;
+      const fmt = (v: any) => `${unit}${Number(v).toLocaleString()}`;
+      if (min != null && min !== "" && max != null && max !== "") return `${fmt(min)}–${fmt(max)}`;
+      if (min != null && min !== "") return `${fmt(min)}+`;
+      if (max != null && max !== "") return `≤ ${fmt(max)}`;
       return "any";
     }
     case "multi-select":
     case "array-contains":
-      if (Array.isArray(value)) return value.length === 1 ? String(value[0]) : `${value.length} selected`;
+      if (Array.isArray(value)) {
+        const vocab = field.vocabSource ? getCachedVocab(field.vocabSource) : (field.options ?? []);
+        const labels = value.map((v) => vocab.find((o) => o.value === v)?.label ?? String(v));
+        return labels.length <= 2 ? labels.join(", ") : `${labels.slice(0, 2).join(", ")} +${labels.length - 2}`;
+      }
       return String(value);
     default: {
-      const opt = field.options?.find((o) => o.value === value);
+      const vocab = field.vocabSource ? getCachedVocab(field.vocabSource) : (field.options ?? []);
+      const opt = vocab.find((o) => o.value === value);
       return opt?.label ?? String(value);
     }
   }
 }
+
