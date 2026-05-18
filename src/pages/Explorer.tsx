@@ -21,6 +21,7 @@ import {
 import { maidsRegistry } from "@/lib/filters/registries/maidsRegistry";
 import { clientsRegistry } from "@/lib/filters/registries/clientsRegistry";
 import { contractsRegistry } from "@/lib/filters/registries/contractsRegistry";
+import { requirementsRegistry } from "@/lib/filters/registries/requirementsRegistry";
 import { evaluateAllFilters } from "@/lib/filters/discover";
 import type { AppliedFilter, FieldRegistry } from "@/lib/filters/types";
 
@@ -73,7 +74,7 @@ export default function Explorer() {
     clients: clientsRegistry,
     maids: maidsRegistry,
     contracts: contractsRegistry,
-    requirements: undefined, // no registry yet — picker hidden on this tab
+    requirements: requirementsRegistry,
   };
   const [registryFiltersByTab, setRegistryFiltersByTab] = useState<Record<string, AppliedFilter[]>>({
     clients: [], maids: [], contracts: [], requirements: [],
@@ -143,8 +144,9 @@ export default function Explorer() {
     (!service || r.service_type === service) &&
     (!location || (r.location || "").toLowerCase().includes(location.toLowerCase())) &&
     (!pipeline || (r.pipeline_stage || "").toLowerCase() === pipeline.toLowerCase()) &&
-    matchDate(r.created_at)
-  ), [requirements, service, location, pipeline, dateRange]);
+    matchDate(r.created_at) &&
+    evaluateAllFilters(requirementsRegistry, registryFiltersByTab.requirements ?? [], r)
+  ), [requirements, service, location, pipeline, dateRange, registryFiltersByTab.requirements]);
 
   const fContracts = useMemo(() => contracts.filter((c) =>
     (!contractStatus || (c.status || "").toLowerCase() === contractStatus.toLowerCase()) &&
