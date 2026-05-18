@@ -4,12 +4,10 @@
 
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, X, Search, Filter, Sparkles } from "lucide-react";
-import DateRangeFilter from "@/components/shared/DateRangeFilter";
+import ValueEditor from "@/components/shared/filters/ValueEditor";
 import {
   getFilterableFields,
   groupByCategory,
@@ -17,7 +15,6 @@ import {
   type EnrichedFieldDef,
 } from "@/lib/filters/discover";
 import type { AppliedFilter, FieldRegistry, FilterOperator } from "@/lib/filters/types";
-import type { DateRangeValue } from "@/lib/filters/dateRange";
 import { cn } from "@/lib/utils";
 
 interface Props {
