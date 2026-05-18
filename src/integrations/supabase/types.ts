@@ -627,6 +627,9 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          is_default: boolean
+          is_locked: boolean
+          is_system: boolean
           name: string
           religion_id: string
           sort_order: number
@@ -635,6 +638,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name: string
           religion_id: string
           sort_order?: number
@@ -643,6 +649,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name?: string
           religion_id?: string
           sort_order?: number
@@ -924,6 +933,9 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          is_default: boolean
+          is_locked: boolean
+          is_system: boolean
           name: string
           service_key: string | null
           sort_order: number
@@ -932,6 +944,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name: string
           service_key?: string | null
           sort_order?: number
@@ -940,6 +955,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name?: string
           service_key?: string | null
           sort_order?: number
@@ -951,6 +969,9 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          is_default: boolean
+          is_locked: boolean
+          is_system: boolean
           name: string
           parent_id: string | null
           service_type: string
@@ -960,6 +981,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name: string
           parent_id?: string | null
           service_type: string
@@ -969,6 +993,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name?: string
           parent_id?: string | null
           service_type?: string
@@ -990,6 +1017,9 @@ export type Database = {
           cuisine_id: string
           id: string
           is_active: boolean
+          is_default: boolean
+          is_locked: boolean
+          is_system: boolean
           name: string
           sort_order: number
         }
@@ -998,6 +1028,9 @@ export type Database = {
           cuisine_id: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name: string
           sort_order?: number
         }
@@ -1006,6 +1039,9 @@ export type Database = {
           cuisine_id?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name?: string
           sort_order?: number
         }
@@ -1102,6 +1138,9 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          is_default: boolean
+          is_locked: boolean
+          is_system: boolean
           name: string
           sort_order: number
         }
@@ -1109,6 +1148,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name: string
           sort_order?: number
         }
@@ -1116,6 +1158,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name?: string
           sort_order?: number
         }
@@ -1126,6 +1171,9 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          is_default: boolean
+          is_locked: boolean
+          is_system: boolean
           name: string
           sort_order: number
         }
@@ -1133,6 +1181,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name: string
           sort_order?: number
         }
@@ -1140,6 +1191,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name?: string
           sort_order?: number
         }
@@ -1217,6 +1271,9 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          is_default: boolean
+          is_locked: boolean
+          is_system: boolean
           name: string
           sort_order: number
         }
@@ -1225,6 +1282,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name: string
           sort_order?: number
         }
@@ -1233,6 +1293,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name?: string
           sort_order?: number
         }
@@ -1243,6 +1306,9 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          is_default: boolean
+          is_locked: boolean
+          is_system: boolean
           name: string
           sort_order: number
         }
@@ -1250,6 +1316,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name: string
           sort_order?: number
         }
@@ -1257,6 +1326,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name?: string
           sort_order?: number
         }
@@ -1644,6 +1716,8 @@ export type Database = {
           created_at: string
           id: string
           is_default: boolean
+          is_locked: boolean
+          is_system: boolean
           name: string
           sort_order: number
         }
@@ -1652,6 +1726,8 @@ export type Database = {
           created_at?: string
           id?: string
           is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name: string
           sort_order?: number
         }
@@ -1660,6 +1736,8 @@ export type Database = {
           created_at?: string
           id?: string
           is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name?: string
           sort_order?: number
         }
@@ -1902,11 +1980,50 @@ export type Database = {
         }
         Relationships: []
       }
+      reason_catalog: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          is_active: boolean
+          is_default: boolean
+          is_locked: boolean
+          is_system: boolean
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       religions: {
         Row: {
           created_at: string
           id: string
           is_active: boolean
+          is_default: boolean
+          is_locked: boolean
+          is_system: boolean
           name: string
           sort_order: number
         }
@@ -1914,6 +2031,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name: string
           sort_order?: number
         }
@@ -1921,6 +2041,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           name?: string
           sort_order?: number
         }
@@ -2126,6 +2249,9 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          is_default: boolean
+          is_locked: boolean
+          is_system: boolean
           sort_order: number
           work_type: string
         }
@@ -2134,6 +2260,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           sort_order?: number
           work_type: string
         }
@@ -2142,6 +2271,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           sort_order?: number
           work_type?: string
         }
@@ -2153,6 +2285,9 @@ export type Database = {
           icon: string
           id: string
           is_active: boolean
+          is_default: boolean
+          is_locked: boolean
+          is_system: boolean
           key: string
           label: string
           sort_order: number
@@ -2162,6 +2297,9 @@ export type Database = {
           icon?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           key: string
           label: string
           sort_order?: number
@@ -2171,6 +2309,9 @@ export type Database = {
           icon?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           key?: string
           label?: string
           sort_order?: number
@@ -2277,6 +2418,9 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          is_default: boolean
+          is_locked: boolean
+          is_system: boolean
           key: string
           name: string
           sort_order: number
@@ -2285,6 +2429,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           key: string
           name: string
           sort_order?: number
@@ -2293,6 +2440,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
           key?: string
           name?: string
           sort_order?: number
