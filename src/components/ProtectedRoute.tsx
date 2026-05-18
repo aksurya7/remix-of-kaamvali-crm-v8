@@ -36,7 +36,7 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
   // Dev bypass — keep login screen hidden, but wait for the dev admin session
   // so RLS-protected reads/writes do not run as anon.
   if (DEV_BYPASS_AUTH) {
-    if (loading || !user) {
+    if (loading) {
       return (
         <div className="flex min-h-screen items-center justify-center">
           <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" />
