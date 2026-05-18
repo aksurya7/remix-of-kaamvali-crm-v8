@@ -87,6 +87,7 @@ export function groupByCategory(fields: EnrichedFieldDef[]): { category: string;
 
 export function deriveControl(field: EnrichedFieldDef | FieldDef): FilterControl {
   const ops = field.operators ?? [];
+  const hasOptionsSource = !!(field.options?.length) || !!field.vocabSource;
   switch (field.type) {
     case "boolean":
       return { kind: "boolean-yesno" };
@@ -95,15 +96,14 @@ export function deriveControl(field: EnrichedFieldDef | FieldDef): FilterControl
     case "number":
       return { kind: "range" };
     case "select":
-      if (field.options && field.options.length > 0) {
-        return { kind: "select", options: field.options };
+      if (hasOptionsSource) {
+        return { kind: "select", options: field.options ?? [] };
       }
-      // Fall back to free text if options aren't known yet.
       return { kind: "text" };
     case "multi-select":
     case "array-contains":
-      if (field.options && field.options.length > 0) {
-        return { kind: "multi-badge", options: field.options, op: ops.includes("contains") ? "contains" : "overlaps" };
+      if (hasOptionsSource) {
+        return { kind: "multi-badge", options: field.options ?? [], op: ops.includes("contains") ? "contains" : "overlaps" };
       }
       return { kind: "text" };
     case "uuid":
@@ -113,6 +113,7 @@ export function deriveControl(field: EnrichedFieldDef | FieldDef): FilterControl
       return { kind: "text" };
   }
 }
+
 
 export function toFilterFieldConfig(field: EnrichedFieldDef | FieldDef): FilterFieldConfig {
   return {
