@@ -29,7 +29,11 @@ export const contractsRegistry: FieldRegistry = {
     payment_mode:              { key: "payment_mode", column: "payment_mode", label: "Payment Mode", type: "select", operators: ["eq"], category: "Financial", icon: "💳", displayPriority: 20 },
     fee_received:              { key: "fee_received", column: "fee_received", label: "Fee Received", type: "boolean", operators: ["eq"], category: "Financial", icon: "✅", displayPriority: 30 },
     advance_taken:             { key: "advance_taken", column: "advance_taken", label: "Advance Taken", type: "boolean", operators: ["eq"], category: "Financial", icon: "💸", displayPriority: 40 },
-    total_fee:                 { key: "total_fee", column: "total_fee", label: "Total Fee", type: "number", operators: ["gte", "lte", "between"], category: "Financial", icon: "💰", displayPriority: 50 },
+    total_fee:                 { key: "total_fee", column: "total_fee", label: "Total Fee", type: "number", operators: ["gte", "lte", "between"], category: "Financial", icon: "💰", displayPriority: 50, unit: "₹" },
+
+    // Lifecycle reason (uses unified reason catalog)
+    cancel_reason:             { key: "cancel_reason", column: "cancel_reason", label: "Cancel Reason", type: "select", operators: ["eq", "in"], category: "Status", icon: "💬", displayPriority: 30, vocabSource: "reason_catalog" },
+
 
     // Operational
     replacements_used:         { key: "replacements_used", column: "replacements_used", label: "Replacements Used", type: "number", operators: ["gte", "lte"], category: "Operational", icon: "🔁", displayPriority: 10 },
