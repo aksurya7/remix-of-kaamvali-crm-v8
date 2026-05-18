@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 
 const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
+const DEV_BYPASS_AUTH = true;
 const DEV_AUTO_LOGIN = true;
 const DEV_ADMIN_EMAIL = "admin@kaamvali.test";
 const DEV_ADMIN_PASSWORD = "Test@1234";
@@ -44,6 +45,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    if (DEV_BYPASS_AUTH && !import.meta.env.DEV) {
+      setSession(null);
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+
     let bootstrapping = true;
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
