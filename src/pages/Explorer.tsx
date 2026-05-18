@@ -204,10 +204,8 @@ export default function Explorer() {
           dateRange={dateRange} setDateRange={setDateRange}
           clearFilters={clearFilters} hasFilters={hasFilters}
           categories={categories} pipelineStages={pipelineStages}
-          advancedConditions={advancedConditions}
-          setAdvancedConditions={setAdvancedConditions}
-          advancedDefinitions={advancedDefinitions}
         />
+
         {currentRegistry && (
           <div className="mt-3 border-t border-border/60 pt-3">
             <RegistryFilterSection
