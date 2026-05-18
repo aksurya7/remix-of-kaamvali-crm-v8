@@ -64,14 +64,9 @@ export default function Explorer() {
     return null;
   });
 
-  // Advanced conditions — seed from URL params (e.g. Genie commands)
-  const [advancedConditions, setAdvancedConditions] = useState<FilterCondition[]>(() => {
-    const budgetMin = params.get("advBudgetMin");
-    if (budgetMin) {
-      return [{ id: crypto.randomUUID(), type: "budget", label: "Budget Range", value: { min: budgetMin, max: "" } }];
-    }
-    return [];
-  });
+  // Legacy "advancedConditions" removed in C.3.5 — registry-driven filters are
+  // the single canonical advanced UX. Genie deep-links for budget now flow
+  // through registryFiltersByTab (handled in a later phase if needed).
 
   // Phase C.3.2 — registry-driven filters, scoped per tab.
   const REGISTRY_MAP: Record<string, FieldRegistry | undefined> = {
