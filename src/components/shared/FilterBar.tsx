@@ -155,106 +155,31 @@ export default function FilterBar({
     onSearchChange("");
   };
 
+  const controlKindToType = (control: FilterControl): ValueEditorType => {
+    switch (control.kind) {
+      case "multi-badge":   return "multi-select";
+      case "range":         return "number";
+      case "boolean-yesno": return "boolean";
+      case "smart-select":  return "smart-select";
+      case "date-range":    return "date-range";
+      case "select":        return "select";
+      case "text":          return "text";
+    }
+  };
+
   const renderControl = (cfg: FilterFieldConfig, value: any) => {
     const { control } = cfg;
-    switch (control.kind) {
-      case "text":
-        return (
-          <Input
-            value={value || ""}
-            onChange={(e) => updateValue(cfg.key, e.target.value)}
-            className="h-7 w-40 text-xs"
-            placeholder="Type..."
-          />
-        );
-      case "select":
-        return (
-          <Select value={value || ""} onValueChange={(v) => updateValue(cfg.key, v)}>
-            <SelectTrigger className="h-7 w-32 text-xs">
-              <SelectValue placeholder="Any" />
-            </SelectTrigger>
-            <SelectContent>
-              {control.options.map((o) => (
-                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        );
-      case "multi-badge": {
-        const arr = (value as string[]) || [];
-        return (
-          <div className="flex flex-wrap gap-1">
-            {control.options.map((o) => {
-              const sel = arr.includes(o.value);
-              return (
-                <Badge
-                  key={o.value}
-                  variant={sel ? "default" : "outline"}
-                  className="cursor-pointer text-[10px]"
-                  onClick={() =>
-                    updateValue(cfg.key, sel ? arr.filter((v) => v !== o.value) : [...arr, o.value])
-                  }
-                >
-                  {o.label}
-                </Badge>
-              );
-            })}
-          </div>
-        );
-      }
-      case "range":
-        return (
-          <div className="flex items-center gap-1.5">
-            <Input
-              type="number"
-              placeholder="Min"
-              value={value?.min ?? ""}
-              onChange={(e) => updateValue(cfg.key, { ...value, min: e.target.value })}
-              className="h-7 w-20 text-xs"
-            />
-            <span className="text-xs text-muted-foreground">to</span>
-            <Input
-              type="number"
-              placeholder="Max"
-              value={value?.max ?? ""}
-              onChange={(e) => updateValue(cfg.key, { ...value, max: e.target.value })}
-              className="h-7 w-20 text-xs"
-            />
-          </div>
-        );
-      case "boolean-yesno":
-        return (
-          <Select value={value || ""} onValueChange={(v) => updateValue(cfg.key, v)}>
-            <SelectTrigger className="h-7 w-28 text-xs">
-              <SelectValue placeholder="Any" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="yes">Yes</SelectItem>
-              <SelectItem value="no">No</SelectItem>
-            </SelectContent>
-          </Select>
-        );
-      case "smart-select":
-        return (
-          <div className="w-40">
-            <SmartSelect
-              fieldName={control.fieldName}
-              value={value || ""}
-              onChange={(v) => updateValue(cfg.key, v)}
-              placeholder="Select..."
-            />
-          </div>
-        );
-      case "date-range":
-        return (
-          <DateRangeFilter
-            value={(value as DateRangeValue | null) ?? null}
-            onChange={(v) => updateValue(cfg.key, v)}
-            enableCompare={control.enableCompare}
-            clearable
-          />
-        );
-    }
+    return (
+      <ValueEditor
+        type={controlKindToType(control)}
+        value={value}
+        onChange={(v) => updateValue(cfg.key, v)}
+        options={"options" in control ? control.options : undefined}
+        fieldName={control.kind === "smart-select" ? control.fieldName : undefined}
+        enableCompare={control.kind === "date-range" ? control.enableCompare : undefined}
+        size="sm"
+      />
+    );
   };
 
   // Project value to server-side AppliedFilter[] form (coerce range numbers, yesno→bool)
