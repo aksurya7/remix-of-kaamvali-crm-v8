@@ -45,12 +45,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    if (DEV_BYPASS_AUTH && !import.meta.env.DEV) {
-      setSession(null);
-      setUser(null);
-      setLoading(false);
-      return;
-    }
+    // DEV_BYPASS_AUTH skips route guards, but we still need a real Supabase
+    // session for RLS-protected tables to return data. Auto-login below runs
+    // in any environment when DEV_AUTO_LOGIN is enabled.
 
     let bootstrapping = true;
 
@@ -76,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
 
     supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session && import.meta.env.DEV && DEV_AUTO_LOGIN) {
+      if (!session && DEV_AUTO_LOGIN) {
         const { data, error } = await supabase.auth.signInWithPassword({
           email: DEV_ADMIN_EMAIL,
           password: DEV_ADMIN_PASSWORD,
