@@ -73,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
 
     supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session && import.meta.env.DEV && DEV_AUTO_LOGIN) {
+      if (!session && DEV_AUTO_LOGIN) {
         const { data, error } = await supabase.auth.signInWithPassword({
           email: DEV_ADMIN_EMAIL,
           password: DEV_ADMIN_PASSWORD,
