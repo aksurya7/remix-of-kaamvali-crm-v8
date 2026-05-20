@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, IndianRupee, Loader2, Trash2, Check, X, Upload, Eye } from "lucide-react";
+import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 
 interface Payment {
   id: string;
@@ -40,6 +41,7 @@ export default function ContractPayments({ contractId, totalFee }: Props) {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
+  const { confirmDelete, dialog: deleteDialog } = useDeleteConfirm();
 
   const fetch = async () => {
     const { data } = await supabase
@@ -205,12 +207,15 @@ export default function ContractPayments({ contractId, totalFee }: Props) {
                 <Button variant="ghost" size="sm" className="h-6 w-6 p-0"><Eye className="h-3 w-3" /></Button>
               </a>
             )}
-            <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-destructive" onClick={() => remove(p.id)}>
+            <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-destructive" onClick={async () => {
+              if (await confirmDelete({ entityName: `₹${p.amount.toLocaleString()}`, entityType: "payment", isPermanent: true })) remove(p.id);
+            }}>
               <Trash2 className="h-3 w-3" />
             </Button>
           </div>
         </div>
       ))}
+      {deleteDialog}
     </div>
   );
 }

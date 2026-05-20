@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, IndianRupee, Loader2, Trash2, Check, X } from "lucide-react";
+import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 
 interface RevenueEntry {
   id: string;
@@ -38,6 +39,7 @@ export default function RevenueTracker({ entityType, entityId }: Props) {
   const [showAdd, setShowAdd] = useState(false);
   const [form, setForm] = useState<Record<string, any>>({});
   const { toast } = useToast();
+  const { confirmDelete, dialog: deleteDialog } = useDeleteConfirm();
 
   const isAdmin = localStorage.getItem("user_role") === "admin";
 
@@ -146,11 +148,14 @@ export default function RevenueTracker({ entityType, entityId }: Props) {
               {entry.notes && <p className="text-[10px] text-muted-foreground">{entry.notes}</p>}
             </div>
           </div>
-          <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => deleteEntry(entry.id)}>
+          <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={async () => {
+            if (await confirmDelete({ entityName: `₹${entry.amount.toLocaleString()}`, entityType: "revenue entry", isPermanent: true })) deleteEntry(entry.id);
+          }}>
             <Trash2 className="h-3 w-3" />
           </Button>
         </div>
       ))}
+      {deleteDialog}
     </div>
   );
 }
