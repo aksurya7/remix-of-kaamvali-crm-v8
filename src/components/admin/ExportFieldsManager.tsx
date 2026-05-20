@@ -20,6 +20,7 @@ import {
   seedProfiles,
   DEFAULT_PROFILE_NAME,
 } from "@/lib/exportFields";
+import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 
 const ENTITY_LABELS: Record<ExportEntityKey, string> = {
   maids: "Maids",
@@ -29,6 +30,7 @@ const ENTITY_LABELS: Record<ExportEntityKey, string> = {
 
 export default function ExportFieldsManager() {
   const { toast } = useToast();
+  const { confirmDelete, dialog: deleteDialog } = useDeleteConfirm();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [settingsId, setSettingsId] = useState<string | null>(null);
@@ -105,12 +107,13 @@ export default function ExportFieldsManager() {
     setRenameDraft(fresh.name);
   };
 
-  const deleteProfile = (id: string) => {
+  const deleteProfile = async (id: string) => {
     if (profiles.length <= 1) {
       toast({ title: "Cannot delete", description: "Keep at least one profile.", variant: "destructive" });
       return;
     }
-    if (!confirm("Delete this export profile?")) return;
+    const target = profiles.find((p) => p.id === id);
+    if (!(await confirmDelete({ entityName: target?.name || "Profile", entityType: "export profile", isPermanent: true }))) return;
     const next = profiles.filter((p) => p.id !== id);
     setProfiles(next);
     if (activeProfileId === id) setActiveProfileId(next[0].id);
@@ -317,6 +320,7 @@ export default function ExportFieldsManager() {
           </Button>
         </div>
       </CardContent>
+      {deleteDialog}
     </Card>
   );
 }
