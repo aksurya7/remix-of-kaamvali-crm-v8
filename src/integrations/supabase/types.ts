@@ -671,58 +671,85 @@ export type Database = {
           bulk_delete_limit: number | null
           company_name: string
           company_phone: string | null
+          contact_routing: string
           created_at: string
+          cta_call_enabled: boolean
+          cta_whatsapp_enabled: boolean
           daily_whatsapp_limit: number | null
           export_enabled: boolean | null
           export_field_config: Json
           export_field_profiles: Json
+          gtm_id: string | null
           id: string
           knowledge_base_text: string | null
           logo_url: string | null
           max_employees: number | null
           pdf_html_template: string | null
+          pdf_share_roles: string[]
+          pixel_meta_id: string | null
           primary_color: string | null
           public_fields: Json | null
+          public_share_default_days: number
+          public_visibility_allowlist: Json
           sharing_enabled: boolean | null
           updated_at: string
+          whatsapp_template: string | null
         }
         Insert: {
           bulk_delete_limit?: number | null
           company_name?: string
           company_phone?: string | null
+          contact_routing?: string
           created_at?: string
+          cta_call_enabled?: boolean
+          cta_whatsapp_enabled?: boolean
           daily_whatsapp_limit?: number | null
           export_enabled?: boolean | null
           export_field_config?: Json
           export_field_profiles?: Json
+          gtm_id?: string | null
           id?: string
           knowledge_base_text?: string | null
           logo_url?: string | null
           max_employees?: number | null
           pdf_html_template?: string | null
+          pdf_share_roles?: string[]
+          pixel_meta_id?: string | null
           primary_color?: string | null
           public_fields?: Json | null
+          public_share_default_days?: number
+          public_visibility_allowlist?: Json
           sharing_enabled?: boolean | null
           updated_at?: string
+          whatsapp_template?: string | null
         }
         Update: {
           bulk_delete_limit?: number | null
           company_name?: string
           company_phone?: string | null
+          contact_routing?: string
           created_at?: string
+          cta_call_enabled?: boolean
+          cta_whatsapp_enabled?: boolean
           daily_whatsapp_limit?: number | null
           export_enabled?: boolean | null
           export_field_config?: Json
           export_field_profiles?: Json
+          gtm_id?: string | null
           id?: string
           knowledge_base_text?: string | null
           logo_url?: string | null
           max_employees?: number | null
           pdf_html_template?: string | null
+          pdf_share_roles?: string[]
+          pixel_meta_id?: string | null
           primary_color?: string | null
           public_fields?: Json | null
+          public_share_default_days?: number
+          public_visibility_allowlist?: Json
           sharing_enabled?: boolean | null
           updated_at?: string
+          whatsapp_template?: string | null
         }
         Relationships: []
       }
@@ -1334,6 +1361,72 @@ export type Database = {
         }
         Relationships: []
       }
+      maid_profile_shares: {
+        Row: {
+          client_id: string | null
+          contact_routing_snapshot: Json
+          created_at: string
+          cta_snapshot: Json
+          expires_at: string
+          id: string
+          last_viewed_at: string | null
+          maid_id: string
+          pdf_enabled: boolean
+          revoked_at: string | null
+          shared_by_name: string
+          shared_by_user_id: string | null
+          slug: string
+          status: string
+          token: string
+          tracking_snapshot: Json
+          views_count: number
+          visibility_snapshot: Json
+          whatsapp_template_snapshot: string | null
+        }
+        Insert: {
+          client_id?: string | null
+          contact_routing_snapshot?: Json
+          created_at?: string
+          cta_snapshot?: Json
+          expires_at?: string
+          id?: string
+          last_viewed_at?: string | null
+          maid_id: string
+          pdf_enabled?: boolean
+          revoked_at?: string | null
+          shared_by_name?: string
+          shared_by_user_id?: string | null
+          slug?: string
+          status?: string
+          token: string
+          tracking_snapshot?: Json
+          views_count?: number
+          visibility_snapshot?: Json
+          whatsapp_template_snapshot?: string | null
+        }
+        Update: {
+          client_id?: string | null
+          contact_routing_snapshot?: Json
+          created_at?: string
+          cta_snapshot?: Json
+          expires_at?: string
+          id?: string
+          last_viewed_at?: string | null
+          maid_id?: string
+          pdf_enabled?: boolean
+          revoked_at?: string | null
+          shared_by_name?: string
+          shared_by_user_id?: string | null
+          slug?: string
+          status?: string
+          token?: string
+          tracking_snapshot?: Json
+          views_count?: number
+          visibility_snapshot?: Json
+          whatsapp_template_snapshot?: string | null
+        }
+        Relationships: []
+      }
       maids: {
         Row: {
           aadhaar_number: string | null
@@ -1941,6 +2034,33 @@ export type Database = {
         }
         Relationships: []
       }
+      public_share_views: {
+        Row: {
+          id: string
+          ip_hash: string | null
+          referrer: string | null
+          share_id: string
+          user_agent: string | null
+          viewed_at: string
+        }
+        Insert: {
+          id?: string
+          ip_hash?: string | null
+          referrer?: string | null
+          share_id: string
+          user_agent?: string | null
+          viewed_at?: string
+        }
+        Update: {
+          id?: string
+          ip_hash?: string | null
+          referrer?: string | null
+          share_id?: string
+          user_agent?: string | null
+          viewed_at?: string
+        }
+        Relationships: []
+      }
       qa_issues: {
         Row: {
           created_at: string
@@ -2454,7 +2574,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      increment_maid_shared: { Args: { _maid_id: string }; Returns: undefined }
+      increment_share_view: { Args: { _share_id: string }; Returns: undefined }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      sweep_expired_shares: { Args: never; Returns: number }
     }
     Enums: {
       [_ in never]: never
