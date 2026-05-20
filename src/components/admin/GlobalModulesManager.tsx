@@ -466,6 +466,7 @@ function FlatManager({ title, emoji, items, loading, onAdd, onUpdate, onRemove, 
   const [newName, setNewName] = useState("");
   const [extraValues, setExtraValues] = useState<Record<string, string>>({});
   const { toast } = useToast();
+  const { confirmDelete, dialog: deleteDialog } = useDeleteConfirm();
 
   const handleAdd = async () => {
     if (!newName.trim()) return;
