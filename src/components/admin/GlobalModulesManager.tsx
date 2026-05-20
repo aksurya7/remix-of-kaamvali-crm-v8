@@ -316,6 +316,7 @@ function ServicesManager() {
   const [newIcon, setNewIcon] = useState("");
   const [iconTouched, setIconTouched] = useState(false);
   const { toast } = useToast();
+  const { confirmDelete, dialog: deleteDialog } = useDeleteConfirm();
 
   const autoIcon = inferIconFromLabel(newLabel);
   const effectiveIcon = iconTouched && newIcon ? newIcon : autoIcon;
@@ -398,8 +399,8 @@ function ServicesManager() {
                   <button onClick={() => update(svc.id, { is_active: !svc.is_active })} className="ml-0.5">
                     {svc.is_active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                   </button>
-                  <X className="h-3 w-3 cursor-pointer" onClick={() => {
-                    if (confirm(`Delete service "${svc.label}"?`)) remove(svc.id);
+                  <X className="h-3 w-3 cursor-pointer" onClick={async () => {
+                    if (await confirmDelete({ entityName: svc.label, entityType: "service", isPermanent: true })) remove(svc.id);
                   }} />
                 </Badge>
               </div>
@@ -424,8 +425,8 @@ function ServicesManager() {
                   <button onClick={() => update(svc.id, { is_active: !svc.is_active })} className="ml-0.5">
                     {svc.is_active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                   </button>
-                  <X className="h-3 w-3 cursor-pointer" onClick={() => {
-                    if (confirm(`Delete service "${svc.label}"?`)) remove(svc.id);
+                  <X className="h-3 w-3 cursor-pointer" onClick={async () => {
+                    if (await confirmDelete({ entityName: svc.label, entityType: "service", isPermanent: true })) remove(svc.id);
                   }} />
                 </Badge>
               </div>
@@ -437,6 +438,7 @@ function ServicesManager() {
         </div>
         {loading && <p className="text-xs text-muted-foreground">Loading...</p>}
       </CardContent>
+      {deleteDialog}
     </Card>
   );
 }
