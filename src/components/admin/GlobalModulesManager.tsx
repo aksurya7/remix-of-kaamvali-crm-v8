@@ -248,6 +248,7 @@ function ServiceCuisinesPanel({ serviceKey }: { serviceKey: string }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const { toast } = useToast();
+  const { confirmDelete, dialog: deleteDialog } = useDeleteConfirm();
 
   const handleAdd = async () => {
     if (!newName.trim()) return;
@@ -277,8 +278,8 @@ function ServiceCuisinesPanel({ serviceKey }: { serviceKey: string }) {
                 <button onClick={() => update(c.id, { is_active: !c.is_active })} className="ml-0.5">
                   {c.is_active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                 </button>
-                <X className="h-3 w-3 cursor-pointer" onClick={() => {
-                  if (confirm(`Delete "${c.name}" and all its dishes?`)) remove(c.id);
+                <X className="h-3 w-3 cursor-pointer" onClick={async () => {
+                  if (await confirmDelete({ entityName: c.name, entityType: "cuisine (and all dishes)", isPermanent: true })) remove(c.id);
                 }} />
               </Badge>
             </div>
@@ -289,6 +290,7 @@ function ServiceCuisinesPanel({ serviceKey }: { serviceKey: string }) {
         ))}
         {!loading && cuisines.length === 0 && <p className="text-xs text-muted-foreground">No cuisines yet</p>}
       </div>
+      {deleteDialog}
     </div>
   );
 }
