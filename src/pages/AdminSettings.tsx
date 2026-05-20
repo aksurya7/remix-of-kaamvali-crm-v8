@@ -27,12 +27,14 @@ import SalaryPresetsManager from "@/components/admin/SalaryPresetsManager";
 import LeadSourcesManager from "@/components/admin/LeadSourcesManager";
 import ExportFieldsManager from "@/components/admin/ExportFieldsManager";
 import RolePermissionsManager from "@/components/admin/RolePermissionsManager";
+import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 
 function SkillsManager() {
   const { skills, loading, addSkill, updateSkill, deleteSkill } = useSkillsAdmin();
   const [selectedService, setSelectedService] = useState<ServiceType>("house_maid");
   const [newSkillName, setNewSkillName] = useState("");
   const { toast } = useToast();
+  const { confirmDelete, dialog: deleteDialog } = useDeleteConfirm();
 
   const serviceSkills = skills.filter(s => s.service_type === selectedService);
   const staticSkills = SERVICE_SKILLS[selectedService] || [];
@@ -46,7 +48,7 @@ function SkillsManager() {
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Delete "${name}"? This will remove it from the skill options.`)) return;
+    if (!(await confirmDelete({ entityName: name, entityType: "skill", isPermanent: true }))) return;
     await deleteSkill(id);
     toast({ title: "Skill deleted" });
   };
