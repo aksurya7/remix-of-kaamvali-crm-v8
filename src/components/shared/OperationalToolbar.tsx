@@ -43,6 +43,7 @@ import {
 } from "@/lib/filters/dateRange";
 import { formatISO } from "date-fns";
 import { cn } from "@/lib/utils";
+import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 
 // ───────────────────────────────────────────────────────────────────────────
 // Quick filter definitions
