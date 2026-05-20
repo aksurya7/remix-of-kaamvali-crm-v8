@@ -270,6 +270,15 @@ export default function MaidProfile() {
           </CardContent>
         </Card>
 
+        {/* Share History */}
+        <Card className="mb-3">
+          <CardContent className="p-4 space-y-2">
+            <h3 className="text-sm font-semibold">Shared With</h3>
+            <ShareHistoryPanel scope="maid" entityId={maid.id} />
+          </CardContent>
+        </Card>
+
+
         {/* Profile Activity */}
         <Card className="mb-3">
           <CardContent className="p-4">
