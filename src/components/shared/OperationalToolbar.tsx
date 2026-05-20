@@ -20,6 +20,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -486,31 +487,36 @@ function SavedViewsMenu({ entity, currentState, onApply }: SavedViewsMenuProps) 
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Popover open={saveOpen} onOpenChange={setSaveOpen}>
-        <PopoverTrigger asChild><span /></PopoverTrigger>
-        <PopoverContent className="w-64 p-3" align="end">
-          <p className="mb-2 text-xs font-medium">Save view as</p>
-          <Input
-            autoFocus
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Live-in maids"
-            className="h-8 text-xs"
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && name.trim()) {
-                saveView({ name: name.trim(), ...currentState });
-                setName("");
-                setSaveOpen(false);
-              }
-            }}
-          />
-          <div className="mt-2 flex justify-end gap-2">
-            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setSaveOpen(false)}>
+      <Dialog open={saveOpen} onOpenChange={(o) => { setSaveOpen(o); if (!o) setName(""); }}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm">Save current view</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            <p className="text-xs text-muted-foreground">
+              Saves current search, filters and quick selections. Stored locally on this device.
+            </p>
+            <Input
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Live-in Hindu maids"
+              className="h-9 text-sm"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && name.trim()) {
+                  saveView({ name: name.trim(), ...currentState });
+                  setName("");
+                  setSaveOpen(false);
+                }
+              }}
+            />
+          </div>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button size="sm" variant="ghost" onClick={() => { setSaveOpen(false); setName(""); }}>
               Cancel
             </Button>
             <Button
               size="sm"
-              className="h-7 text-xs"
               disabled={!name.trim()}
               onClick={() => {
                 saveView({ name: name.trim(), ...currentState });
@@ -518,11 +524,11 @@ function SavedViewsMenu({ entity, currentState, onApply }: SavedViewsMenuProps) 
                 setSaveOpen(false);
               }}
             >
-              Save
+              Save view
             </Button>
-          </div>
-        </PopoverContent>
-      </Popover>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
