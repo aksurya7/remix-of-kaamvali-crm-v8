@@ -26,6 +26,7 @@ const ImportExport = lazy(() => import("./pages/ImportExport"));
 const AdminSettings = lazy(() => import("./pages/AdminSettings"));
 const ActivityLogs = lazy(() => import("./pages/ActivityLogs"));
 const PublicMaidProfile = lazy(() => import("./pages/PublicMaidProfile"));
+const PublicShareProfile = lazy(() => import("./pages/PublicShareProfile"));
 const PublicClientProfile = lazy(() => import("./pages/PublicClientProfile"));
 const MessageLogs = lazy(() => import("./pages/MessageLogs"));
 const TrashBin = lazy(() => import("./pages/TrashBin"));
