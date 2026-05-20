@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, Trash2, Edit, Check, X } from "lucide-react";
 import { SystemFlagBadges, isProtectedDelete, isProtectedRename } from "./SystemFlags";
+import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 
 interface Reason {
   id: string;
@@ -28,6 +29,7 @@ export default function ReasonsManager({ table, title }: Props) {
   const [editId, setEditId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const { toast } = useToast();
+  const { confirmDelete, dialog: deleteDialog } = useDeleteConfirm();
 
   useEffect(() => { load(); }, []);
 
@@ -50,7 +52,7 @@ export default function ReasonsManager({ table, title }: Props) {
       toast({ title: "Core reason", description: "System reasons cannot be deleted.", variant: "destructive" });
       return;
     }
-    if (!confirm("Delete this reason?")) return;
+    if (!(await confirmDelete({ entityName: r.name, entityType: "reason", isPermanent: true }))) return;
     const { error } = await supabase.from(table).delete().eq("id", r.id);
     if (error) { toast({ title: "Cannot delete", description: error.message, variant: "destructive" }); return; }
     toast({ title: "Reason deleted" });
@@ -108,6 +110,7 @@ export default function ReasonsManager({ table, title }: Props) {
           {reasons.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No reasons added yet.</p>}
         </div>
       </CardContent>
+      {deleteDialog}
     </Card>
   );
 }

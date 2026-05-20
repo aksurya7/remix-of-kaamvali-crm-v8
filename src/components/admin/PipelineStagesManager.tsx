@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2, Edit, Check, X } from "lucide-react";
 import { SystemFlagBadges, isProtectedDelete, isProtectedRename } from "./SystemFlags";
+import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 
 interface Stage {
   id: string;
@@ -42,6 +43,7 @@ export default function PipelineStagesManager() {
   const [editName, setEditName] = useState("");
   const [editCategory, setEditCategory] = useState("");
   const { toast } = useToast();
+  const { confirmDelete, dialog: deleteDialog } = useDeleteConfirm();
 
   useEffect(() => { load(); }, []);
 
@@ -64,7 +66,7 @@ export default function PipelineStagesManager() {
       toast({ title: "Core stage", description: "System pipeline stages cannot be deleted.", variant: "destructive" });
       return;
     }
-    if (!confirm("Delete this pipeline stage?")) return;
+    if (!(await confirmDelete({ entityName: s.name, entityType: "pipeline stage", isPermanent: true }))) return;
     const { error } = await supabase.from("pipeline_stages").delete().eq("id", s.id);
     if (error) { toast({ title: "Cannot delete", description: error.message, variant: "destructive" }); return; }
     toast({ title: "Stage deleted" });
@@ -157,6 +159,7 @@ export default function PipelineStagesManager() {
           {stages.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No stages. Add one above.</p>}
         </CardContent>
       </Card>
+      {deleteDialog}
     </div>
   );
 }

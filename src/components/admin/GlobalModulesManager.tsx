@@ -31,6 +31,7 @@ function slugifyKey(label: string): string {
   return label.toLowerCase().trim().replace(/[^a-z0-9\s_]/g, "").replace(/\s+/g, "_");
 }
 import { useToast } from "@/hooks/use-toast";
+import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import {
   useReligionsAdmin,
   useCommunitiesAdmin,
@@ -166,6 +167,7 @@ function ParentChildManager({
   const [newName, setNewName] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { toast } = useToast();
+  const { confirmDelete, dialog: deleteDialog } = useDeleteConfirm();
 
   const handleAdd = async () => {
     if (!newName.trim()) return;
@@ -198,8 +200,8 @@ function ParentChildManager({
                   <button onClick={() => onUpdate(p.id, { is_active: !p.is_active })} className="ml-0.5">
                     {p.is_active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                   </button>
-                  <X className="h-3 w-3 cursor-pointer" onClick={() => {
-                    if (confirm(`Delete "${p.name}" and all its ${childLabel.toLowerCase()}s?`)) {
+                  <X className="h-3 w-3 cursor-pointer" onClick={async () => {
+                    if (await confirmDelete({ entityName: p.name, entityType: `${parentLabel.toLowerCase()} (and all ${childLabel.toLowerCase()}s)`, isPermanent: true })) {
                       onRemove(p.id);
                       if (expandedId === p.id) setExpandedId(null);
                     }
@@ -214,6 +216,7 @@ function ParentChildManager({
         </div>
         {loading && <p className="text-xs text-muted-foreground">Loading...</p>}
       </CardContent>
+      {deleteDialog}
     </Card>
   );
 }
@@ -245,6 +248,7 @@ function ServiceCuisinesPanel({ serviceKey }: { serviceKey: string }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const { toast } = useToast();
+  const { confirmDelete, dialog: deleteDialog } = useDeleteConfirm();
 
   const handleAdd = async () => {
     if (!newName.trim()) return;
@@ -274,8 +278,8 @@ function ServiceCuisinesPanel({ serviceKey }: { serviceKey: string }) {
                 <button onClick={() => update(c.id, { is_active: !c.is_active })} className="ml-0.5">
                   {c.is_active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                 </button>
-                <X className="h-3 w-3 cursor-pointer" onClick={() => {
-                  if (confirm(`Delete "${c.name}" and all its dishes?`)) remove(c.id);
+                <X className="h-3 w-3 cursor-pointer" onClick={async () => {
+                  if (await confirmDelete({ entityName: c.name, entityType: "cuisine (and all dishes)", isPermanent: true })) remove(c.id);
                 }} />
               </Badge>
             </div>
@@ -286,6 +290,7 @@ function ServiceCuisinesPanel({ serviceKey }: { serviceKey: string }) {
         ))}
         {!loading && cuisines.length === 0 && <p className="text-xs text-muted-foreground">No cuisines yet</p>}
       </div>
+      {deleteDialog}
     </div>
   );
 }
@@ -311,6 +316,7 @@ function ServicesManager() {
   const [newIcon, setNewIcon] = useState("");
   const [iconTouched, setIconTouched] = useState(false);
   const { toast } = useToast();
+  const { confirmDelete, dialog: deleteDialog } = useDeleteConfirm();
 
   const autoIcon = inferIconFromLabel(newLabel);
   const effectiveIcon = iconTouched && newIcon ? newIcon : autoIcon;
@@ -393,8 +399,8 @@ function ServicesManager() {
                   <button onClick={() => update(svc.id, { is_active: !svc.is_active })} className="ml-0.5">
                     {svc.is_active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                   </button>
-                  <X className="h-3 w-3 cursor-pointer" onClick={() => {
-                    if (confirm(`Delete service "${svc.label}"?`)) remove(svc.id);
+                  <X className="h-3 w-3 cursor-pointer" onClick={async () => {
+                    if (await confirmDelete({ entityName: svc.label, entityType: "service", isPermanent: true })) remove(svc.id);
                   }} />
                 </Badge>
               </div>
@@ -419,8 +425,8 @@ function ServicesManager() {
                   <button onClick={() => update(svc.id, { is_active: !svc.is_active })} className="ml-0.5">
                     {svc.is_active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                   </button>
-                  <X className="h-3 w-3 cursor-pointer" onClick={() => {
-                    if (confirm(`Delete service "${svc.label}"?`)) remove(svc.id);
+                  <X className="h-3 w-3 cursor-pointer" onClick={async () => {
+                    if (await confirmDelete({ entityName: svc.label, entityType: "service", isPermanent: true })) remove(svc.id);
                   }} />
                 </Badge>
               </div>
@@ -432,6 +438,7 @@ function ServicesManager() {
         </div>
         {loading && <p className="text-xs text-muted-foreground">Loading...</p>}
       </CardContent>
+      {deleteDialog}
     </Card>
   );
 }
