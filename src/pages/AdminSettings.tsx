@@ -102,6 +102,7 @@ function SkillsManager() {
           )}
         </CardContent>
       </Card>
+      {deleteDialog}
     </div>
   );
 }
