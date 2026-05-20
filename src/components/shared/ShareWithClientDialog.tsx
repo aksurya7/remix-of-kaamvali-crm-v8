@@ -105,7 +105,7 @@ export default function ShareWithClientDialog({ open, onClose, maidId, maidName 
       if (error) throw error;
 
       // Atomic share-counter increment
-      await supabase.rpc("increment_maid_shared", { _maid_id: maidId }).catch(() => {});
+      try { await (supabase.rpc as any)("increment_maid_shared", { _maid_id: maidId }); } catch {}
 
       // 24h follow-up reminder
       const due = new Date(Date.now() + 86400000);
