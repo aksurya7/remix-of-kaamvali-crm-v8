@@ -285,7 +285,13 @@ export default function ClientProfile() {
                 <AssignmentManager entityType="client" entityId={client.id} />
               </CollapsibleSection>
             )}
+
+            {/* Profiles received via share */}
+            <CollapsibleSection title="📤 Profiles Received" sectionKey="shares" open={sectionsOpen.shares ?? true} onToggle={toggleSection}>
+              <ShareHistoryPanel scope="client" entityId={client.id} />
+            </CollapsibleSection>
           </div>
+
 
           {/* Right column */}
           <div className="space-y-2">
