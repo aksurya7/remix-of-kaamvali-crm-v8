@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, X, Power } from "lucide-react";
 import { SystemFlagBadges, isProtectedDelete } from "./SystemFlags";
+import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 
 interface Source {
   id: string;
@@ -32,6 +33,7 @@ export default function LeadSourcesManager() {
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState("maid");
   const { toast } = useToast();
+  const { confirmDelete, dialog: deleteDialog } = useDeleteConfirm();
 
   const fetchAll = async () => {
     const { data } = await (supabase.from as any)("lead_sources")
@@ -73,7 +75,7 @@ export default function LeadSourcesManager() {
       toast({ title: "Core value", description: "System lead sources cannot be deleted. You can disable instead.", variant: "destructive" });
       return;
     }
-    if (!confirm("Delete this lead source permanently?")) return;
+    if (!(await confirmDelete({ entityName: s.name, entityType: "lead source", isPermanent: true }))) return;
     const { error } = await (supabase.from as any)("lead_sources").delete().eq("id", s.id);
     if (error) toast({ title: "Cannot delete", description: error.message, variant: "destructive" });
     fetchAll();

@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, X, Power } from "lucide-react";
 import { SystemFlagBadges, isProtectedDelete } from "./SystemFlags";
+import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 
 interface Preset {
   id: string;
@@ -30,6 +31,7 @@ export default function SalaryPresetsManager() {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [newAmount, setNewAmount] = useState<Record<string, string>>({});
   const { toast } = useToast();
+  const { confirmDelete, dialog: deleteDialog } = useDeleteConfirm();
 
   const fetchAll = async () => {
     const { data } = await (supabase.from as any)("salary_presets")
@@ -68,7 +70,7 @@ export default function SalaryPresetsManager() {
       toast({ title: "Core preset", description: "System salary presets cannot be deleted. You can disable instead.", variant: "destructive" });
       return;
     }
-    if (!confirm("Delete this preset permanently?")) return;
+    if (!(await confirmDelete({ entityName: `₹${p.amount}`, entityType: "salary preset", isPermanent: true }))) return;
     const { error } = await (supabase.from as any)("salary_presets").delete().eq("id", p.id);
     if (error) toast({ title: "Cannot delete", description: error.message, variant: "destructive" });
     fetchAll();
