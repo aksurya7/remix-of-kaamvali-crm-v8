@@ -501,12 +501,15 @@ function FlatManager({ title, emoji, items, loading, onAdd, onUpdate, onRemove, 
               <button onClick={() => onUpdate(item.id, { is_active: !item.is_active })} className="ml-0.5">
                 {item.is_active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
               </button>
-              <X className="h-3 w-3 cursor-pointer" onClick={() => onRemove(item.id)} />
+              <X className="h-3 w-3 cursor-pointer" onClick={async () => {
+                if (await confirmDelete({ entityName: item.name, entityType: title.toLowerCase().replace(/s$/, ""), isPermanent: true })) onRemove(item.id);
+              }} />
             </Badge>
           ))}
         </div>
         {loading && <p className="text-xs text-muted-foreground">Loading...</p>}
       </CardContent>
+      {deleteDialog}
     </Card>
   );
 }
