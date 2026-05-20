@@ -22,6 +22,7 @@ import RevenueTracker from "@/components/RevenueTracker";
 import AssignmentManager from "@/components/shared/AssignmentManager";
 import SharePipelineView from "@/components/shared/SharePipelineView";
 import ShareWithClientDialog from "@/components/shared/ShareWithClientDialog";
+import ShareHistoryPanel from "@/components/shared/ShareHistoryPanel";
 import BlacklistDialog from "@/components/shared/BlacklistDialog";
 import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 import DynamicProfile from "@/components/profile/DynamicProfile";
