@@ -58,6 +58,7 @@ const App = () => (
                   <Route path="/login" element={<Login />} />
                   <Route path="/pending" element={<PendingApproval />} />
                   <Route path="/share/maid/:id" element={<PublicMaidProfile />} />
+                  <Route path="/p/:handle" element={<PublicShareProfile />} />
                   <Route path="/share/client/:id" element={<PublicClientProfile />} />
 
                   {/* Protected routes */}
