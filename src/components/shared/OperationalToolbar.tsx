@@ -533,6 +533,7 @@ function SavedViewsMenu({ entity, currentState, onApply }: SavedViewsMenuProps) 
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {deleteDialog}
     </>
   );
 }
