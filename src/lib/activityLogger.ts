@@ -18,7 +18,9 @@ export type ActionType =
   | "replacement_maid_assigned"
   | "requirement_added"
   | "blacklisted"
-  | "unblacklisted";
+  | "unblacklisted"
+  | "profile_received"
+  | "share_revoked";
 
 export async function logActivity(
   actionType: ActionType,
