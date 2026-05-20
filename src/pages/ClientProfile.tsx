@@ -18,6 +18,7 @@ import ChangeLogViewer from "@/components/ChangeLogViewer";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import RevenueTracker from "@/components/RevenueTracker";
 import AssignmentManager from "@/components/shared/AssignmentManager";
+import ShareHistoryPanel from "@/components/shared/ShareHistoryPanel";
 import SharePipelineView from "@/components/shared/SharePipelineView";
 import ClientRequirementsManager from "@/components/shared/ClientRequirementsManager";
 import ReplacementTracker from "@/components/shared/ReplacementTracker";
