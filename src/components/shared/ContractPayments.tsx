@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, IndianRupee, Loader2, Trash2, Check, X, Upload, Eye } from "lucide-react";
+import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 
 interface Payment {
   id: string;

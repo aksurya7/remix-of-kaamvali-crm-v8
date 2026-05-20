@@ -426,6 +426,7 @@ interface SavedViewsMenuProps {
 
 function SavedViewsMenu({ entity, currentState, onApply }: SavedViewsMenuProps) {
   const { views, saveView, deleteView } = useSavedViews(entity);
+  const { confirmDelete, dialog: deleteDialog } = useDeleteConfirm();
   const [open, setOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [name, setName] = useState("");
@@ -469,7 +470,9 @@ function SavedViewsMenu({ entity, currentState, onApply }: SavedViewsMenuProps) 
                   size="icon"
                   variant="ghost"
                   className="h-6 w-6 text-muted-foreground hover:text-destructive"
-                  onClick={() => deleteView(v.id)}
+                  onClick={async () => {
+                    if (await confirmDelete({ entityName: v.name, entityType: "saved view", isPermanent: true })) deleteView(v.id);
+                  }}
                   aria-label={`Delete ${v.name}`}
                 >
                   <Trash2 className="h-3 w-3" />
