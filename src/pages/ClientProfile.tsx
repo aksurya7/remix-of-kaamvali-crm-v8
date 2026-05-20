@@ -18,6 +18,7 @@ import ChangeLogViewer from "@/components/ChangeLogViewer";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import RevenueTracker from "@/components/RevenueTracker";
 import AssignmentManager from "@/components/shared/AssignmentManager";
+import ShareHistoryPanel from "@/components/shared/ShareHistoryPanel";
 import SharePipelineView from "@/components/shared/SharePipelineView";
 import ClientRequirementsManager from "@/components/shared/ClientRequirementsManager";
 import ReplacementTracker from "@/components/shared/ReplacementTracker";
@@ -284,7 +285,13 @@ export default function ClientProfile() {
                 <AssignmentManager entityType="client" entityId={client.id} />
               </CollapsibleSection>
             )}
+
+            {/* Profiles received via share */}
+            <CollapsibleSection title="📤 Profiles Received" sectionKey="shares" open={sectionsOpen.shares ?? true} onToggle={toggleSection}>
+              <ShareHistoryPanel scope="client" entityId={client.id} />
+            </CollapsibleSection>
           </div>
+
 
           {/* Right column */}
           <div className="space-y-2">

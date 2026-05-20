@@ -26,6 +26,7 @@ const ImportExport = lazy(() => import("./pages/ImportExport"));
 const AdminSettings = lazy(() => import("./pages/AdminSettings"));
 const ActivityLogs = lazy(() => import("./pages/ActivityLogs"));
 const PublicMaidProfile = lazy(() => import("./pages/PublicMaidProfile"));
+const PublicShareProfile = lazy(() => import("./pages/PublicShareProfile"));
 const PublicClientProfile = lazy(() => import("./pages/PublicClientProfile"));
 const MessageLogs = lazy(() => import("./pages/MessageLogs"));
 const TrashBin = lazy(() => import("./pages/TrashBin"));
@@ -57,6 +58,7 @@ const App = () => (
                   <Route path="/login" element={<Login />} />
                   <Route path="/pending" element={<PendingApproval />} />
                   <Route path="/share/maid/:id" element={<PublicMaidProfile />} />
+                  <Route path="/p/:handle" element={<PublicShareProfile />} />
                   <Route path="/share/client/:id" element={<PublicClientProfile />} />
 
                   {/* Protected routes */}

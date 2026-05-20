@@ -1,1 +1,4 @@
 project_id = "equuqzmsnhbpbyenvxta"
+
+[functions.public-share]
+verify_jwt = false
