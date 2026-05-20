@@ -159,6 +159,7 @@ export default function PipelineStagesManager() {
           {stages.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No stages. Add one above.</p>}
         </CardContent>
       </Card>
+      {deleteDialog}
     </div>
   );
 }

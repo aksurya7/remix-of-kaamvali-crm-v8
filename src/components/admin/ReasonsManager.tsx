@@ -110,6 +110,7 @@ export default function ReasonsManager({ table, title }: Props) {
           {reasons.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No reasons added yet.</p>}
         </div>
       </CardContent>
+      {deleteDialog}
     </Card>
   );
 }

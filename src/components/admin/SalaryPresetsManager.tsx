@@ -128,6 +128,7 @@ export default function SalaryPresetsManager() {
           })}
         </Tabs>
       </CardContent>
+      {deleteDialog}
     </Card>
   );
 }

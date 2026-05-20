@@ -146,6 +146,7 @@ export default function LeadSourcesManager() {
           })}
         </Tabs>
       </CardContent>
+      {deleteDialog}
     </Card>
   );
 }
