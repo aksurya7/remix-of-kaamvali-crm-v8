@@ -27,6 +27,7 @@ import BlacklistDialog from "@/components/shared/BlacklistDialog";
 import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 import DynamicProfile from "@/components/profile/DynamicProfile";
 import SectionEditor from "@/components/edit/SectionEditor";
+import EditableProfileHero from "@/components/edit/EditableProfileHero";
 
 import { useTheme } from "@/components/ThemeProvider";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -152,9 +153,13 @@ export default function MaidProfile() {
               <SelectItem value="on_hold">⏸️ On Hold</SelectItem>
             </SelectContent>
           </Select>
-          <Button size="sm" variant="outline" onClick={() => navigate(`/maid/${id}/edit`)}>
-            <Edit className="mr-1 h-3 w-3" /> Edit
-          </Button>
+          {/* PHASE EDIT.2 — Legacy edit route deprecated; admin-only fallback only.
+              Inline canonical editing is now the primary path. */}
+          {isAdmin && (
+            <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground" onClick={() => navigate(`/maid/${id}/edit`)} title="Legacy editor (deprecated)">
+              <Edit className="mr-1 h-3 w-3" /> Legacy
+            </Button>
+          )}
           <Button size="sm" variant="outline" onClick={() => setLogOpen(true)}>
             <History className="mr-1 h-3 w-3" /> History
           </Button>
@@ -199,21 +204,33 @@ export default function MaidProfile() {
           </CardContent>
         </Card>
 
-        {/* Hero + Work & Availability + other sections (old placement on top) */}
+        {/* PHASE EDIT.2 — Canonical inline-editable hero */}
         <div className="mb-3">
-          <DynamicProfile entity={maid} entityType="maid" viewer="internal" canDownloadDocs={canDownloadDocs} excludeSections={["identity"]} />
+          <EditableProfileHero maid={maid} onSaved={(next) => setMaid(next as any)} />
         </div>
 
-        {/* Personal Details (inline-editable) — moved BELOW hero/work as requested */}
+        {/* PHASE EDIT.2 — Canonical inline-editable sections.
+            Hero + these five SectionEditors cover ALL flat fields on the maids table.
+            Complex blocks (skills, couple, documents) still render via DynamicProfile below. */}
+        <div className="mb-3 space-y-3">
+          <SectionEditor entity="maid" sectionKey="identity" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <SectionEditor entity="maid" sectionKey="work"     recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <SectionEditor entity="maid" sectionKey="address"  recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <SectionEditor entity="maid" sectionKey="lead"     recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <SectionEditor entity="maid" sectionKey="ops"      recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+        </div>
+
+        {/* Read-only complex blocks (skills, couple, documents) — not yet migrated to canonical engine. */}
         <div className="mb-3">
-          <SectionEditor
-            entity="maid"
-            sectionKey="identity"
-            recordId={maid.id}
-            record={maid as any}
-            onSaved={(next) => setMaid(next as any)}
+          <DynamicProfile
+            entity={maid}
+            entityType="maid"
+            viewer="internal"
+            canDownloadDocs={canDownloadDocs}
+            excludeSections={["identity", "work", "address", "lead"]}
           />
         </div>
+
 
 
 
