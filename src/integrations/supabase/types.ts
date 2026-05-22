@@ -1082,6 +1082,39 @@ export type Database = {
           },
         ]
       }
+      edit_reasons: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          is_active: boolean
+          is_system: boolean
+          label: string
+          requires_note: boolean
+          sort_order: number
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_system?: boolean
+          label: string
+          requires_note?: boolean
+          sort_order?: number
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_system?: boolean
+          label?: string
+          requires_note?: boolean
+          sort_order?: number
+        }
+        Relationships: []
+      }
       export_jobs: {
         Row: {
           completed_at: string | null
