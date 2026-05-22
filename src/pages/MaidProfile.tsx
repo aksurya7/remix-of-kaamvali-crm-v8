@@ -199,21 +199,33 @@ export default function MaidProfile() {
           </CardContent>
         </Card>
 
-        {/* Hero + Work & Availability + other sections (old placement on top) */}
+        {/* PHASE EDIT.2 — Canonical inline-editable hero */}
         <div className="mb-3">
-          <DynamicProfile entity={maid} entityType="maid" viewer="internal" canDownloadDocs={canDownloadDocs} excludeSections={["identity"]} />
+          <EditableProfileHero maid={maid} onSaved={(next) => setMaid(next as any)} />
         </div>
 
-        {/* Personal Details (inline-editable) — moved BELOW hero/work as requested */}
+        {/* PHASE EDIT.2 — Canonical inline-editable sections.
+            Hero + these five SectionEditors cover ALL flat fields on the maids table.
+            Complex blocks (skills, couple, documents) still render via DynamicProfile below. */}
+        <div className="mb-3 space-y-3">
+          <SectionEditor entity="maid" sectionKey="identity" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <SectionEditor entity="maid" sectionKey="work"     recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <SectionEditor entity="maid" sectionKey="address"  recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <SectionEditor entity="maid" sectionKey="lead"     recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <SectionEditor entity="maid" sectionKey="ops"      recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+        </div>
+
+        {/* Read-only complex blocks (skills, couple, documents) — not yet migrated to canonical engine. */}
         <div className="mb-3">
-          <SectionEditor
-            entity="maid"
-            sectionKey="identity"
-            recordId={maid.id}
-            record={maid as any}
-            onSaved={(next) => setMaid(next as any)}
+          <DynamicProfile
+            entity={maid}
+            entityType="maid"
+            viewer="internal"
+            canDownloadDocs={canDownloadDocs}
+            excludeSections={["identity", "work", "address", "lead"]}
           />
         </div>
+
 
 
 
