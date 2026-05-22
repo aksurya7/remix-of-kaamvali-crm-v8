@@ -1,8 +1,9 @@
-// PHASE EDIT.1A — Inline (per-field) editor primitive
-// Stable read-mode row with a hover-revealed pencil. Clicking the pencil
-// swaps the value cell with an input + Save/Cancel — only that single
-// field becomes editable. Save routes through the canonical edit engine
-// from EDIT.1 and triggers reason capture for the audit log.
+// PHASE EDIT.1C — In-place inline editor primitive
+// Stability fix: read ↔ edit swap happens in the SAME slot with the SAME
+// outer dimensions so the parent grid never reflows and the page never
+// scroll-jumps. The label row is fixed-height, the value row has a stable
+// min-height, and edit-mode action buttons render inline (not below the
+// input) to keep total row height constant.
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Pencil, Check, X, Loader2 } from "lucide-react";
@@ -25,10 +26,8 @@ interface Props {
   entity: CanonicalEntity & ("maid" | "client");
   sectionKey: string;
   recordId: string;
-  /** Current persisted value */
   value: any;
   config: EditorFieldConfig;
-  /** Category used to scope edit_reasons vocab */
   reasonCategory?: EditReasonCategory;
   onSaved?: (field: string, newValue: any) => void;
   onDirtyChange?: (field: string, dirty: boolean) => void;
@@ -46,7 +45,6 @@ export default function InlineFieldEditor({
   const [reasonOpen, setReasonOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
-  // Re-sync draft when external value changes (e.g. parent reloads)
   useEffect(() => { if (!editing) setDraft(value); }, [value, editing]);
 
   const diff = buildDiff({ [config.field]: value }, { [config.field]: draft }, [config.field]);
@@ -54,7 +52,6 @@ export default function InlineFieldEditor({
 
   useEffect(() => { onDirtyChange?.(config.field, dirty); }, [dirty, config.field, onDirtyChange]);
 
-  // Browser-level unsaved-changes guard while this field is being edited
   useEffect(() => {
     if (!editing || !dirty) return;
     const handler = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
@@ -62,17 +59,8 @@ export default function InlineFieldEditor({
     return () => window.removeEventListener("beforeunload", handler);
   }, [editing, dirty]);
 
-  const startEdit = () => {
-    setDraft(value);
-    setError(null);
-    setEditing(true);
-  };
-
-  const cancel = () => {
-    setDraft(value);
-    setError(null);
-    setEditing(false);
-  };
+  const startEdit = () => { setDraft(value); setError(null); setEditing(true); };
+  const cancel = () => { setDraft(value); setError(null); setEditing(false); };
 
   const handleSaveClick = () => {
     if (config.validate) {
@@ -111,20 +99,24 @@ export default function InlineFieldEditor({
   };
 
   const readDisplay = formatReadValue(value, config.input);
+  const isTall = config.input === "textarea" || config.input === "chips";
 
   return (
     <div
       ref={wrapRef}
       className={cn(
-        "group rounded-md px-2 py-1.5 -mx-2 transition-colors",
+        "group relative rounded-md px-2 py-1.5 transition-colors",
+        // Stable outer height so grid rows don't reflow when toggling edit
+        isTall ? "min-h-[84px]" : "min-h-[52px]",
         editing && "bg-muted/30 ring-1 ring-border",
         dirty && !editing && "ring-1 ring-primary/40",
         config.span === 2 ? "sm:col-span-2" : ""
       )}
       onKeyDown={editing ? onKey : undefined}
     >
-      <div className="flex items-center justify-between gap-2 mb-0.5">
-        <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
+      {/* Fixed-height label row — identical in read & edit modes */}
+      <div className="flex items-center justify-between gap-2 h-4">
+        <div className="text-[10px] uppercase tracking-wide text-muted-foreground truncate">
           {config.label}
           {dirty && !editing && (
             <span className="ml-1.5 text-primary normal-case">• pending</span>
@@ -135,49 +127,55 @@ export default function InlineFieldEditor({
             type="button"
             onClick={startEdit}
             aria-label={`Edit ${config.label}`}
-            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-primary p-1 -m-1 rounded"
+            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-primary p-0.5 -m-0.5 rounded"
           >
             <Pencil className="h-3 w-3" />
           </button>
         )}
       </div>
 
-      {!editing ? (
-        <div className="text-sm text-foreground break-words min-h-[20px]">
-          {readDisplay ?? <span className="text-muted-foreground italic">—</span>}
-        </div>
-      ) : (
-        <div className="space-y-1.5">
-          <InlineInputShell
-            config={config}
-            value={draft}
-            onChange={(v) => { setDraft(v); setError(null); }}
-            error={error || undefined}
-          />
-          <div className="flex items-center justify-end gap-1">
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-7 w-7"
-              onClick={cancel}
-              disabled={saving}
-              aria-label="Cancel"
-            >
-              <X className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              size="icon"
-              variant="default"
-              className="h-7 w-7"
-              onClick={handleSaveClick}
-              disabled={saving || !dirty}
-              aria-label="Save"
-            >
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-            </Button>
+      {/* Value/Edit slot — same vertical position in both modes */}
+      <div className="mt-1">
+        {!editing ? (
+          <div className="text-sm text-foreground break-words min-h-[20px]">
+            {readDisplay ?? <span className="text-muted-foreground italic">—</span>}
           </div>
-        </div>
-      )}
+        ) : (
+          <div className={cn("flex gap-1.5", isTall ? "flex-col" : "items-start")}>
+            <div className="flex-1 min-w-0">
+              <InlineInputShell
+                config={config}
+                value={draft}
+                onChange={(v) => { setDraft(v); setError(null); }}
+                error={error || undefined}
+              />
+            </div>
+            <div className={cn("flex items-center gap-1 shrink-0", isTall && "justify-end")}>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7"
+                onClick={cancel}
+                disabled={saving}
+                aria-label="Cancel"
+                tabIndex={-1}
+              >
+                <X className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                size="icon"
+                variant="default"
+                className="h-7 w-7"
+                onClick={handleSaveClick}
+                disabled={saving || !dirty}
+                aria-label="Save"
+              >
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
 
       <EditReasonDialog
         open={reasonOpen}
@@ -192,20 +190,14 @@ export default function InlineFieldEditor({
   );
 }
 
-/**
- * Reuses the existing FieldEditor renderer but hides its outer label
- * (we render our own compact label in the row above) by passing a config
- * with empty label — FieldEditor still renders a tiny label, so we wrap
- * it to suppress visually via CSS.
- */
 function InlineInputShell({
   config, value, onChange, error,
 }: { config: EditorFieldConfig; value: any; onChange: (v: any) => void; error?: string }) {
-  // We pass a stripped-label config so FieldEditor's internal Label isn't
-  // visually duplicated. The wrapper enforces span=1 (parent grid handles span).
+  // Hide FieldEditor's internal label (we render our own compact label above)
+  // and force compact heights so the inline control matches read-mode height.
   const stripped: EditorFieldConfig = { ...config, label: "", span: 1, hint: undefined };
   return (
-    <div className="[&>div>label]:hidden">
+    <div className="[&_label]:hidden [&_input]:h-8 [&_button[role=combobox]]:h-8 [&_textarea]:min-h-[60px] [&_input]:text-sm [&_button[role=combobox]]:text-sm">
       <FieldEditor config={stripped} value={value} onChange={onChange} error={error} changed />
     </div>
   );
