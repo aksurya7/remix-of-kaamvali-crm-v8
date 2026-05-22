@@ -199,7 +199,12 @@ export default function MaidProfile() {
           </CardContent>
         </Card>
 
-        {/* Canonical edit pilot — Personal (identity) section */}
+        {/* Hero + Work & Availability + other sections (old placement on top) */}
+        <div className="mb-3">
+          <DynamicProfile entity={maid} entityType="maid" viewer="internal" canDownloadDocs={canDownloadDocs} excludeSections={["identity"]} />
+        </div>
+
+        {/* Personal Details (inline-editable) — moved BELOW hero/work as requested */}
         <div className="mb-3">
           <SectionEditor
             entity="maid"
@@ -210,10 +215,6 @@ export default function MaidProfile() {
           />
         </div>
 
-        {/* Dynamic profile: remaining sections (identity rendered above via SectionEditor) */}
-        <div className="mb-3">
-          <DynamicProfile entity={maid} entityType="maid" viewer="internal" canDownloadDocs={canDownloadDocs} excludeSections={["identity"]} />
-        </div>
 
 
 
