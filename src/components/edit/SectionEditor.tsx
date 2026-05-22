@@ -5,7 +5,7 @@
 // Future entity sections plug in by registering a SectionEditConfig in
 // src/lib/edit/sectionFieldConfigs.ts — no new component required.
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,8 +16,9 @@ import { getSectionConfig } from "@/lib/edit/sectionFieldConfigs";
 import type { CanonicalEntity } from "@/lib/edit/editEngine";
 import FieldEditor from "./FieldEditor";
 import EditReasonDialog from "./EditReasonDialog";
-import { useState } from "react";
+
 import { formatReadValue } from "@/lib/edit/readFormat";
+
 
 interface Props {
   entity: CanonicalEntity & ("maid" | "client");
