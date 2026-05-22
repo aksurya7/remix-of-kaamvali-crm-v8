@@ -1,0 +1,161 @@
+// PHASE EDIT.1 — Field-level input renderer (pilot)
+// Drives input UI from EditorFieldConfig. Pulls vocab options on demand.
+
+import { useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
+import { X } from "lucide-react";
+import type { EditorFieldConfig } from "@/lib/edit/sectionFieldConfigs";
+
+interface Props {
+  config: EditorFieldConfig;
+  value: any;
+  onChange: (v: any) => void;
+  error?: string;
+  /** Visually mark this field as changed (dirty) */
+  changed?: boolean;
+}
+
+export default function FieldEditor({ config, value, onChange, error, changed }: Props) {
+  const [vocabOptions, setVocabOptions] = useState<{ value: string; label: string }[]>(config.options || []);
+
+  useEffect(() => {
+    if (!config.vocabSource) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await (supabase.from as any)(config.vocabSource)
+        .select("id, name")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true });
+      if (cancelled || !data) return;
+      setVocabOptions(data.map((r: any) => ({ value: r.name, label: r.name })));
+    })();
+    return () => { cancelled = true; };
+  }, [config.vocabSource]);
+
+  const wrapperClass = cn(
+    "space-y-1",
+    config.span === 2 ? "sm:col-span-2" : ""
+  );
+
+  const inputClass = cn(
+    "transition-colors",
+    changed && "border-primary ring-1 ring-primary/30",
+    error && "border-destructive ring-1 ring-destructive/30"
+  );
+
+  return (
+    <div className={wrapperClass}>
+      <Label className="text-[11px] uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
+        {config.label}
+        {changed && <span className="text-[9px] font-normal text-primary normal-case">• edited</span>}
+      </Label>
+
+      {config.input === "text" && (
+        <Input
+          value={value ?? ""}
+          onChange={(e) => onChange(e.target.value)}
+          className={inputClass}
+        />
+      )}
+
+      {config.input === "number" && (
+        <Input
+          type="number"
+          value={value ?? ""}
+          onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+          className={inputClass}
+        />
+      )}
+
+      {config.input === "date" && (
+        <Input
+          type="date"
+          value={value ? String(value).slice(0, 10) : ""}
+          onChange={(e) => onChange(e.target.value || null)}
+          className={inputClass}
+        />
+      )}
+
+      {config.input === "textarea" && (
+        <Textarea
+          value={value ?? ""}
+          onChange={(e) => onChange(e.target.value)}
+          className={inputClass}
+          rows={3}
+        />
+      )}
+
+      {config.input === "boolean" && (
+        <div className="flex items-center gap-2 h-9">
+          <Switch checked={!!value} onCheckedChange={onChange} />
+          <span className="text-xs text-muted-foreground">{value ? "Yes" : "No"}</span>
+        </div>
+      )}
+
+      {config.input === "select" && (
+        <Select value={value ?? ""} onValueChange={(v) => onChange(v || null)}>
+          <SelectTrigger className={inputClass}>
+            <SelectValue placeholder="Select…" />
+          </SelectTrigger>
+          <SelectContent>
+            {vocabOptions.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+
+      {config.input === "chips" && (
+        <ChipsInput value={value} onChange={onChange} className={inputClass} />
+      )}
+
+      {config.hint && !error && (
+        <p className="text-[10px] text-muted-foreground">{config.hint}</p>
+      )}
+      {error && <p className="text-[10px] text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+function ChipsInput({ value, onChange, className }: { value: any; onChange: (v: string[]) => void; className?: string }) {
+  const list: string[] = Array.isArray(value) ? value : [];
+  const [draft, setDraft] = useState("");
+  const add = () => {
+    const v = draft.trim();
+    if (!v || list.includes(v)) { setDraft(""); return; }
+    onChange([...list, v]);
+    setDraft("");
+  };
+  const remove = (v: string) => onChange(list.filter((x) => x !== v));
+
+  return (
+    <div className={cn("rounded-md border bg-background px-2 py-1.5 flex flex-wrap items-center gap-1.5", className)}>
+      {list.map((v) => (
+        <Badge key={v} variant="secondary" className="gap-1 pl-2 pr-1 font-normal">
+          {v}
+          <button type="button" onClick={() => remove(v)} className="hover:text-destructive">
+            <X className="h-3 w-3" />
+          </button>
+        </Badge>
+      ))}
+      <input
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(); }
+          else if (e.key === "Backspace" && !draft && list.length) remove(list[list.length - 1]);
+        }}
+        onBlur={add}
+        placeholder={list.length ? "" : "Add…"}
+        className="flex-1 min-w-[60px] bg-transparent text-sm outline-none"
+      />
+    </div>
+  );
+}

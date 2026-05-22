@@ -20,6 +20,8 @@ interface DynamicProfileProps {
   canDownloadDocs?: boolean;
   /** Brand color (hex/CSS) sourced from company_settings.primary_color — used for client view accents. */
   brandColor?: string;
+  /** Section keys to suppress (e.g. when a canonical SectionEditor renders them externally). */
+  excludeSections?: string[];
 }
 
 export default function DynamicProfile({
@@ -28,6 +30,7 @@ export default function DynamicProfile({
   viewer = "internal",
   canDownloadDocs = true,
   brandColor,
+  excludeSections,
 }: DynamicProfileProps) {
   const { sections, loading } = useProfileConfig(entityType, viewer);
   const { dbSkills } = useSkills();
@@ -45,7 +48,8 @@ export default function DynamicProfile({
   if (!entity) return null;
 
   const couple = entityType === "maid" && isCouple(entity);
-  const renderable = sections.filter((s) => s.section_key !== "hero");
+  const excluded = new Set([...(excludeSections || []), "hero"]);
+  const renderable = sections.filter((s) => !excluded.has(s.section_key));
 
   // CLIENT viewer → light-themed, premium, separate cards per section
   if (viewer === "client") {
