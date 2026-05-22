@@ -153,9 +153,13 @@ export default function MaidProfile() {
               <SelectItem value="on_hold">⏸️ On Hold</SelectItem>
             </SelectContent>
           </Select>
-          <Button size="sm" variant="outline" onClick={() => navigate(`/maid/${id}/edit`)}>
-            <Edit className="mr-1 h-3 w-3" /> Edit
-          </Button>
+          {/* PHASE EDIT.2 — Legacy edit route deprecated; admin-only fallback only.
+              Inline canonical editing is now the primary path. */}
+          {isAdmin && (
+            <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground" onClick={() => navigate(`/maid/${id}/edit`)} title="Legacy editor (deprecated)">
+              <Edit className="mr-1 h-3 w-3" /> Legacy
+            </Button>
+          )}
           <Button size="sm" variant="outline" onClick={() => setLogOpen(true)}>
             <History className="mr-1 h-3 w-3" /> History
           </Button>
