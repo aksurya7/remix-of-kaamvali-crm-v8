@@ -54,6 +54,14 @@ export default function InlineFieldEditor({
 
   useEffect(() => { onDirtyChange?.(config.field, dirty); }, [dirty, config.field, onDirtyChange]);
 
+  // Browser-level unsaved-changes guard while this field is being edited
+  useEffect(() => {
+    if (!editing || !dirty) return;
+    const handler = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [editing, dirty]);
+
   const startEdit = () => {
     setDraft(value);
     setError(null);
