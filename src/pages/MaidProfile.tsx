@@ -26,6 +26,7 @@ import ShareHistoryPanel from "@/components/shared/ShareHistoryPanel";
 import BlacklistDialog from "@/components/shared/BlacklistDialog";
 import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 import DynamicProfile from "@/components/profile/DynamicProfile";
+import SectionEditor from "@/components/edit/SectionEditor";
 
 import { useTheme } from "@/components/ThemeProvider";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -198,10 +199,22 @@ export default function MaidProfile() {
           </CardContent>
         </Card>
 
-        {/* Dynamic profile: hero, identity, skills (grouped), cook details, documents, etc. */}
+        {/* Canonical edit pilot — Personal (identity) section */}
         <div className="mb-3">
-          <DynamicProfile entity={maid} entityType="maid" viewer="internal" canDownloadDocs={canDownloadDocs} />
+          <SectionEditor
+            entity="maid"
+            sectionKey="identity"
+            recordId={maid.id}
+            record={maid as any}
+            onSaved={(next) => setMaid(next as any)}
+          />
         </div>
+
+        {/* Dynamic profile: remaining sections (identity rendered above via SectionEditor) */}
+        <div className="mb-3">
+          <DynamicProfile entity={maid} entityType="maid" viewer="internal" canDownloadDocs={canDownloadDocs} excludeSections={["identity"]} />
+        </div>
+
 
 
         <Card className="mb-3">
