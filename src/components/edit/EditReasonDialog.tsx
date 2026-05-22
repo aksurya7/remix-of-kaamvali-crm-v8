@@ -1,13 +1,15 @@
-// PHASE EDIT.1 — Mandatory reason capture before commit (pilot)
+// PHASE EDIT.1A — DB-driven reason capture before commit
+// Replaces the static EDIT_REASON_PRESETS list with vocabulary loaded from
+// the `edit_reasons` table. Honors `requires_note` per reason.
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { EDIT_REASON_PRESETS } from "@/lib/edit/sectionFieldConfigs";
+import { useEditReasons, type EditReasonCategory } from "@/hooks/useEditReasons";
 import type { FieldChange } from "@/lib/edit/editEngine";
 
 interface Props {
@@ -15,23 +17,36 @@ interface Props {
   changes: FieldChange[];
   fieldLabelMap: Record<string, string>;
   saving?: boolean;
+  /** Vocab category — defaults to "general". */
+  category?: EditReasonCategory;
   onCancel: () => void;
   onConfirm: (reason: string, note: string) => void;
 }
 
 export default function EditReasonDialog({
-  open, changes, fieldLabelMap, saving, onCancel, onConfirm,
+  open, changes, fieldLabelMap, saving, category = "general", onCancel, onConfirm,
 }: Props) {
-  const [reason, setReason] = useState(EDIT_REASON_PRESETS[0]);
+  const { reasons, loading } = useEditReasons(category);
+  const [reasonId, setReasonId] = useState<string>("");
   const [note, setNote] = useState("");
 
-  const canSave = !!reason && (reason !== "Other" || note.trim().length > 0);
+  // Default-pick the first reason once the list loads / dialog opens
+  useEffect(() => {
+    if (open && reasons.length && !reasonId) setReasonId(reasons[0].id);
+  }, [open, reasons, reasonId]);
+
+  // Reset on close
+  useEffect(() => { if (!open) { setReasonId(""); setNote(""); } }, [open]);
+
+  const selected = useMemo(() => reasons.find((r) => r.id === reasonId), [reasons, reasonId]);
+  const noteRequired = !!selected?.requires_note;
+  const canSave = !!selected && (!noteRequired || note.trim().length > 0);
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onCancel(); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Reason for changes</DialogTitle>
+          <DialogTitle>Reason for change</DialogTitle>
           <DialogDescription>
             {changes.length} field{changes.length === 1 ? "" : "s"} will be updated and logged.
           </DialogDescription>
@@ -51,11 +66,13 @@ export default function EditReasonDialog({
 
           <div className="space-y-1.5">
             <Label className="text-xs">Reason *</Label>
-            <Select value={reason} onValueChange={setReason}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+            <Select value={reasonId} onValueChange={setReasonId} disabled={loading || saving}>
+              <SelectTrigger><SelectValue placeholder={loading ? "Loading…" : "Select a reason"} /></SelectTrigger>
               <SelectContent>
-                {EDIT_REASON_PRESETS.map((r) => (
-                  <SelectItem key={r} value={r}>{r}</SelectItem>
+                {reasons.map((r) => (
+                  <SelectItem key={r.id} value={r.id}>
+                    {r.label}{r.requires_note ? " *" : ""}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -63,11 +80,11 @@ export default function EditReasonDialog({
 
           <div className="space-y-1.5">
             <Label className="text-xs">
-              Note {reason === "Other" ? "*" : "(optional)"}
+              Note {noteRequired ? "*" : "(optional)"}
             </Label>
             <Textarea
               rows={2}
-              placeholder="Any extra context for the audit log…"
+              placeholder={noteRequired ? "A note is required for this reason…" : "Any extra context for the audit log…"}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -76,8 +93,11 @@ export default function EditReasonDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={onCancel} disabled={saving}>Cancel</Button>
-          <Button disabled={!canSave || saving} onClick={() => onConfirm(reason, note.trim())}>
-            {saving ? "Saving…" : "Save changes"}
+          <Button
+            disabled={!canSave || saving}
+            onClick={() => selected && onConfirm(selected.label, note.trim())}
+          >
+            {saving ? "Saving…" : "Save change"}
           </Button>
         </DialogFooter>
       </DialogContent>

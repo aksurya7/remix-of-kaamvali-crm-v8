@@ -524,7 +524,8 @@ function WorkTypesManager() {
   return <FlatManager title="Work Types" emoji="⏰" items={workTypes} loading={loading} onAdd={add} onUpdate={update} onRemove={remove} extraFields={[{ placeholder: "Key (e.g. part_time)", key: "key" }]} />;
 }
 
-// ── Main export ───────────────────────────────────────
+import EditReasonsManager from "./EditReasonsManager";
+
 export default function GlobalModulesManager() {
   return (
     <Tabs defaultValue="services">
@@ -533,12 +534,14 @@ export default function GlobalModulesManager() {
         <TabsTrigger value="religions">🙏 Religions</TabsTrigger>
         <TabsTrigger value="genders">👤 Genders</TabsTrigger>
         <TabsTrigger value="work_types">⏰ Work Types</TabsTrigger>
+        <TabsTrigger value="edit_reasons">📝 Edit Reasons</TabsTrigger>
       </TabsList>
 
       <TabsContent value="services"><ServicesManager /></TabsContent>
       <TabsContent value="religions"><ReligionsManager /></TabsContent>
       <TabsContent value="genders"><GendersManager /></TabsContent>
       <TabsContent value="work_types"><WorkTypesManager /></TabsContent>
+      <TabsContent value="edit_reasons"><EditReasonsManager /></TabsContent>
     </Tabs>
   );
 }
