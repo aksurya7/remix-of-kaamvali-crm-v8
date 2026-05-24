@@ -204,30 +204,15 @@ export default function MaidProfile() {
           </CardContent>
         </Card>
 
-        {/* PHASE EDIT.2 — Canonical inline-editable hero */}
-        <div className="mb-3">
-          <EditableProfileHero maid={maid} onSaved={(next) => setMaid(next as any)} />
-        </div>
-
-        {/* PHASE EDIT.2 — Canonical inline-editable sections.
-            Hero + these five SectionEditors cover ALL flat fields on the maids table.
-            Complex blocks (skills, couple, documents) still render via DynamicProfile below. */}
-        <div className="mb-3 space-y-3">
-          <SectionEditor entity="maid" sectionKey="identity" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
-          <SectionEditor entity="maid" sectionKey="work"     recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
-          <SectionEditor entity="maid" sectionKey="address"  recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
-          <SectionEditor entity="maid" sectionKey="lead"     recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
-          <SectionEditor entity="maid" sectionKey="ops"      recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
-        </div>
-
-        {/* Read-only complex blocks (skills, couple, documents) — not yet migrated to canonical engine. */}
+        {/* Original profile layout — single DynamicProfile card with built-in hero + all sections.
+            Canonical inline-edit primitives (EditableProfileHero / SectionEditor) remain in the
+            codebase for the next migration pass but are not mounted here to keep the original UX. */}
         <div className="mb-3">
           <DynamicProfile
             entity={maid}
             entityType="maid"
             viewer="internal"
             canDownloadDocs={canDownloadDocs}
-            excludeSections={["identity", "work", "address", "lead"]}
           />
         </div>
 
