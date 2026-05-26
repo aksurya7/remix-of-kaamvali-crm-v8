@@ -322,6 +322,14 @@ export default function MaidProfile() {
             <MessageCircle className="mr-1 h-4 w-4" /> Hire via WhatsApp
           </Button>
         </div>
+
+        {/* History — kept at the very bottom so it never pushes profile content. Paginated. */}
+        {showHistory && (
+          <div className="pb-6">
+            <ChangeLogPanel entityType="maid" entityId={maid.id} title={`Change History — ${maid.name}`} />
+          </div>
+        )}
+        </div>
       </div>
 
       
