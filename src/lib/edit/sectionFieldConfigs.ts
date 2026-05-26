@@ -353,6 +353,95 @@ export const maidOpsSectionConfig: SectionEditConfig = {
 };
 
 /* ──────────────────────────────────────────────────────────────────────── */
+/* Maid → Availability Lifecycle (Phase 1)                                  */
+/* ──────────────────────────────────────────────────────────────────────── */
+
+const AVAILABILITY_STATES = [
+  { value: "available_now",  label: "✅ Available Now" },
+  { value: "future",         label: "📆 Future (specific date)" },
+  { value: "on_job",         label: "💼 Currently On Job" },
+  { value: "notice_period",  label: "⏳ Notice Period" },
+  { value: "gaav",           label: "🏡 Gaav Gayi" },
+  { value: "unreachable",    label: "📵 Unreachable" },
+  { value: "not_interested", label: "🚫 Not Interested" },
+];
+
+const STATES_REQUIRING_DATE_AND_REASON = new Set(["future", "on_job", "notice_period", "gaav"]);
+
+/** Mirrors the DB validation trigger so the user sees the error before save. */
+const availabilityStateValidator: Validator = (v, all) => {
+  if (!v) return null;
+  if (STATES_REQUIRING_DATE_AND_REASON.has(String(v))) {
+    if (!all.available_from) return "Pick an Available-From date for this state";
+    if (!all.availability_reason_id) return "Pick an availability reason for this state";
+  }
+  return null;
+};
+
+const availabilityFromValidator: Validator = (v, all) => {
+  const state = all.availability_state;
+  if (STATES_REQUIRING_DATE_AND_REASON.has(String(state)) && !v) {
+    return "Required when state is Future / On Job / Notice / Gaav";
+  }
+  return null;
+};
+
+const availabilityReasonValidator: Validator = (v, all) => {
+  const state = all.availability_state;
+  if (STATES_REQUIRING_DATE_AND_REASON.has(String(state)) && !v) {
+    return "Required when state is Future / On Job / Notice / Gaav";
+  }
+  return null;
+};
+
+export const maidAvailabilitySectionConfig: SectionEditConfig = {
+  entity: "maid",
+  sectionKey: "availability",
+  title: "Availability Lifecycle",
+  description: "Operational state, return date and caller follow-up.",
+  fields: [
+    {
+      field: "availability_state",
+      label: "Availability State",
+      input: "select",
+      span: 2,
+      options: AVAILABILITY_STATES,
+      validate: availabilityStateValidator,
+    },
+    {
+      field: "available_from",
+      label: "Available From",
+      input: "date",
+      validate: availabilityFromValidator,
+      hint: "Date she will actually be available to start",
+    },
+    {
+      field: "next_followup_date",
+      label: "Next Follow-up Date",
+      input: "date",
+      hint: "Auto-computed from state; override if needed",
+    },
+    {
+      field: "availability_reason_id",
+      label: "Availability Reason",
+      input: "select",
+      vocabSource: "edit_reasons",
+      vocabFilter: { category: "availability" },
+      vocabValueField: "id",
+      vocabLabelField: "label",
+      validate: availabilityReasonValidator,
+    },
+    {
+      field: "availability_note",
+      label: "Note",
+      input: "textarea",
+      span: 2,
+      hint: "Free-text context (e.g. 'said she'll call back after Diwali')",
+    },
+  ],
+};
+
+/* ──────────────────────────────────────────────────────────────────────── */
 /* Client → Identity & Contact                                              */
 /* ──────────────────────────────────────────────────────────────────────── */
 
