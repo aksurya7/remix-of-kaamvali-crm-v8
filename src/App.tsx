@@ -35,6 +35,8 @@ const PendingApproval = lazy(() => import("./pages/PendingApproval"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const MatchEnginePage = lazy(() => import("./pages/MatchEnginePage"));
 const Contracts = lazy(() => import("./pages/Contracts"));
+const ContractProfile = lazy(() => import("./pages/ContractProfile"));
+
 const Explorer = lazy(() => import("./pages/Explorer"));
 const Tasks = lazy(() => import("./pages/Tasks"));
 const Replacements = lazy(() => import("./pages/Replacements"));
@@ -80,6 +82,8 @@ const App = () => (
                   <Route path="/admin/trash" element={<ProtectedRoute><TrashBin /></ProtectedRoute>} />
                   <Route path="/match-engine" element={<ProtectedRoute><MatchEnginePage /></ProtectedRoute>} />
                   <Route path="/contracts" element={<ProtectedRoute><Contracts /></ProtectedRoute>} />
+                  <Route path="/contract/:id" element={<ProtectedRoute><ContractProfile /></ProtectedRoute>} />
+
                   <Route path="/explorer" element={<ProtectedRoute><Explorer /></ProtectedRoute>} />
                   <Route path="/tasks" element={<ProtectedRoute><Tasks /></ProtectedRoute>} />
                   <Route path="/replacements" element={<ProtectedRoute><Replacements /></ProtectedRoute>} />

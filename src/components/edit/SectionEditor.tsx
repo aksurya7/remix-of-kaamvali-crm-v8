@@ -11,7 +11,7 @@ import InlineFieldEditor from "./InlineFieldEditor";
 import { Badge } from "@/components/ui/badge";
 
 interface Props {
-  entity: CanonicalEntity & ("maid" | "client");
+  entity: CanonicalEntity;
   sectionKey: string;
   recordId: string;
   record: Record<string, any>;
@@ -19,7 +19,7 @@ interface Props {
 }
 
 export default function SectionEditor({ entity, sectionKey, recordId, record, onSaved }: Props) {
-  const config = getSectionConfig(entity, sectionKey);
+  const config = getSectionConfig(entity as any, sectionKey);
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
   const dirtyCount = Object.values(dirty).filter(Boolean).length;
 

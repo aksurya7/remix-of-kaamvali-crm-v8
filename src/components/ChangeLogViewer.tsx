@@ -5,14 +5,16 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
 
 interface Props {
-  entityType: "maid" | "client";
+  entityType: "maid" | "client" | "contract" | "requirement";
   entityId: string;
-  entityName: string;
+  entityName?: string;
   open: boolean;
-  onClose: () => void;
+  onClose?: () => void;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export default function ChangeLogViewer({ entityType, entityId, entityName, open, onClose }: Props) {
+export default function ChangeLogViewer({ entityType, entityId, entityName, open, onClose, onOpenChange }: Props) {
+
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -32,10 +34,11 @@ export default function ChangeLogViewer({ entityType, entityId, entityName, open
   }, [open, entityType, entityId]);
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+    <Dialog open={open} onOpenChange={(o) => { onOpenChange?.(o); if (!o) onClose?.(); }}>
       <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Change History — {entityName}</DialogTitle>
+          <DialogTitle>Change History{entityName ? ` — ${entityName}` : ""}</DialogTitle>
+
           <DialogDescription>{logs.length} change(s) recorded</DialogDescription>
         </DialogHeader>
         {loading ? (

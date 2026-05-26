@@ -368,11 +368,12 @@ export default function Contracts() {
                       >
                         <Download className="h-3.5 w-3.5" />
                       </Button>
-                      <Link to={`/client/${c.client_id}`}>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" title="View Client">
+                      <Link to={`/contract/${c.id}`}>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Open Contract">
                           <Eye className="h-3.5 w-3.5" />
                         </Button>
                       </Link>
+
                     </div>
                   </div>
                 </CardContent>
