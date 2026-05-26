@@ -362,7 +362,7 @@ export const clientAddressSectionConfig: SectionEditConfig = {
     { field: "address_area", label: "Area", input: "text" },
     { field: "address_city", label: "City", input: "select", vocabSource: "cities" },
     { field: "address_state", label: "State", input: "text" },
-    { field: "address_pincode", label: "Pincode", input: "text" },
+    { field: "address_pincode", label: "Pincode", input: "text", validate: pincode6 },
   ],
 };
 
