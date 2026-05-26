@@ -27,6 +27,7 @@ import BlacklistDialog from "@/components/shared/BlacklistDialog";
 import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 import DynamicProfile from "@/components/profile/DynamicProfile";
 import SectionEditor from "@/components/edit/SectionEditor";
+import MaidContactsCard from "@/components/edit/MaidContactsCard";
 import AvailabilityTimeline from "@/components/edit/AvailabilityTimeline";
 import AvailabilityCard from "@/components/edit/AvailabilityCard";
 
@@ -219,6 +220,7 @@ export default function MaidProfile() {
           <SectionEditor entity="maid" sectionKey="address" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
           <SectionEditor entity="maid" sectionKey="lead" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
           <SectionEditor entity="maid" sectionKey="ops" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <MaidContactsCard maidId={maid.id} maidName={maid.name} maidPhone={maid.phone} />
         </div>
 
         {/* Availability lifecycle history — live, separate from generic change log. */}
