@@ -14,7 +14,7 @@ import FloatingChatButton from "@/components/layout/FloatingChatButton";
 const Login = lazy(() => import("./pages/Login"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Register = lazy(() => import("./pages/Register"));
-const EditMaid = lazy(() => import("./pages/EditMaid"));
+// EditMaid page removed — Phase B canonical inline editing
 const MaidList = lazy(() => import("./pages/MaidList"));
 const MaidProfile = lazy(() => import("./pages/MaidProfile"));
 const Clients = lazy(() => import("./pages/Clients"));
@@ -66,7 +66,7 @@ const App = () => (
                   <Route path="/register" element={<ProtectedRoute><Register /></ProtectedRoute>} />
                   <Route path="/maids" element={<ProtectedRoute><MaidList /></ProtectedRoute>} />
                   <Route path="/maid/:id" element={<ProtectedRoute><MaidProfile /></ProtectedRoute>} />
-                  <Route path="/maid/:id/edit" element={<ProtectedRoute><EditMaid /></ProtectedRoute>} />
+                  {/* /maid/:id/edit removed — inline editing on /maid/:id */}
                   <Route path="/clients" element={<ProtectedRoute><Clients /></ProtectedRoute>} />
                   <Route path="/client/:id" element={<ProtectedRoute><ClientProfile /></ProtectedRoute>} />
                   <Route path="/chat" element={<ProtectedRoute><ChatAssistant /></ProtectedRoute>} />
