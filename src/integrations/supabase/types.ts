@@ -1508,6 +1508,8 @@ export type Database = {
       maids: {
         Row: {
           aadhaar_number: string | null
+          acceptable_work_hours: string[]
+          acceptable_work_types: string[]
           acquisition_cost: number | null
           address_area: string | null
           address_building: string | null
@@ -1598,6 +1600,8 @@ export type Database = {
         }
         Insert: {
           aadhaar_number?: string | null
+          acceptable_work_hours?: string[]
+          acceptable_work_types?: string[]
           acquisition_cost?: number | null
           address_area?: string | null
           address_building?: string | null
@@ -1688,6 +1692,8 @@ export type Database = {
         }
         Update: {
           aadhaar_number?: string | null
+          acceptable_work_hours?: string[]
+          acceptable_work_types?: string[]
           acquisition_cost?: number | null
           address_area?: string | null
           address_building?: string | null
