@@ -393,7 +393,7 @@ export default function Clients() {
                         )}
                         {visibleCols.has("actions") && (
                           <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-                            <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => navigate(`/clients/${client.id}`)} title="Open profile to edit">
+                            <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => navigate(`/client/${client.id}`)} title="Open profile to edit">
                               <Edit className="h-3 w-3" />
                             </Button>
                             <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-destructive" onClick={() => setDeleteTarget({ id: client.id, name: client.client_name })}>
