@@ -208,15 +208,17 @@ export const maidPersonalSectionConfig: SectionEditConfig = {
       hint: "Press Enter to add a language",
     },
     {
+      field: "phone",
+      label: "Phone",
+      input: "text",
+      validate: compose(phone10, phoneDuplicate),
+      hint: "10 digits — checked against maids & clients",
+    },
+    {
       field: "aadhaar_number",
       label: "Aadhaar No.",
       input: "text",
-      validate: (v) => {
-        if (!v) return null;
-        const digits = String(v).replace(/\D/g, "");
-        if (digits.length !== 12) return "Aadhaar must be 12 digits";
-        return null;
-      },
+      validate: compose(aadhaar12, aadhaarDuplicate),
     },
   ],
 };
