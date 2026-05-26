@@ -140,14 +140,15 @@ export default function ContractProfile() {
         </Card>
 
         {/* Inline-editable sections */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
           <SectionEditor entity="contract" sectionKey="terms" recordId={contract.id} record={contract} onSaved={(next) => setContract({ ...contract, ...next })} />
           <SectionEditor entity="contract" sectionKey="financial" recordId={contract.id} record={contract} onSaved={(next) => setContract({ ...contract, ...next })} />
           <SectionEditor entity="contract" sectionKey="replacement" recordId={contract.id} record={contract} onSaved={(next) => setContract({ ...contract, ...next })} />
         </div>
 
+        {/* History at very bottom, paginated. */}
         {showHistory && (
-          <div className="mt-2">
+          <div className="mt-4 pb-6">
             <ChangeLogPanel entityType="contract" entityId={contract.id} title="Contract Change History" />
           </div>
         )}
