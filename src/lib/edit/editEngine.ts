@@ -143,10 +143,17 @@ export async function saveEntityChanges(
   const patch: Record<string, any> = {};
   for (const c of changes) patch[c.field] = c.newValue;
 
-  const { data, error } = await (supabase.from as any)(table)
-    .update(patch)
-    .eq("id", ctx.recordId)
-    .select("id");
+  // Stamp availability_updated_by when any availability lifecycle field is edited
+  // (DB trigger handles availability_updated_at).
+  if (ctx.entity === "maid") {
+    const AVAIL_FIELDS = new Set([
+      "availability_state","available_from","next_followup_date",
+      "availability_reason_id","availability_note","available_now",
+    ]);
+    if (changes.some((c) => AVAIL_FIELDS.has(c.field))) {
+      patch.availability_updated_by = ctx.changedBy || "Admin";
+    }
+  }
   if (error) return { ok: false, changes, error: error.message };
   if (!data || data.length === 0) {
     return {
