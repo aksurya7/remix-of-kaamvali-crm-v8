@@ -130,8 +130,18 @@ export async function saveEntityChanges(
   const patch: Record<string, any> = {};
   for (const c of changes) patch[c.field] = c.newValue;
 
-  const { error } = await (supabase.from as any)(table).update(patch).eq("id", ctx.recordId);
+  const { data, error } = await (supabase.from as any)(table)
+    .update(patch)
+    .eq("id", ctx.recordId)
+    .select("id");
   if (error) return { ok: false, changes, error: error.message };
+  if (!data || data.length === 0) {
+    return {
+      ok: false,
+      changes,
+      error: "Save blocked — no rows updated (likely permission/RLS issue). Please sign in and retry.",
+    };
+  }
 
   await logEntityChanges(ctx, changes);
   return { ok: true, changes };
