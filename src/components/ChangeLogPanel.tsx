@@ -77,6 +77,21 @@ export default function ChangeLogPanel({ entityType, entityId, title, limit = 50
       })
     : logs;
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paged = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  useEffect(() => { setPage(1); }, [q]);
+        const needle = q.toLowerCase();
+        return (
+          (l.field_name || "").toLowerCase().includes(needle) ||
+          (l.reason || "").toLowerCase().includes(needle) ||
+          (l.old_value || "").toLowerCase().includes(needle) ||
+          (l.new_value || "").toLowerCase().includes(needle) ||
+          (l.changed_by || "").toLowerCase().includes(needle)
+        );
+      })
+    : logs;
+
   return (
     <Card>
       <CardContent className="p-4">
