@@ -749,6 +749,7 @@ export const SECTION_EDIT_CONFIGS: Record<string, SectionEditConfig> = {
   "maid:address": maidAddressSectionConfig,
   "maid:lead": maidLeadSectionConfig,
   "maid:ops": maidOpsSectionConfig,
+  "maid:availability": maidAvailabilitySectionConfig,
   "client:identity": clientIdentitySectionConfig,
   "client:address": clientAddressSectionConfig,
   "client:lead": clientLeadSectionConfig,
