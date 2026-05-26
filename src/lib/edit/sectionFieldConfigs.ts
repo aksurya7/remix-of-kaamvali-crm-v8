@@ -137,6 +137,7 @@ export type EditorInputType =
   | "text"
   | "number"
   | "select"
+  | "multi_select"
   | "boolean"
   | "date"
   | "chips"
