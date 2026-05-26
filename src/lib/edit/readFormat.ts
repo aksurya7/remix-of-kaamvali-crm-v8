@@ -5,7 +5,9 @@ export function formatReadValue(value: any, input: EditorInputType): string | nu
   if (value == null || value === "") return null;
   switch (input) {
     case "boolean": return value ? "Yes" : "No";
-    case "chips":   return Array.isArray(value) ? value.join(", ") : String(value);
+    case "chips":
+    case "multi_select":
+      return Array.isArray(value) ? value.join(", ") : String(value);
     case "date": {
       try { return new Date(value).toLocaleDateString(); } catch { return String(value); }
     }
