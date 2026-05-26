@@ -19,6 +19,35 @@ const emailFormat: Validator = (v) => {
   return EMAIL_RE.test(String(v).trim()) ? null : "Enter a valid email";
 };
 
+/** Async cross-table duplicate email check (maids + clients), excluding self. */
+const emailDuplicate: Validator = async (v, _all, ctx) => {
+  if (!v) return null;
+  const e = String(v).trim().toLowerCase();
+  if (!EMAIL_RE.test(e)) return null;
+  const selfId = ctx?.recordId;
+  const [maidRes, clientRes] = await Promise.all([
+    supabase.from("maids").select("id, name").ilike("email", e).is("deleted_at", null).limit(3),
+    supabase.from("clients").select("id, client_name").ilike("email", e).is("deleted_at", null).limit(3),
+  ]);
+  const maidHit = (maidRes.data || []).find((r: any) => r.id !== selfId);
+  if (maidHit) return `Email already used by maid: ${(maidHit as any).name}`;
+  const clientHit = (clientRes.data || []).find((r: any) => r.id !== selfId);
+  if (clientHit) return `Email already used by client: ${(clientHit as any).client_name}`;
+  return null;
+};
+
+/** Alternate phone: format check + duplicate against primary phones across tables. */
+const altPhoneDuplicate: Validator = async (v, all, ctx) => {
+  if (!v) return null;
+  const d = String(v).replace(/\D/g, "");
+  if (d.length !== 10) return null;
+  // also block if it equals the record's own primary phone
+  if (all?.phone && String(all.phone).replace(/\D/g, "") === d) {
+    return "Alternate phone cannot be same as primary phone";
+  }
+  return phoneDuplicate(d, all, ctx);
+};
+
 const pincode6: Validator = (v) => {
   if (!v) return null;
   return /^\d{6}$/.test(String(v).trim()) ? null : "Pincode must be 6 digits";
