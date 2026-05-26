@@ -525,6 +525,7 @@ function WorkTypesManager() {
 }
 
 import EditReasonsManager from "./EditReasonsManager";
+import ContactRelationshipsManager from "./ContactRelationshipsManager";
 
 export default function GlobalModulesManager() {
   return (
@@ -535,6 +536,7 @@ export default function GlobalModulesManager() {
         <TabsTrigger value="genders">👤 Genders</TabsTrigger>
         <TabsTrigger value="work_types">⏰ Work Types</TabsTrigger>
         <TabsTrigger value="edit_reasons">📝 Edit Reasons</TabsTrigger>
+        <TabsTrigger value="contact_relationships">👨‍👩‍👧 Contact Relationships</TabsTrigger>
       </TabsList>
 
       <TabsContent value="services"><ServicesManager /></TabsContent>
@@ -542,6 +544,7 @@ export default function GlobalModulesManager() {
       <TabsContent value="genders"><GendersManager /></TabsContent>
       <TabsContent value="work_types"><WorkTypesManager /></TabsContent>
       <TabsContent value="edit_reasons"><EditReasonsManager /></TabsContent>
+      <TabsContent value="contact_relationships"><ContactRelationshipsManager /></TabsContent>
     </Tabs>
   );
 }
