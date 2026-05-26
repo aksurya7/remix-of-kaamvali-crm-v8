@@ -149,6 +149,12 @@ export interface EditorFieldConfig {
   input: EditorInputType;
   /** Vocab table name (matches useGlobalData) — for select/chips */
   vocabSource?: string;
+  /** Optional column filter applied to vocab query (e.g. { category: "availability" }) */
+  vocabFilter?: Record<string, any>;
+  /** Column to use as the option value (default "name"). Use "id" for FK selects. */
+  vocabValueField?: string;
+  /** Column to use as the option label (default "name"). */
+  vocabLabelField?: string;
   /** Static options fallback */
   options?: { value: string; label: string }[];
   /** Per-field validator */
