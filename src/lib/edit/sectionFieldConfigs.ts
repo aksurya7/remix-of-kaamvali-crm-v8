@@ -366,28 +366,6 @@ export const clientIdentitySectionConfig: SectionEditConfig = {
       hint: "10 digits — checked against maids & clients",
     },
     { field: "email", label: "Email", input: "text", validate: compose(emailFormat, emailDuplicate) },
-
-/* ──────────────────────────────────────────────────────────────────────── */
-/* Client → Identity & Contact                                              */
-/* ──────────────────────────────────────────────────────────────────────── */
-
-export const clientIdentitySectionConfig: SectionEditConfig = {
-  entity: "client",
-  sectionKey: "identity",
-  title: "Identity & Contact",
-  description: "Client name, phone and personal details.",
-  fields: [
-    { field: "client_name", label: "Client Name", input: "text", span: 2,
-      validate: (v) => (!v || !String(v).trim() ? "Name is required" : null) },
-    { field: "phone", label: "Phone", input: "text",
-      validate: compose(
-        (v) => (!v ? "Phone is required" : null),
-        phone10,
-        phoneDuplicate,
-      ),
-      hint: "10 digits — checked against maids & clients",
-    },
-    { field: "email", label: "Email", input: "text", validate: emailFormat },
     { field: "date_of_birth", label: "Date of Birth", input: "date" },
     { field: "marriage_anniversary", label: "Anniversary", input: "date" },
     { field: "marital_status", label: "Marital Status", input: "select", vocabSource: "marital_status" },
