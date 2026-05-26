@@ -37,7 +37,7 @@ export default function ClientProfile() {
   const [loading, setLoading] = useState(true);
   const [logOpen, setLogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
+  // legacy edit dialog removed — inline editing via SectionEditor
   const [blacklistOpen, setBlacklistOpen] = useState(false);
   const [blacklistWarningOpen, setBlacklistWarningOpen] = useState(false);
   const [contractPickerOpen, setContractPickerOpen] = useState(false);
