@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
 import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getClientCompletion } from "@/lib/profileCompletion";
-import ChangeLogViewer from "@/components/ChangeLogViewer";
+import ChangeLogPanel from "@/components/ChangeLogPanel";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import RevenueTracker from "@/components/RevenueTracker";
 import AssignmentManager from "@/components/shared/AssignmentManager";
@@ -35,7 +35,7 @@ export default function ClientProfile() {
   const navigate = useNavigate();
   const [client, setClient] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [logOpen, setLogOpen] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   // legacy edit dialog removed — inline editing via SectionEditor
   const [blacklistOpen, setBlacklistOpen] = useState(false);
@@ -129,7 +129,7 @@ export default function ClientProfile() {
           <Link to="/clients"><Button variant="ghost" size="sm" className="h-7 px-2 text-xs"><ArrowLeft className="mr-1 h-3 w-3" /> Back</Button></Link>
           <div className="flex-1" />
           {/* Inline editing — Edit button removed. Use field-level pencil icons in sections below. */}
-          <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => setLogOpen(true)}>
+          <Button size="sm" className="h-7 px-2 text-xs" variant={showHistory ? "default" : "outline"} onClick={() => setShowHistory((s) => !s)}>
             <History className="mr-1 h-3 w-3" /> History
           </Button>
           <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => window.open(`tel:${client.phone}`)}>
@@ -378,9 +378,15 @@ export default function ClientProfile() {
             </CollapsibleSection>
           </div>
         </div>
+
+        {showHistory && (
+          <div className="mt-2">
+            <ChangeLogPanel entityType="client" entityId={client.id} title={`Change History — ${client.client_name}`} />
+          </div>
+        )}
       </div>
 
-      <ChangeLogViewer entityType="client" entityId={client.id} entityName={client.client_name} open={logOpen} onClose={() => setLogOpen(false)} />
+
       <DeleteConfirmDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={deleteClient} entityName={client.client_name} entityType="client" />
       <BlacklistDialog
         open={blacklistOpen}

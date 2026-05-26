@@ -16,7 +16,7 @@ import { logActivity } from "@/lib/activityLogger";
 import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getMaidCompletion } from "@/lib/profileCompletion";
 import { getMaidShareText, getWhatsAppShareLink, getWhatsAppLink } from "@/lib/whatsappUtils";
-import ChangeLogViewer from "@/components/ChangeLogViewer";
+import ChangeLogPanel from "@/components/ChangeLogPanel";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import RevenueTracker from "@/components/RevenueTracker";
 import AssignmentManager from "@/components/shared/AssignmentManager";
@@ -36,7 +36,7 @@ export default function MaidProfile() {
   const navigate = useNavigate();
   const [maid, setMaid] = useState<MaidProfileType | null>(null);
   const [loading, setLoading] = useState(true);
-  const [logOpen, setLogOpen] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [blacklistOpen, setBlacklistOpen] = useState(false);
@@ -153,7 +153,7 @@ export default function MaidProfile() {
             </SelectContent>
           </Select>
           {/* PHASE B — Legacy maid editor fully decommissioned. Inline canonical editing is the only path. */}
-          <Button size="sm" variant="outline" onClick={() => setLogOpen(true)}>
+          <Button size="sm" variant={showHistory ? "default" : "outline"} onClick={() => setShowHistory((s) => !s)}>
             <History className="mr-1 h-3 w-3" /> History
           </Button>
           <Button size="sm" variant="outline" onClick={copyShareLink}>
@@ -217,6 +217,14 @@ export default function MaidProfile() {
           <SectionEditor entity="maid" sectionKey="lead" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
           <SectionEditor entity="maid" sectionKey="ops" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
         </div>
+
+        {showHistory && (
+          <div className="mb-3">
+            <ChangeLogPanel entityType="maid" entityId={maid.id} title={`Change History — ${maid.name}`} />
+          </div>
+        )}
+
+
 
 
 
@@ -323,7 +331,7 @@ export default function MaidProfile() {
       </div>
 
       
-      {maid && <ChangeLogViewer entityType="maid" entityId={maid.id} entityName={maid.name} open={logOpen} onClose={() => setLogOpen(false)} />}
+      {/* History panel moved inline below — see render above */}
       {maid && <DeleteConfirmDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={deleteMaid} entityName={maid.name} entityType="maid" />}
       {maid && <ShareWithClientDialog open={shareDialogOpen} onClose={() => setShareDialogOpen(false)} maidId={maid.id} maidName={maid.name} shareUrl={shareUrl} />}
       {maid && (
