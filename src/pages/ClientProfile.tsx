@@ -379,8 +379,9 @@ export default function ClientProfile() {
           </div>
         </div>
 
+        {/* History at very bottom, paginated. */}
         {showHistory && (
-          <div className="mt-2">
+          <div className="mt-4 pb-6">
             <ChangeLogPanel entityType="client" entityId={client.id} title={`Change History — ${client.client_name}`} />
           </div>
         )}
