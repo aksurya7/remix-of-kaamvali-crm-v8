@@ -695,7 +695,7 @@ export const requirementBasicsSectionConfig: SectionEditConfig = {
   fields: [
     { field: "service_type", label: "Service", input: "select", vocabSource: "service_categories" },
     { field: "work_type", label: "Work Type", input: "select", vocabSource: "work_types" },
-    { field: "hours_needed", label: "Hours / Day", input: "text" },
+    { field: "hours_needed", label: "Hours / Day", input: "select", options: HOURS_OPTIONS },
     { field: "needs_worker_type", label: "Worker Type", input: "select",
       options: [
         { value: "either", label: "Either" },
