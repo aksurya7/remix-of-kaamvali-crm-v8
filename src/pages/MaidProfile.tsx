@@ -138,7 +138,7 @@ export default function MaidProfile() {
 
   return (
     <AppLayout>
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-[110rem]">
         <div className="mb-4 flex items-center gap-2 flex-wrap">
           <Link to="/maids"><Button variant="ghost" size="sm"><ArrowLeft className="mr-1 h-4 w-4" /> Back</Button></Link>
           <div className="flex-1" />
