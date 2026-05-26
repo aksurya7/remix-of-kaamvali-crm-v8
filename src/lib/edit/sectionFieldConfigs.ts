@@ -456,7 +456,7 @@ export const clientPreferencesSectionConfig: SectionEditConfig = {
   description: "Preferred profile of the maid to be hired.",
   fields: [
     { field: "pref_age_min", label: "Min Age", input: "number" },
-    { field: "pref_age_max", label: "Max Age", input: "number" },
+    { field: "pref_age_max", label: "Max Age", input: "number", validate: ageMaxGteMin },
     { field: "pref_religion", label: "Religion", input: "select", vocabSource: "religions" },
     { field: "pref_caste", label: "Community / Caste", input: "select", vocabSource: "communities" },
     { field: "pref_experience", label: "Experience Level", input: "select",
