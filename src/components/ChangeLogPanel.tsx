@@ -8,7 +8,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, History, RefreshCw, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -19,10 +18,13 @@ interface Props {
   title?: string;
   /** Cap of rows fetched per refresh. Most profiles never need more. */
   limit?: number;
+  /** Page size for inline pagination. */
+  pageSize?: number;
 }
 
-export default function ChangeLogPanel({ entityType, entityId, title, limit = 100 }: Props) {
+export default function ChangeLogPanel({ entityType, entityId, title, limit = 500, pageSize = 10 }: Props) {
   const [logs, setLogs] = useState<any[]>([]);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
 
@@ -74,6 +76,12 @@ export default function ChangeLogPanel({ entityType, entityId, title, limit = 10
       })
     : logs;
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paged = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  useEffect(() => { setPage(1); }, [q]);
+
+
   return (
     <Card>
       <CardContent className="p-4">
@@ -105,9 +113,9 @@ export default function ChangeLogPanel({ entityType, entityId, title, limit = 10
             {q ? "No matching changes." : "No changes recorded yet."}
           </p>
         ) : (
-          <ScrollArea className="max-h-80 pr-2">
+          <>
             <div className="space-y-2">
-              {filtered.map((log) => (
+              {paged.map((log) => (
                 <div key={log.id} className="rounded-md border border-border bg-muted/30 p-2.5">
                   <div className="flex items-center justify-between mb-1">
                     <Badge variant="outline" className="text-[10px]">{log.field_name}</Badge>
@@ -127,7 +135,23 @@ export default function ChangeLogPanel({ entityType, entityId, title, limit = 10
                 </div>
               ))}
             </div>
-          </ScrollArea>
+            {totalPages > 1 && (
+              <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  Showing {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} of {filtered.length}
+                </span>
+                <div className="flex items-center gap-1">
+                  <Button size="sm" variant="outline" className="h-7 px-2" disabled={safePage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                    Prev
+                  </Button>
+                  <span className="px-2">Page {safePage} / {totalPages}</span>
+                  <Button size="sm" variant="outline" className="h-7 px-2" disabled={safePage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+                    Next
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </CardContent>
     </Card>

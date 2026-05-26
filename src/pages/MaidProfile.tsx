@@ -138,7 +138,7 @@ export default function MaidProfile() {
 
   return (
     <AppLayout>
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-[110rem]">
         <div className="mb-4 flex items-center gap-2 flex-wrap">
           <Link to="/maids"><Button variant="ghost" size="sm"><ArrowLeft className="mr-1 h-4 w-4" /> Back</Button></Link>
           <div className="flex-1" />
@@ -210,19 +210,13 @@ export default function MaidProfile() {
         </div>
 
         {/* Canonical inline-editable sections — every field edit captures a reason + audit log. */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 mb-3">
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2 mb-3">
           <SectionEditor entity="maid" sectionKey="identity" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
           <SectionEditor entity="maid" sectionKey="work" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
           <SectionEditor entity="maid" sectionKey="address" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
           <SectionEditor entity="maid" sectionKey="lead" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
           <SectionEditor entity="maid" sectionKey="ops" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
         </div>
-
-        {showHistory && (
-          <div className="mb-3">
-            <ChangeLogPanel entityType="maid" entityId={maid.id} title={`Change History — ${maid.name}`} />
-          </div>
-        )}
 
 
 
@@ -328,6 +322,13 @@ export default function MaidProfile() {
             <MessageCircle className="mr-1 h-4 w-4" /> Hire via WhatsApp
           </Button>
         </div>
+
+        {/* History — kept at the very bottom so it never pushes profile content. Paginated. */}
+        {showHistory && (
+          <div className="pb-6">
+            <ChangeLogPanel entityType="maid" entityId={maid.id} title={`Change History — ${maid.name}`} />
+          </div>
+        )}
       </div>
 
       
