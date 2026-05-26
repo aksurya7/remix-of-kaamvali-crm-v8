@@ -125,6 +125,15 @@ export default function FieldEditor({ config, value, onChange, error, changed }:
         <ChipsInput value={value} onChange={onChange} className={inputClass} />
       )}
 
+      {config.input === "multi_select" && (
+        <MultiSelectChips
+          value={Array.isArray(value) ? value : []}
+          options={vocabOptions}
+          onChange={onChange}
+          className={inputClass}
+        />
+      )}
+
       {config.hint && !error && (
         <p className="text-[10px] text-muted-foreground">{config.hint}</p>
       )}
