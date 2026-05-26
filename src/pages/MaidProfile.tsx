@@ -213,10 +213,16 @@ export default function MaidProfile() {
         {/* Canonical inline-editable sections — every field edit captures a reason + audit log. */}
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2 mb-3">
           <SectionEditor entity="maid" sectionKey="identity" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <SectionEditor entity="maid" sectionKey="availability" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
           <SectionEditor entity="maid" sectionKey="work" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
           <SectionEditor entity="maid" sectionKey="address" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
           <SectionEditor entity="maid" sectionKey="lead" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
           <SectionEditor entity="maid" sectionKey="ops" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+        </div>
+
+        {/* Availability lifecycle history — live, separate from generic change log. */}
+        <div className="mb-3">
+          <AvailabilityTimeline maidId={maid.id} />
         </div>
 
 
