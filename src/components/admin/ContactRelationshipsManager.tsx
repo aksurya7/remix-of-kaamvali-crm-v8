@@ -56,15 +56,13 @@ export default function ContactRelationshipsManager() {
     await load();
   };
 
-  const remove = (r: Row) => confirmDelete({
-    title: "Delete relationship?",
-    description: `"${r.name}" will no longer be selectable. Existing contacts keep this label.`,
-    onConfirm: async () => {
-      const { error } = await (supabase.from as any)("contact_relationships").delete().eq("id", r.id);
-      if (error) { toast({ title: "Delete failed", description: error.message, variant: "destructive" }); return; }
-      await load();
-    },
-  });
+  const remove = async (r: Row) => {
+    const ok = await confirmDelete({ entityName: r.name, entityType: "relationship", isPermanent: true });
+    if (!ok) return;
+    const { error } = await (supabase.from as any)("contact_relationships").delete().eq("id", r.id);
+    if (error) { toast({ title: "Delete failed", description: error.message, variant: "destructive" }); return; }
+    await load();
+  };
 
   return (
     <Card>
