@@ -129,7 +129,7 @@ export default function ClientProfile() {
           <Link to="/clients"><Button variant="ghost" size="sm" className="h-7 px-2 text-xs"><ArrowLeft className="mr-1 h-3 w-3" /> Back</Button></Link>
           <div className="flex-1" />
           {/* Inline editing — Edit button removed. Use field-level pencil icons in sections below. */}
-          <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => setLogOpen(true)}>
+          <Button size="sm" className="h-7 px-2 text-xs" variant={showHistory ? "default" : "outline"} onClick={() => setShowHistory((s) => !s)}>
             <History className="mr-1 h-3 w-3" /> History
           </Button>
           <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => window.open(`tel:${client.phone}`)}>
