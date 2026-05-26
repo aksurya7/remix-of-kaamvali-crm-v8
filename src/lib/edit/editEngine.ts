@@ -65,16 +65,26 @@ export function buildDiff(
 /* Validation                                                               */
 /* ──────────────────────────────────────────────────────────────────────── */
 
-export type Validator = (value: any, allValues: Record<string, any>) => string | null;
+export interface ValidatorCtx {
+  entity: CanonicalEntity;
+  recordId: string;
+}
 
-export function validateChanges(
+export type Validator = (
+  value: any,
+  allValues: Record<string, any>,
+  ctx?: ValidatorCtx,
+) => string | null | Promise<string | null>;
+
+export async function validateChanges(
   next: Record<string, any>,
-  validators: Record<string, Validator | undefined>
-): ValidationError[] {
+  validators: Record<string, Validator | undefined>,
+  ctx?: ValidatorCtx,
+): Promise<ValidationError[]> {
   const errors: ValidationError[] = [];
   for (const [field, validator] of Object.entries(validators)) {
     if (!validator) continue;
-    const msg = validator(next[field], next);
+    const msg = await validator(next[field], next, ctx);
     if (msg) errors.push({ field, message: msg });
   }
   return errors;

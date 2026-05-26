@@ -1,9 +1,108 @@
 // PHASE EDIT.1 — Section editor field configs (pilot)
 // Drives FieldEditor inputs + validation. Reuses filter registry where
 // possible (vocabSource, type) so future migrations stay DRY.
+// Validators mirror the registration-form rules (sync + async duplicate
+// checks against maids/clients tables, with self-exclusion via ctx.recordId).
 
 import { maidsRegistry } from "@/lib/filters/registries/maidsRegistry";
 import type { Validator } from "./editEngine";
+import { supabase } from "@/integrations/supabase/client";
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/* Shared validators (parity with registration)                             */
+/* ──────────────────────────────────────────────────────────────────────── */
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const emailFormat: Validator = (v) => {
+  if (!v) return null;
+  return EMAIL_RE.test(String(v).trim()) ? null : "Enter a valid email";
+};
+
+const pincode6: Validator = (v) => {
+  if (!v) return null;
+  return /^\d{6}$/.test(String(v).trim()) ? null : "Pincode must be 6 digits";
+};
+
+const phone10: Validator = (v) => {
+  if (!v) return null;
+  const d = String(v).replace(/\D/g, "");
+  return d.length === 10 ? null : "Phone must be 10 digits";
+};
+
+/** Async cross-table duplicate phone check (maids + clients), excluding self. */
+const phoneDuplicate: Validator = async (v, _all, ctx) => {
+  if (!v) return null;
+  const d = String(v).replace(/\D/g, "");
+  if (d.length !== 10) return null;
+  const selfId = ctx?.recordId;
+  const [maidRes, clientRes] = await Promise.all([
+    supabase.from("maids").select("id, name").eq("phone", d).is("deleted_at", null).limit(3),
+    supabase.from("clients").select("id, client_name").eq("phone", d).is("deleted_at", null).limit(3),
+  ]);
+  const maidHit = (maidRes.data || []).find((r: any) => r.id !== selfId);
+  if (maidHit) return `Phone already used by maid: ${(maidHit as any).name}`;
+  const clientHit = (clientRes.data || []).find((r: any) => r.id !== selfId);
+  if (clientHit) return `Phone already used by client: ${(clientHit as any).client_name}`;
+  return null;
+};
+
+const aadhaar12: Validator = (v) => {
+  if (!v) return null;
+  const d = String(v).replace(/\D/g, "");
+  return d.length === 12 ? null : "Aadhaar must be 12 digits";
+};
+
+const aadhaarDuplicate: Validator = async (v, _all, ctx) => {
+  if (!v) return null;
+  const d = String(v).replace(/\D/g, "");
+  if (d.length !== 12) return null;
+  const selfId = ctx?.recordId;
+  const { data } = await supabase
+    .from("maids")
+    .select("id, name")
+    .or(`aadhaar_number.eq.${d},partner_aadhaar_number.eq.${d}`)
+    .is("deleted_at", null)
+    .limit(3);
+  const hit = (data || []).find((r: any) => r.id !== selfId);
+  return hit ? `Aadhaar already exists on: ${(hit as any).name}` : null;
+};
+
+/** Run two validators and surface the first failure. */
+const compose = (...vs: Validator[]): Validator => async (v, all, ctx) => {
+  for (const fn of vs) {
+    const msg = await fn(v, all, ctx);
+    if (msg) return msg;
+  }
+  return null;
+};
+
+const salaryMaxGteMin: Validator = (v, all) => {
+  if (v == null || v === "") return null;
+  const min = Number(all.salary_min);
+  const max = Number(v);
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
+  return max >= min ? null : "Max salary must be ≥ min salary";
+};
+const budgetMaxGteMin: Validator = (v, all) => {
+  if (v == null || v === "") return null;
+  const min = Number(all.budget_min);
+  const max = Number(v);
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
+  return max >= min ? null : "Max budget must be ≥ min budget";
+};
+const ageMaxGteMin: Validator = (v, all) => {
+  if (v == null || v === "") return null;
+  const min = Number(all.pref_age_min);
+  const max = Number(v);
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
+  return max >= min ? null : "Max age must be ≥ min age";
+};
+const contractEndAfterStart: Validator = (v, all) => {
+  if (!v || !all.contract_start_date) return null;
+  return new Date(v) >= new Date(all.contract_start_date) ? null : "End date must be after start date";
+};
+
 
 export type EditorInputType =
   | "text"
@@ -109,15 +208,17 @@ export const maidPersonalSectionConfig: SectionEditConfig = {
       hint: "Press Enter to add a language",
     },
     {
+      field: "phone",
+      label: "Phone",
+      input: "text",
+      validate: compose(phone10, phoneDuplicate),
+      hint: "10 digits — checked against maids & clients",
+    },
+    {
       field: "aadhaar_number",
       label: "Aadhaar No.",
       input: "text",
-      validate: (v) => {
-        if (!v) return null;
-        const digits = String(v).replace(/\D/g, "");
-        if (digits.length !== 12) return "Aadhaar must be 12 digits";
-        return null;
-      },
+      validate: compose(aadhaar12, aadhaarDuplicate),
     },
   ],
 };
@@ -145,7 +246,7 @@ export const maidWorkSectionConfig: SectionEditConfig = {
       },
     },
     { field: "salary_min", label: "Salary Min (₹)", input: "number" },
-    { field: "salary_max", label: "Salary Max (₹)", input: "number" },
+    { field: "salary_max", label: "Salary Max (₹)", input: "number", validate: salaryMaxGteMin },
     { field: "salary_negotiable", label: "Salary Negotiable", input: "boolean" },
     { field: "current_salary", label: "Current Salary (₹)", input: "number" },
     { field: "available_now", label: "Available Now", input: "boolean" },
@@ -172,7 +273,7 @@ export const maidAddressSectionConfig: SectionEditConfig = {
     { field: "address_area", label: "Area", input: "text" },
     { field: "address_city", label: "City", input: "select", vocabSource: "cities" },
     { field: "address_state", label: "State", input: "text" },
-    { field: "address_pincode", label: "Pincode", input: "text" },
+    { field: "address_pincode", label: "Pincode", input: "text", validate: pincode6 },
     { field: "work_area", label: "Work Area", input: "text", span: 2 },
     { field: "current_address", label: "Current Address (free text)", input: "textarea", span: 2 },
     { field: "native_place", label: "Native Place", input: "text", span: 2 },
@@ -210,8 +311,8 @@ export const maidOpsSectionConfig: SectionEditConfig = {
   fields: [
     { field: "caller_notes", label: "Caller Notes", input: "textarea", span: 2 },
     { field: "pet_friendly", label: "Pet Friendly", input: "boolean" },
-    { field: "alt_phone", label: "Alternate Phone", input: "text" },
-    { field: "email", label: "Email", input: "text", span: 2 },
+    { field: "alt_phone", label: "Alternate Phone", input: "text", validate: phone10 },
+    { field: "email", label: "Email", input: "text", span: 2, validate: emailFormat },
   ],
 };
 
@@ -228,13 +329,14 @@ export const clientIdentitySectionConfig: SectionEditConfig = {
     { field: "client_name", label: "Client Name", input: "text", span: 2,
       validate: (v) => (!v || !String(v).trim() ? "Name is required" : null) },
     { field: "phone", label: "Phone", input: "text",
-      validate: (v) => {
-        if (!v) return "Phone is required";
-        const d = String(v).replace(/\D/g, "");
-        if (d.length < 10) return "Phone must be at least 10 digits";
-        return null;
-      } },
-    { field: "email", label: "Email", input: "text" },
+      validate: compose(
+        (v) => (!v ? "Phone is required" : null),
+        phone10,
+        phoneDuplicate,
+      ),
+      hint: "10 digits — checked against maids & clients",
+    },
+    { field: "email", label: "Email", input: "text", validate: emailFormat },
     { field: "date_of_birth", label: "Date of Birth", input: "date" },
     { field: "marriage_anniversary", label: "Anniversary", input: "date" },
     { field: "marital_status", label: "Marital Status", input: "select", vocabSource: "marital_status" },
@@ -260,7 +362,7 @@ export const clientAddressSectionConfig: SectionEditConfig = {
     { field: "address_area", label: "Area", input: "text" },
     { field: "address_city", label: "City", input: "select", vocabSource: "cities" },
     { field: "address_state", label: "State", input: "text" },
-    { field: "address_pincode", label: "Pincode", input: "text" },
+    { field: "address_pincode", label: "Pincode", input: "text", validate: pincode6 },
   ],
 };
 
@@ -327,7 +429,7 @@ export const clientCommercialSectionConfig: SectionEditConfig = {
   description: "Budget, work needs and contract dates.",
   fields: [
     { field: "budget_min", label: "Budget Min (₹)", input: "number" },
-    { field: "budget_max", label: "Budget Max (₹)", input: "number" },
+    { field: "budget_max", label: "Budget Max (₹)", input: "number", validate: budgetMaxGteMin },
     { field: "hours_needed", label: "Hours / Day", input: "text" },
     { field: "work_type", label: "Work Type", input: "select", vocabSource: "work_types" },
     { field: "bhk", label: "BHK", input: "text" },
@@ -336,7 +438,7 @@ export const clientCommercialSectionConfig: SectionEditConfig = {
     { field: "contract_offer_amount", label: "Contract Offer (₹)", input: "number" },
     { field: "max_replacements", label: "Max Replacements", input: "number" },
     { field: "contract_start_date", label: "Contract Start", input: "date" },
-    { field: "contract_end_date", label: "Contract End", input: "date" },
+    { field: "contract_end_date", label: "Contract End", input: "date", validate: contractEndAfterStart },
     { field: "payment_mode", label: "Payment Mode", input: "text" },
     { field: "payment_details", label: "Payment Details", input: "textarea", span: 2 },
     { field: "special_requirements", label: "Special Requirements", input: "textarea", span: 2 },
@@ -354,7 +456,7 @@ export const clientPreferencesSectionConfig: SectionEditConfig = {
   description: "Preferred profile of the maid to be hired.",
   fields: [
     { field: "pref_age_min", label: "Min Age", input: "number" },
-    { field: "pref_age_max", label: "Max Age", input: "number" },
+    { field: "pref_age_max", label: "Max Age", input: "number", validate: ageMaxGteMin },
     { field: "pref_religion", label: "Religion", input: "select", vocabSource: "religions" },
     { field: "pref_caste", label: "Community / Caste", input: "select", vocabSource: "communities" },
     { field: "pref_experience", label: "Experience Level", input: "select",

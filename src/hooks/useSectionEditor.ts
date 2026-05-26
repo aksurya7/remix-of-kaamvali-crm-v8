@@ -53,13 +53,13 @@ export function useSectionEditor({ entity, recordId, config, record, onSaved }: 
   );
   const isDirty = changes.length > 0;
 
-  const validate = useCallback((): ValidationError[] => {
+  const validate = useCallback(async (): Promise<ValidationError[]> => {
     const validators: Record<string, any> = {};
     for (const f of config.fields) if (f.validate) validators[f.field] = f.validate;
-    const errs = validateChanges(values, validators);
+    const errs = await validateChanges(values, validators, { entity, recordId });
     setErrors(errs);
     return errs;
-  }, [config.fields, values]);
+  }, [config.fields, values, entity, recordId]);
 
   const discard = useCallback(() => {
     setValues({ ...baseline });

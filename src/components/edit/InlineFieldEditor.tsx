@@ -62,9 +62,16 @@ export default function InlineFieldEditor({
   const startEdit = () => { setDraft(value); setError(null); setEditing(true); };
   const cancel = () => { setDraft(value); setError(null); setEditing(false); };
 
-  const handleSaveClick = () => {
+  const [validating, setValidating] = useState(false);
+  const handleSaveClick = async () => {
     if (config.validate) {
-      const errs = validateChanges({ [config.field]: draft }, { [config.field]: config.validate });
+      setValidating(true);
+      const errs = await validateChanges(
+        { [config.field]: draft },
+        { [config.field]: config.validate },
+        { entity, recordId },
+      );
+      setValidating(false);
       if (errs.length) { setError(errs[0].message); return; }
     }
     if (!dirty) { setEditing(false); return; }
@@ -167,10 +174,10 @@ export default function InlineFieldEditor({
                 variant="default"
                 className="h-7 w-7"
                 onClick={handleSaveClick}
-                disabled={saving || !dirty}
+                disabled={saving || validating || !dirty}
                 aria-label="Save"
               >
-                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                {(saving || validating) ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
               </Button>
             </div>
           </div>
