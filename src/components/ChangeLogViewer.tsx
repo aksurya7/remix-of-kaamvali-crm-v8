@@ -5,14 +5,16 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
 
 interface Props {
-  entityType: "maid" | "client";
+  entityType: "maid" | "client" | "contract" | "requirement";
   entityId: string;
-  entityName: string;
+  entityName?: string;
   open: boolean;
-  onClose: () => void;
+  onClose?: () => void;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export default function ChangeLogViewer({ entityType, entityId, entityName, open, onClose }: Props) {
+export default function ChangeLogViewer({ entityType, entityId, entityName, open, onClose, onOpenChange }: Props) {
+
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
