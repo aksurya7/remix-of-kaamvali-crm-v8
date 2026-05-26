@@ -19,7 +19,7 @@ interface Props {
 }
 
 export default function SectionEditor({ entity, sectionKey, recordId, record, onSaved }: Props) {
-  const config = getSectionConfig(entity, sectionKey);
+  const config = getSectionConfig(entity as any, sectionKey);
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
   const dirtyCount = Object.values(dirty).filter(Boolean).length;
 
