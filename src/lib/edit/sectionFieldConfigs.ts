@@ -133,6 +133,10 @@ const contractEndAfterStart: Validator = (v, all) => {
 };
 
 
+/** Shared hour options — mirrors registration WorkTypeHoursSelector. */
+const HOURS_OPTIONS = ["0.5","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","24"]
+  .map((h) => ({ value: h, label: `${h} hrs` }));
+
 export type EditorInputType =
   | "text"
   | "number"
