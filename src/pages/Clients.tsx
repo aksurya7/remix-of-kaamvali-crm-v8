@@ -33,7 +33,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
 import { getClientCompletion } from "@/lib/profileCompletion";
-import EditClientDialog from "@/components/EditClientDialog";
+// EditClientDialog removed — inline editing lives on ClientProfile
 import ChangeLogViewer from "@/components/ChangeLogViewer";
 import WhatsAppMessageDialog from "@/components/WhatsAppMessageDialog";
 import BulkCampaignDialog from "@/components/BulkCampaignDialog";
@@ -112,7 +112,7 @@ export default function Clients() {
   // Selection + dialogs
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [editClient, setEditClient] = useState<any>(null);
+  // legacy edit dialog removed — row click navigates to inline profile editor
   const [logClient, setLogClient] = useState<any>(null);
   const [waClientDialog, setWaClientDialog] = useState<any>(null);
   const [showClientCampaign, setShowClientCampaign] = useState(false);
@@ -393,7 +393,7 @@ export default function Clients() {
                         )}
                         {visibleCols.has("actions") && (
                           <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-                            <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => setEditClient(client)}>
+                            <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => navigate(`/client/${client.id}`)} title="Open profile to edit">
                               <Edit className="h-3 w-3" />
                             </Button>
                             <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-destructive" onClick={() => setDeleteTarget({ id: client.id, name: client.client_name })}>
@@ -416,15 +416,6 @@ export default function Clients() {
       </Tabs>
 
       {/* Dialogs */}
-      {editClient && (
-        <EditClientDialog
-          client={editClient}
-          open={!!editClient}
-          onClose={() => setEditClient(null)}
-          onSaved={() => { setEditClient(null); list.refetch(); }}
-          pipelineStages={pipelineStages}
-        />
-      )}
       {logClient && (
         <ChangeLogViewer
           entityType="client"

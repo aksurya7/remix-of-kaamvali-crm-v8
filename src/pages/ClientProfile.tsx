@@ -22,7 +22,7 @@ import ShareHistoryPanel from "@/components/shared/ShareHistoryPanel";
 import SharePipelineView from "@/components/shared/SharePipelineView";
 import ClientRequirementsManager from "@/components/shared/ClientRequirementsManager";
 import ReplacementTracker from "@/components/shared/ReplacementTracker";
-import EditClientDialog from "@/components/EditClientDialog";
+import SectionEditor from "@/components/edit/SectionEditor";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import ContractsList from "@/components/shared/ContractsList";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
@@ -37,7 +37,7 @@ export default function ClientProfile() {
   const [loading, setLoading] = useState(true);
   const [logOpen, setLogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
+  // legacy edit dialog removed — inline editing via SectionEditor
   const [blacklistOpen, setBlacklistOpen] = useState(false);
   const [blacklistWarningOpen, setBlacklistWarningOpen] = useState(false);
   const [contractPickerOpen, setContractPickerOpen] = useState(false);
@@ -128,9 +128,7 @@ export default function ClientProfile() {
         <div className="mb-2 flex items-center gap-1.5 flex-wrap">
           <Link to="/clients"><Button variant="ghost" size="sm" className="h-7 px-2 text-xs"><ArrowLeft className="mr-1 h-3 w-3" /> Back</Button></Link>
           <div className="flex-1" />
-          <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => setEditOpen(true)}>
-            <Edit className="mr-1 h-3 w-3" /> Edit
-          </Button>
+          {/* Inline editing — Edit button removed. Use field-level pencil icons in sections below. */}
           <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => setLogOpen(true)}>
             <History className="mr-1 h-3 w-3" /> History
           </Button>
@@ -233,6 +231,15 @@ export default function ClientProfile() {
             )}
           </CardContent>
         </Card>
+
+        {/* Inline editable sections — canonical edit engine */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 mb-2">
+          <SectionEditor entity="client" sectionKey="identity" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
+          <SectionEditor entity="client" sectionKey="address" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
+          <SectionEditor entity="client" sectionKey="lead" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
+          <SectionEditor entity="client" sectionKey="commercial" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
+          <SectionEditor entity="client" sectionKey="preferences" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
+        </div>
 
         {/* Two-column layout on desktop */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
@@ -375,15 +382,6 @@ export default function ClientProfile() {
 
       <ChangeLogViewer entityType="client" entityId={client.id} entityName={client.client_name} open={logOpen} onClose={() => setLogOpen(false)} />
       <DeleteConfirmDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={deleteClient} entityName={client.client_name} entityType="client" />
-      {editOpen && (
-        <EditClientDialog
-          client={client}
-          open={editOpen}
-          onClose={() => setEditOpen(false)}
-          onSaved={(updated) => { setClient(updated); setEditOpen(false); }}
-          pipelineStages={pipelineStages}
-        />
-      )}
       <BlacklistDialog
         open={blacklistOpen}
         onClose={() => setBlacklistOpen(false)}

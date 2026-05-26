@@ -216,6 +216,161 @@ export const maidOpsSectionConfig: SectionEditConfig = {
 };
 
 /* ──────────────────────────────────────────────────────────────────────── */
+/* Client → Identity & Contact                                              */
+/* ──────────────────────────────────────────────────────────────────────── */
+
+export const clientIdentitySectionConfig: SectionEditConfig = {
+  entity: "client",
+  sectionKey: "identity",
+  title: "Identity & Contact",
+  description: "Client name, phone and personal details.",
+  fields: [
+    { field: "client_name", label: "Client Name", input: "text", span: 2,
+      validate: (v) => (!v || !String(v).trim() ? "Name is required" : null) },
+    { field: "phone", label: "Phone", input: "text",
+      validate: (v) => {
+        if (!v) return "Phone is required";
+        const d = String(v).replace(/\D/g, "");
+        if (d.length < 10) return "Phone must be at least 10 digits";
+        return null;
+      } },
+    { field: "email", label: "Email", input: "text" },
+    { field: "date_of_birth", label: "Date of Birth", input: "date" },
+    { field: "marriage_anniversary", label: "Anniversary", input: "date" },
+    { field: "marital_status", label: "Marital Status", input: "select", vocabSource: "marital_status" },
+    { field: "num_persons", label: "Family Members", input: "number" },
+    { field: "assigned_to", label: "Assigned To", input: "text" },
+  ],
+};
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/* Client → Address                                                         */
+/* ──────────────────────────────────────────────────────────────────────── */
+
+export const clientAddressSectionConfig: SectionEditConfig = {
+  entity: "client",
+  sectionKey: "address",
+  title: "Address",
+  description: "Client residence address.",
+  fields: [
+    { field: "location", label: "Location (short)", input: "text", span: 2 },
+    { field: "address_flat", label: "Flat / House No.", input: "text" },
+    { field: "address_building", label: "Building", input: "text" },
+    { field: "address_landmark", label: "Landmark", input: "text" },
+    { field: "address_area", label: "Area", input: "text" },
+    { field: "address_city", label: "City", input: "select", vocabSource: "cities" },
+    { field: "address_state", label: "State", input: "text" },
+    { field: "address_pincode", label: "Pincode", input: "text" },
+  ],
+};
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/* Client → Lead & Pipeline                                                 */
+/* ──────────────────────────────────────────────────────────────────────── */
+
+export const clientLeadSectionConfig: SectionEditConfig = {
+  entity: "client",
+  sectionKey: "lead",
+  title: "Lead & Pipeline",
+  description: "Lead source, pipeline status and scoring.",
+  fields: [
+    { field: "lead_source", label: "Lead Source", input: "select", vocabSource: "lead_sources" },
+    { field: "lead_source_detail", label: "Lead Detail", input: "text" },
+    { field: "lead_type", label: "Lead Type", input: "select",
+      options: [
+        { value: "hot", label: "Hot" },
+        { value: "warm", label: "Warm" },
+        { value: "cold", label: "Cold" },
+        { value: "unknown", label: "Unknown" },
+      ] },
+    { field: "lead_score", label: "Lead Score (0-10)", input: "number",
+      validate: (v) => {
+        if (v == null || v === "") return null;
+        const n = Number(v);
+        if (Number.isNaN(n) || n < 0 || n > 10) return "Score must be 0-10";
+        return null;
+      } },
+    { field: "score_note", label: "Score Note", input: "textarea", span: 2 },
+    { field: "pipeline_stage", label: "Pipeline Stage", input: "select", vocabSource: "pipeline_stages" },
+    { field: "status", label: "Status", input: "select",
+      options: [
+        { value: "open", label: "Open" },
+        { value: "on_hold", label: "On Hold" },
+        { value: "lost", label: "Lost" },
+        { value: "closed", label: "Closed" },
+      ] },
+    { field: "hold_reason", label: "Hold Reason", input: "select", vocabSource: "hold_reasons" },
+    { field: "lost_reason", label: "Lost Reason", input: "select", vocabSource: "lost_reasons" },
+    { field: "enrolled_status", label: "Enrolled Status", input: "select",
+      options: [
+        { value: "not_enrolled", label: "Not Enrolled" },
+        { value: "enrolled", label: "Enrolled" },
+      ] },
+    { field: "ready_to_pay_status", label: "Ready to Pay", input: "select",
+      options: [
+        { value: "not_asked", label: "Not Asked" },
+        { value: "yes", label: "Yes" },
+        { value: "no", label: "No" },
+        { value: "maybe", label: "Maybe" },
+      ] },
+  ],
+};
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/* Client → Commercial / Contract                                           */
+/* ──────────────────────────────────────────────────────────────────────── */
+
+export const clientCommercialSectionConfig: SectionEditConfig = {
+  entity: "client",
+  sectionKey: "commercial",
+  title: "Commercial & Contract",
+  description: "Budget, work needs and contract dates.",
+  fields: [
+    { field: "budget_min", label: "Budget Min (₹)", input: "number" },
+    { field: "budget_max", label: "Budget Max (₹)", input: "number" },
+    { field: "hours_needed", label: "Hours / Day", input: "text" },
+    { field: "work_type", label: "Work Type", input: "select", vocabSource: "work_types" },
+    { field: "bhk", label: "BHK", input: "text" },
+    { field: "timing", label: "Timing", input: "text" },
+    { field: "live_in", label: "Live-In", input: "boolean" },
+    { field: "contract_offer_amount", label: "Contract Offer (₹)", input: "number" },
+    { field: "max_replacements", label: "Max Replacements", input: "number" },
+    { field: "contract_start_date", label: "Contract Start", input: "date" },
+    { field: "contract_end_date", label: "Contract End", input: "date" },
+    { field: "payment_mode", label: "Payment Mode", input: "text" },
+    { field: "payment_details", label: "Payment Details", input: "textarea", span: 2 },
+    { field: "special_requirements", label: "Special Requirements", input: "textarea", span: 2 },
+  ],
+};
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/* Client → Maid Preferences                                                */
+/* ──────────────────────────────────────────────────────────────────────── */
+
+export const clientPreferencesSectionConfig: SectionEditConfig = {
+  entity: "client",
+  sectionKey: "preferences",
+  title: "Maid Preferences",
+  description: "Preferred profile of the maid to be hired.",
+  fields: [
+    { field: "pref_age_min", label: "Min Age", input: "number" },
+    { field: "pref_age_max", label: "Max Age", input: "number" },
+    { field: "pref_religion", label: "Religion", input: "select", vocabSource: "religions" },
+    { field: "pref_caste", label: "Community / Caste", input: "select", vocabSource: "communities" },
+    { field: "pref_experience", label: "Experience Level", input: "select",
+      options: [
+        { value: "any", label: "Any" },
+        { value: "fresher", label: "Fresher" },
+        { value: "experienced", label: "Experienced" },
+        { value: "senior", label: "Senior" },
+      ] },
+    { field: "pref_experience_years", label: "Min Exp (years)", input: "number" },
+    { field: "pref_locations", label: "Preferred Locations", input: "chips", span: 2, hint: "Press Enter to add" },
+    { field: "pref_notes", label: "Preference Notes", input: "textarea", span: 2 },
+  ],
+};
+
+/* ──────────────────────────────────────────────────────────────────────── */
 /* Registry — future sections plug in here                                  */
 /* ──────────────────────────────────────────────────────────────────────── */
 
@@ -225,11 +380,17 @@ export const SECTION_EDIT_CONFIGS: Record<string, SectionEditConfig> = {
   "maid:address": maidAddressSectionConfig,
   "maid:lead": maidLeadSectionConfig,
   "maid:ops": maidOpsSectionConfig,
+  "client:identity": clientIdentitySectionConfig,
+  "client:address": clientAddressSectionConfig,
+  "client:lead": clientLeadSectionConfig,
+  "client:commercial": clientCommercialSectionConfig,
+  "client:preferences": clientPreferencesSectionConfig,
 };
 
 export function getSectionConfig(entity: "maid" | "client", sectionKey: string): SectionEditConfig | undefined {
   return SECTION_EDIT_CONFIGS[`${entity}:${sectionKey}`];
 }
+
 
 /* ──────────────────────────────────────────────────────────────────────── */
 /* Predefined edit reasons                                                  */
