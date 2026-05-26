@@ -62,9 +62,16 @@ export default function InlineFieldEditor({
   const startEdit = () => { setDraft(value); setError(null); setEditing(true); };
   const cancel = () => { setDraft(value); setError(null); setEditing(false); };
 
-  const handleSaveClick = () => {
+  const [validating, setValidating] = useState(false);
+  const handleSaveClick = async () => {
     if (config.validate) {
-      const errs = validateChanges({ [config.field]: draft }, { [config.field]: config.validate });
+      setValidating(true);
+      const errs = await validateChanges(
+        { [config.field]: draft },
+        { [config.field]: config.validate },
+        { entity, recordId },
+      );
+      setValidating(false);
       if (errs.length) { setError(errs[0].message); return; }
     }
     if (!dirty) { setEditing(false); return; }
