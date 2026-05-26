@@ -28,6 +28,7 @@ import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 import DynamicProfile from "@/components/profile/DynamicProfile";
 import SectionEditor from "@/components/edit/SectionEditor";
 import AvailabilityTimeline from "@/components/edit/AvailabilityTimeline";
+import AvailabilityCard from "@/components/edit/AvailabilityCard";
 
 import { useTheme } from "@/components/ThemeProvider";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -144,13 +145,13 @@ export default function MaidProfile() {
           <Link to="/maids"><Button variant="ghost" size="sm"><ArrowLeft className="mr-1 h-4 w-4" /> Back</Button></Link>
           <div className="flex-1" />
           <Select value={maid.status} onValueChange={(v) => updateStatus(v as MaidStatus)}>
-            <SelectTrigger className="w-[130px] h-8 text-xs">
+            <SelectTrigger className="w-[150px] h-8 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="active">✅ Active</SelectItem>
-              <SelectItem value="inactive">⛔ Inactive</SelectItem>
-              <SelectItem value="on_hold">⏸️ On Hold</SelectItem>
+              <SelectItem value="active">✅ Roster: Active</SelectItem>
+              <SelectItem value="inactive">⛔ Roster: Inactive</SelectItem>
+              <SelectItem value="on_hold">⏸️ Roster: On Hold</SelectItem>
             </SelectContent>
           </Select>
           {/* PHASE B — Legacy maid editor fully decommissioned. Inline canonical editing is the only path. */}
@@ -213,7 +214,7 @@ export default function MaidProfile() {
         {/* Canonical inline-editable sections — every field edit captures a reason + audit log. */}
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2 mb-3">
           <SectionEditor entity="maid" sectionKey="identity" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
-          <SectionEditor entity="maid" sectionKey="availability" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <AvailabilityCard maidId={maid.id} maidName={maid.name} record={maid as any} onSaved={(next) => setMaid((prev) => prev ? { ...prev, ...next } as any : prev)} />
           <SectionEditor entity="maid" sectionKey="work" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
           <SectionEditor entity="maid" sectionKey="address" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
           <SectionEditor entity="maid" sectionKey="lead" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
