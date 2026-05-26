@@ -28,16 +28,25 @@ export default function FieldEditor({ config, value, onChange, error, changed }:
   useEffect(() => {
     if (!config.vocabSource) return;
     let cancelled = false;
+    const valueField = config.vocabValueField || "name";
+    const labelField = config.vocabLabelField || "name";
     (async () => {
-      const { data } = await (supabase.from as any)(config.vocabSource)
-        .select("id, name")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true });
-      if (cancelled || !data) return;
-      setVocabOptions(data.map((r: any) => ({ value: r.name, label: r.name })));
+      let q: any = (supabase.from as any)(config.vocabSource).select(`${valueField}, ${labelField}`);
+      if ((config as any).vocabFilter) {
+        for (const [k, v] of Object.entries((config as any).vocabFilter as Record<string, any>)) {
+          q = q.eq(k, v);
+        }
+      }
+      // Most vocab tables expose is_active + sort_order — guard so missing cols don't error.
+      try { q = q.eq("is_active", true); } catch { /* noop */ }
+      try { q = q.order("sort_order", { ascending: true }); } catch { /* noop */ }
+      const { data, error } = await q;
+      if (cancelled) return;
+      if (error || !data) return;
+      setVocabOptions(data.map((r: any) => ({ value: String(r[valueField]), label: String(r[labelField] ?? r[valueField]) })));
     })();
     return () => { cancelled = true; };
-  }, [config.vocabSource]);
+  }, [config.vocabSource, config.vocabValueField, config.vocabLabelField, JSON.stringify((config as any).vocabFilter || {})]);
 
   const wrapperClass = cn(
     "space-y-1",
