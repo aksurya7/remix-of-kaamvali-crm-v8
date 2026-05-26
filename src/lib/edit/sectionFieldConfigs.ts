@@ -246,7 +246,7 @@ export const maidWorkSectionConfig: SectionEditConfig = {
       },
     },
     { field: "salary_min", label: "Salary Min (₹)", input: "number" },
-    { field: "salary_max", label: "Salary Max (₹)", input: "number" },
+    { field: "salary_max", label: "Salary Max (₹)", input: "number", validate: salaryMaxGteMin },
     { field: "salary_negotiable", label: "Salary Negotiable", input: "boolean" },
     { field: "current_salary", label: "Current Salary (₹)", input: "number" },
     { field: "available_now", label: "Available Now", input: "boolean" },
