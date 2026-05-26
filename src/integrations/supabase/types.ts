@@ -753,6 +753,39 @@ export type Database = {
         }
         Relationships: []
       }
+      contact_relationships: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          is_default: boolean
+          is_locked: boolean
+          is_system: boolean
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          is_locked?: boolean
+          is_system?: boolean
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       contract_payments: {
         Row: {
           amount: number
@@ -1436,6 +1469,51 @@ export type Database = {
           reason_label?: string | null
           source?: string
           to_state?: string
+        }
+        Relationships: []
+      }
+      maid_contacts: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          is_primary_backup: boolean
+          is_whatsapp: boolean
+          maid_id: string
+          name: string | null
+          notes: string | null
+          phone: string
+          relationship: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_primary_backup?: boolean
+          is_whatsapp?: boolean
+          maid_id: string
+          name?: string | null
+          notes?: string | null
+          phone: string
+          relationship: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_primary_backup?: boolean
+          is_whatsapp?: boolean
+          maid_id?: string
+          name?: string | null
+          notes?: string | null
+          phone?: string
+          relationship?: string
+          sort_order?: number
+          updated_at?: string
         }
         Relationships: []
       }
