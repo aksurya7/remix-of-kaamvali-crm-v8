@@ -34,10 +34,11 @@ export default function ChangeLogViewer({ entityType, entityId, entityName, open
   }, [open, entityType, entityId]);
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+    <Dialog open={open} onOpenChange={(o) => { onOpenChange?.(o); if (!o) onClose?.(); }}>
       <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Change History — {entityName}</DialogTitle>
+          <DialogTitle>Change History{entityName ? ` — ${entityName}` : ""}</DialogTitle>
+
           <DialogDescription>{logs.length} change(s) recorded</DialogDescription>
         </DialogHeader>
         {loading ? (
