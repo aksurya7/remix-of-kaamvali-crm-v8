@@ -174,10 +174,10 @@ export default function InlineFieldEditor({
                 variant="default"
                 className="h-7 w-7"
                 onClick={handleSaveClick}
-                disabled={saving || !dirty}
+                disabled={saving || validating || !dirty}
                 aria-label="Save"
               >
-                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                {(saving || validating) ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
               </Button>
             </div>
           </div>
