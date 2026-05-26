@@ -747,7 +747,7 @@ export const SECTION_EDIT_CONFIGS: Record<string, SectionEditConfig> = {
   "maid:address": maidAddressSectionConfig,
   "maid:lead": maidLeadSectionConfig,
   "maid:ops": maidOpsSectionConfig,
-  "maid:availability": maidAvailabilitySectionConfig,
+  // "maid:availability" intentionally removed — replaced by AvailabilityCard + AvailabilityLifecycleDialog (guided single-save flow).
   "client:identity": clientIdentitySectionConfig,
   "client:address": clientAddressSectionConfig,
   "client:lead": clientLeadSectionConfig,
