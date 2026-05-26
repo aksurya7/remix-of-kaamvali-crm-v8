@@ -13,6 +13,7 @@ const TABLE_MAP: Partial<Record<CanonicalEntity, string>> = {
   client: "clients",
 };
 
+
 export interface FieldChange {
   field: string;
   oldValue: any;
