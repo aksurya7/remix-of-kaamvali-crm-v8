@@ -329,7 +329,6 @@ export default function MaidProfile() {
             <ChangeLogPanel entityType="maid" entityId={maid.id} title={`Change History — ${maid.name}`} />
           </div>
         )}
-        </div>
       </div>
 
       
