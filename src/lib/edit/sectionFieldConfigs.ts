@@ -1,9 +1,108 @@
 // PHASE EDIT.1 — Section editor field configs (pilot)
 // Drives FieldEditor inputs + validation. Reuses filter registry where
 // possible (vocabSource, type) so future migrations stay DRY.
+// Validators mirror the registration-form rules (sync + async duplicate
+// checks against maids/clients tables, with self-exclusion via ctx.recordId).
 
 import { maidsRegistry } from "@/lib/filters/registries/maidsRegistry";
 import type { Validator } from "./editEngine";
+import { supabase } from "@/integrations/supabase/client";
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/* Shared validators (parity with registration)                             */
+/* ──────────────────────────────────────────────────────────────────────── */
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const emailFormat: Validator = (v) => {
+  if (!v) return null;
+  return EMAIL_RE.test(String(v).trim()) ? null : "Enter a valid email";
+};
+
+const pincode6: Validator = (v) => {
+  if (!v) return null;
+  return /^\d{6}$/.test(String(v).trim()) ? null : "Pincode must be 6 digits";
+};
+
+const phone10: Validator = (v) => {
+  if (!v) return null;
+  const d = String(v).replace(/\D/g, "");
+  return d.length === 10 ? null : "Phone must be 10 digits";
+};
+
+/** Async cross-table duplicate phone check (maids + clients), excluding self. */
+const phoneDuplicate: Validator = async (v, _all, ctx) => {
+  if (!v) return null;
+  const d = String(v).replace(/\D/g, "");
+  if (d.length !== 10) return null;
+  const selfId = ctx?.recordId;
+  const [maidRes, clientRes] = await Promise.all([
+    supabase.from("maids").select("id, name").eq("phone", d).is("deleted_at", null).limit(3),
+    supabase.from("clients").select("id, client_name").eq("phone", d).is("deleted_at", null).limit(3),
+  ]);
+  const maidHit = (maidRes.data || []).find((r: any) => r.id !== selfId);
+  if (maidHit) return `Phone already used by maid: ${(maidHit as any).name}`;
+  const clientHit = (clientRes.data || []).find((r: any) => r.id !== selfId);
+  if (clientHit) return `Phone already used by client: ${(clientHit as any).client_name}`;
+  return null;
+};
+
+const aadhaar12: Validator = (v) => {
+  if (!v) return null;
+  const d = String(v).replace(/\D/g, "");
+  return d.length === 12 ? null : "Aadhaar must be 12 digits";
+};
+
+const aadhaarDuplicate: Validator = async (v, _all, ctx) => {
+  if (!v) return null;
+  const d = String(v).replace(/\D/g, "");
+  if (d.length !== 12) return null;
+  const selfId = ctx?.recordId;
+  const { data } = await supabase
+    .from("maids")
+    .select("id, name")
+    .or(`aadhaar_number.eq.${d},partner_aadhaar_number.eq.${d}`)
+    .is("deleted_at", null)
+    .limit(3);
+  const hit = (data || []).find((r: any) => r.id !== selfId);
+  return hit ? `Aadhaar already exists on: ${(hit as any).name}` : null;
+};
+
+/** Run two validators and surface the first failure. */
+const compose = (...vs: Validator[]): Validator => async (v, all, ctx) => {
+  for (const fn of vs) {
+    const msg = await fn(v, all, ctx);
+    if (msg) return msg;
+  }
+  return null;
+};
+
+const salaryMaxGteMin: Validator = (v, all) => {
+  if (v == null || v === "") return null;
+  const min = Number(all.salary_min);
+  const max = Number(v);
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
+  return max >= min ? null : "Max salary must be ≥ min salary";
+};
+const budgetMaxGteMin: Validator = (v, all) => {
+  if (v == null || v === "") return null;
+  const min = Number(all.budget_min);
+  const max = Number(v);
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
+  return max >= min ? null : "Max budget must be ≥ min budget";
+};
+const ageMaxGteMin: Validator = (v, all) => {
+  if (v == null || v === "") return null;
+  const min = Number(all.pref_age_min);
+  const max = Number(v);
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
+  return max >= min ? null : "Max age must be ≥ min age";
+};
+const contractEndAfterStart: Validator = (v, all) => {
+  if (!v || !all.contract_start_date) return null;
+  return new Date(v) >= new Date(all.contract_start_date) ? null : "End date must be after start date";
+};
+
 
 export type EditorInputType =
   | "text"
