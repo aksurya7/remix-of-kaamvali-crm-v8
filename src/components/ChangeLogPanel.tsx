@@ -114,9 +114,9 @@ export default function ChangeLogPanel({ entityType, entityId, title, limit = 50
             {q ? "No matching changes." : "No changes recorded yet."}
           </p>
         ) : (
-          <ScrollArea className="max-h-80 pr-2">
+          <>
             <div className="space-y-2">
-              {filtered.map((log) => (
+              {paged.map((log) => (
                 <div key={log.id} className="rounded-md border border-border bg-muted/30 p-2.5">
                   <div className="flex items-center justify-between mb-1">
                     <Badge variant="outline" className="text-[10px]">{log.field_name}</Badge>
@@ -136,7 +136,23 @@ export default function ChangeLogPanel({ entityType, entityId, title, limit = 50
                 </div>
               ))}
             </div>
-          </ScrollArea>
+            {totalPages > 1 && (
+              <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  Showing {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} of {filtered.length}
+                </span>
+                <div className="flex items-center gap-1">
+                  <Button size="sm" variant="outline" className="h-7 px-2" disabled={safePage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                    Prev
+                  </Button>
+                  <span className="px-2">Page {safePage} / {totalPages}</span>
+                  <Button size="sm" variant="outline" className="h-7 px-2" disabled={safePage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+                    Next
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </CardContent>
     </Card>
