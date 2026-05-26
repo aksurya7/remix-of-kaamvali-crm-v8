@@ -285,9 +285,7 @@ export const maidWorkSectionConfig: SectionEditConfig = {
     { field: "salary_max", label: "Salary Max (₹)", input: "number", validate: salaryMaxGteMin },
     { field: "salary_negotiable", label: "Salary Negotiable", input: "boolean" },
     { field: "current_salary", label: "Current Salary (₹)", input: "number" },
-    { field: "available_now", label: "Available Now", input: "boolean" },
-    { field: "available_from", label: "Available From", input: "date" },
-    { field: "joining_urgency", label: "Joining Urgency", input: "text" },
+    // Availability fields moved to dedicated "Availability Lifecycle" section.
     { field: "start_time", label: "Start Time", input: "text", hint: "e.g. 08:00" },
     { field: "end_time", label: "End Time", input: "text", hint: "e.g. 18:00" },
   ],
