@@ -22,7 +22,7 @@ import ShareHistoryPanel from "@/components/shared/ShareHistoryPanel";
 import SharePipelineView from "@/components/shared/SharePipelineView";
 import ClientRequirementsManager from "@/components/shared/ClientRequirementsManager";
 import ReplacementTracker from "@/components/shared/ReplacementTracker";
-import EditClientDialog from "@/components/EditClientDialog";
+import SectionEditor from "@/components/edit/SectionEditor";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import ContractsList from "@/components/shared/ContractsList";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
@@ -128,9 +128,7 @@ export default function ClientProfile() {
         <div className="mb-2 flex items-center gap-1.5 flex-wrap">
           <Link to="/clients"><Button variant="ghost" size="sm" className="h-7 px-2 text-xs"><ArrowLeft className="mr-1 h-3 w-3" /> Back</Button></Link>
           <div className="flex-1" />
-          <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => setEditOpen(true)}>
-            <Edit className="mr-1 h-3 w-3" /> Edit
-          </Button>
+          {/* Inline editing — Edit button removed. Use field-level pencil icons in sections below. */}
           <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => setLogOpen(true)}>
             <History className="mr-1 h-3 w-3" /> History
           </Button>
