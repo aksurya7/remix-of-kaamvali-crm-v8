@@ -220,6 +220,7 @@ export default function MaidProfile() {
           <SectionEditor entity="maid" sectionKey="address" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
           <SectionEditor entity="maid" sectionKey="lead" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
           <SectionEditor entity="maid" sectionKey="ops" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <MaidContactsCard maidId={maid.id} maidName={maid.name} maidPhone={maid.phone} />
         </div>
 
         {/* Availability lifecycle history — live, separate from generic change log. */}
