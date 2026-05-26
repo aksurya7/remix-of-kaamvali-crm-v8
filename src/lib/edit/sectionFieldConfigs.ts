@@ -273,7 +273,7 @@ export const maidAddressSectionConfig: SectionEditConfig = {
     { field: "address_area", label: "Area", input: "text" },
     { field: "address_city", label: "City", input: "select", vocabSource: "cities" },
     { field: "address_state", label: "State", input: "text" },
-    { field: "address_pincode", label: "Pincode", input: "text" },
+    { field: "address_pincode", label: "Pincode", input: "text", validate: pincode6 },
     { field: "work_area", label: "Work Area", input: "text", span: 2 },
     { field: "current_address", label: "Current Address (free text)", input: "textarea", span: 2 },
     { field: "native_place", label: "Native Place", input: "text", span: 2 },
