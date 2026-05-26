@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { LogIn, UserPlus } from "lucide-react";
 
 // Dev mode: bypass auth for development
-const DEV_BYPASS_AUTH = true;
+const DEV_BYPASS_AUTH = false;
 
 export default function Login() {
   const navigate = useNavigate();
