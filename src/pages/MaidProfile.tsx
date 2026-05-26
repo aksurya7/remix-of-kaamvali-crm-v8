@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateMaidPDF, DEFAULT_TEMPLATE, ProfileTemplate } from "@/lib/pdfProfile";
-import { ArrowLeft, Phone, FileText, Loader2, Edit, Trash2, Copy, Share2, MessageCircle, History, RefreshCw, ShieldBan } from "lucide-react";
+import { ArrowLeft, Phone, FileText, Loader2, Trash2, Copy, Share2, MessageCircle, History, RefreshCw, ShieldBan } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
@@ -27,7 +27,6 @@ import BlacklistDialog from "@/components/shared/BlacklistDialog";
 import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 import DynamicProfile from "@/components/profile/DynamicProfile";
 import SectionEditor from "@/components/edit/SectionEditor";
-import EditableProfileHero from "@/components/edit/EditableProfileHero";
 
 import { useTheme } from "@/components/ThemeProvider";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -153,13 +152,7 @@ export default function MaidProfile() {
               <SelectItem value="on_hold">⏸️ On Hold</SelectItem>
             </SelectContent>
           </Select>
-          {/* PHASE EDIT.2 — Legacy edit route deprecated; admin-only fallback only.
-              Inline canonical editing is now the primary path. */}
-          {isAdmin && (
-            <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground" onClick={() => navigate(`/maid/${id}/edit`)} title="Legacy editor (deprecated)">
-              <Edit className="mr-1 h-3 w-3" /> Legacy
-            </Button>
-          )}
+          {/* PHASE B — Legacy maid editor fully decommissioned. Inline canonical editing is the only path. */}
           <Button size="sm" variant="outline" onClick={() => setLogOpen(true)}>
             <History className="mr-1 h-3 w-3" /> History
           </Button>
@@ -204,16 +197,25 @@ export default function MaidProfile() {
           </CardContent>
         </Card>
 
-        {/* Original profile layout — single DynamicProfile card with built-in hero + all sections.
-            Canonical inline-edit primitives (EditableProfileHero / SectionEditor) remain in the
-            codebase for the next migration pass but are not mounted here to keep the original UX. */}
+        {/* Hero + skills + documents (DynamicProfile only renders hero/couple since
+            profile_sections is empty; canonical KV blocks below handle the rest inline). */}
         <div className="mb-3">
           <DynamicProfile
             entity={maid}
             entityType="maid"
             viewer="internal"
             canDownloadDocs={canDownloadDocs}
+            excludeSections={["identity", "work", "address", "lead", "ops"]}
           />
+        </div>
+
+        {/* Canonical inline-editable sections — every field edit captures a reason + audit log. */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 mb-3">
+          <SectionEditor entity="maid" sectionKey="identity" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <SectionEditor entity="maid" sectionKey="work" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <SectionEditor entity="maid" sectionKey="address" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <SectionEditor entity="maid" sectionKey="lead" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+          <SectionEditor entity="maid" sectionKey="ops" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
         </div>
 
 
