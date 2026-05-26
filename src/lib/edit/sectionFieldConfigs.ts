@@ -272,8 +272,10 @@ export const maidWorkSectionConfig: SectionEditConfig = {
   fields: [
     { field: "primary_service", label: "Primary Service", input: "select", vocabSource: "service_categories" },
     { field: "services", label: "Services", input: "chips", span: 2, hint: "Press Enter to add" },
-    { field: "work_type", label: "Work Type", input: "select", vocabSource: "work_types" },
-    { field: "work_hours", label: "Hours / Day", input: "text" },
+    { field: "work_type", label: "Primary Work Type", input: "select", vocabSource: "work_types", hint: "Her preferred work arrangement" },
+    { field: "acceptable_work_types", label: "Also Accepts (Work Types)", input: "multi_select", vocabSource: "work_types", span: 2, hint: "Other work types she's open to" },
+    { field: "work_hours", label: "Primary Hours / Day", input: "text" },
+    { field: "acceptable_work_hours", label: "Also Accepts (Hours)", input: "chips", span: 2, hint: "Alternate hour shifts she'll consider (e.g. 4, 6, 12)" },
     { field: "experience_years", label: "Experience (years)", input: "number",
       validate: (v) => {
         if (v == null || v === "") return null;
