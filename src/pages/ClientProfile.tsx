@@ -233,7 +233,7 @@ export default function ClientProfile() {
         </Card>
 
         {/* Inline editable sections — canonical edit engine */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 mb-2">
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2 mb-2">
           <SectionEditor entity="client" sectionKey="identity" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
           <SectionEditor entity="client" sectionKey="address" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
           <SectionEditor entity="client" sectionKey="lead" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
