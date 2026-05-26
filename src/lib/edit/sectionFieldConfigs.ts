@@ -149,6 +149,12 @@ export interface EditorFieldConfig {
   input: EditorInputType;
   /** Vocab table name (matches useGlobalData) — for select/chips */
   vocabSource?: string;
+  /** Optional column filter applied to vocab query (e.g. { category: "availability" }) */
+  vocabFilter?: Record<string, any>;
+  /** Column to use as the option value (default "name"). Use "id" for FK selects. */
+  vocabValueField?: string;
+  /** Column to use as the option label (default "name"). */
+  vocabLabelField?: string;
   /** Static options fallback */
   options?: { value: string; label: string }[];
   /** Per-field validator */
@@ -279,9 +285,7 @@ export const maidWorkSectionConfig: SectionEditConfig = {
     { field: "salary_max", label: "Salary Max (₹)", input: "number", validate: salaryMaxGteMin },
     { field: "salary_negotiable", label: "Salary Negotiable", input: "boolean" },
     { field: "current_salary", label: "Current Salary (₹)", input: "number" },
-    { field: "available_now", label: "Available Now", input: "boolean" },
-    { field: "available_from", label: "Available From", input: "date" },
-    { field: "joining_urgency", label: "Joining Urgency", input: "text" },
+    // Availability fields moved to dedicated "Availability Lifecycle" section.
     { field: "start_time", label: "Start Time", input: "text", hint: "e.g. 08:00" },
     { field: "end_time", label: "End Time", input: "text", hint: "e.g. 18:00" },
   ],
@@ -343,6 +347,95 @@ export const maidOpsSectionConfig: SectionEditConfig = {
     { field: "pet_friendly", label: "Pet Friendly", input: "boolean" },
     { field: "alt_phone", label: "Alternate Phone", input: "text", validate: compose(phone10, altPhoneDuplicate) },
     { field: "email", label: "Email", input: "text", span: 2, validate: compose(emailFormat, emailDuplicate) },
+  ],
+};
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/* Maid → Availability Lifecycle (Phase 1)                                  */
+/* ──────────────────────────────────────────────────────────────────────── */
+
+const AVAILABILITY_STATES = [
+  { value: "available_now",  label: "✅ Available Now" },
+  { value: "future",         label: "📆 Future (specific date)" },
+  { value: "on_job",         label: "💼 Currently On Job" },
+  { value: "notice_period",  label: "⏳ Notice Period" },
+  { value: "gaav",           label: "🏡 Gaav Gayi" },
+  { value: "unreachable",    label: "📵 Unreachable" },
+  { value: "not_interested", label: "🚫 Not Interested" },
+];
+
+const STATES_REQUIRING_DATE_AND_REASON = new Set(["future", "on_job", "notice_period", "gaav"]);
+
+/** Mirrors the DB validation trigger so the user sees the error before save. */
+const availabilityStateValidator: Validator = (v, all) => {
+  if (!v) return null;
+  if (STATES_REQUIRING_DATE_AND_REASON.has(String(v))) {
+    if (!all.available_from) return "Pick an Available-From date for this state";
+    if (!all.availability_reason_id) return "Pick an availability reason for this state";
+  }
+  return null;
+};
+
+const availabilityFromValidator: Validator = (v, all) => {
+  const state = all.availability_state;
+  if (STATES_REQUIRING_DATE_AND_REASON.has(String(state)) && !v) {
+    return "Required when state is Future / On Job / Notice / Gaav";
+  }
+  return null;
+};
+
+const availabilityReasonValidator: Validator = (v, all) => {
+  const state = all.availability_state;
+  if (STATES_REQUIRING_DATE_AND_REASON.has(String(state)) && !v) {
+    return "Required when state is Future / On Job / Notice / Gaav";
+  }
+  return null;
+};
+
+export const maidAvailabilitySectionConfig: SectionEditConfig = {
+  entity: "maid",
+  sectionKey: "availability",
+  title: "Availability Lifecycle",
+  description: "Operational state, return date and caller follow-up.",
+  fields: [
+    {
+      field: "availability_state",
+      label: "Availability State",
+      input: "select",
+      span: 2,
+      options: AVAILABILITY_STATES,
+      validate: availabilityStateValidator,
+    },
+    {
+      field: "available_from",
+      label: "Available From",
+      input: "date",
+      validate: availabilityFromValidator,
+      hint: "Date she will actually be available to start",
+    },
+    {
+      field: "next_followup_date",
+      label: "Next Follow-up Date",
+      input: "date",
+      hint: "Auto-computed from state; override if needed",
+    },
+    {
+      field: "availability_reason_id",
+      label: "Availability Reason",
+      input: "select",
+      vocabSource: "edit_reasons",
+      vocabFilter: { category: "availability" },
+      vocabValueField: "id",
+      vocabLabelField: "label",
+      validate: availabilityReasonValidator,
+    },
+    {
+      field: "availability_note",
+      label: "Note",
+      input: "textarea",
+      span: 2,
+      hint: "Free-text context (e.g. 'said she'll call back after Diwali')",
+    },
   ],
 };
 
@@ -654,6 +747,7 @@ export const SECTION_EDIT_CONFIGS: Record<string, SectionEditConfig> = {
   "maid:address": maidAddressSectionConfig,
   "maid:lead": maidLeadSectionConfig,
   "maid:ops": maidOpsSectionConfig,
+  "maid:availability": maidAvailabilitySectionConfig,
   "client:identity": clientIdentitySectionConfig,
   "client:address": clientAddressSectionConfig,
   "client:lead": clientLeadSectionConfig,
