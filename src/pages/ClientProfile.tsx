@@ -378,9 +378,15 @@ export default function ClientProfile() {
             </CollapsibleSection>
           </div>
         </div>
+
+        {showHistory && (
+          <div className="mt-2">
+            <ChangeLogPanel entityType="client" entityId={client.id} title={`Change History — ${client.client_name}`} />
+          </div>
+        )}
       </div>
 
-      <ChangeLogViewer entityType="client" entityId={client.id} entityName={client.client_name} open={logOpen} onClose={() => setLogOpen(false)} />
+
       <DeleteConfirmDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={deleteClient} entityName={client.client_name} entityType="client" />
       <BlacklistDialog
         open={blacklistOpen}
