@@ -329,13 +329,14 @@ export const clientIdentitySectionConfig: SectionEditConfig = {
     { field: "client_name", label: "Client Name", input: "text", span: 2,
       validate: (v) => (!v || !String(v).trim() ? "Name is required" : null) },
     { field: "phone", label: "Phone", input: "text",
-      validate: (v) => {
-        if (!v) return "Phone is required";
-        const d = String(v).replace(/\D/g, "");
-        if (d.length < 10) return "Phone must be at least 10 digits";
-        return null;
-      } },
-    { field: "email", label: "Email", input: "text" },
+      validate: compose(
+        (v) => (!v ? "Phone is required" : null),
+        phone10,
+        phoneDuplicate,
+      ),
+      hint: "10 digits — checked against maids & clients",
+    },
+    { field: "email", label: "Email", input: "text", validate: emailFormat },
     { field: "date_of_birth", label: "Date of Birth", input: "date" },
     { field: "marriage_anniversary", label: "Anniversary", input: "date" },
     { field: "marital_status", label: "Marital Status", input: "select", vocabSource: "marital_status" },
