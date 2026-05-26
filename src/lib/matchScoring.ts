@@ -123,11 +123,27 @@ export function passesHardFilters(maid: any, req: MatchRequirementInput): boolea
   const maidServices: string[] = maid.services || [];
   if (!maidServices.includes(req.service_type)) return false;
 
-  // Hours
-  if (req.hours_needed && maid.work_hours) {
+  // Hours — primary OR acceptable list (any maid hour >= required passes)
+  if (req.hours_needed && (maid.work_hours || (maid.acceptable_work_hours?.length))) {
     const reqHrs = parseFloat(req.hours_needed);
-    const maidHrs = parseFloat(maid.work_hours);
-    if (!isNaN(reqHrs) && !isNaN(maidHrs) && maidHrs < reqHrs) return false;
+    const candidates: number[] = [];
+    if (maid.work_hours) candidates.push(parseFloat(maid.work_hours));
+    for (const h of (maid.acceptable_work_hours || [])) {
+      const n = parseFloat(h);
+      if (!isNaN(n)) candidates.push(n);
+    }
+    if (!isNaN(reqHrs) && candidates.length && !candidates.some((h) => !isNaN(h) && h >= reqHrs)) {
+      return false;
+    }
+  }
+
+  // Work type — primary OR acceptable
+  if (req.work_type && (maid.work_type || (maid.acceptable_work_types?.length))) {
+    const wanted = String(req.work_type).toLowerCase();
+    const pool = [maid.work_type, ...(maid.acceptable_work_types || [])]
+      .filter(Boolean)
+      .map((s: any) => String(s).toLowerCase());
+    if (pool.length && !pool.includes(wanted)) return false;
   }
 
   // Location overlap
@@ -143,4 +159,23 @@ export function passesHardFilters(maid: any, req: MatchRequirementInput): boolea
   }
 
   return true;
+}
+
+/**
+ * Soft preference penalty/bonus for primary vs acceptable matches.
+ * - Primary work_type match  →  +5
+ * - Acceptable-only match    →   0 (passes but no boost)
+ * - Primary work_hours match →  +3
+ */
+export function preferenceBoost(maid: any, req: MatchRequirementInput): number {
+  let bonus = 0;
+  if (req.work_type && maid.work_type &&
+      String(maid.work_type).toLowerCase() === String(req.work_type).toLowerCase()) {
+    bonus += 5;
+  }
+  if (req.hours_needed && maid.work_hours &&
+      parseFloat(maid.work_hours) === parseFloat(req.hours_needed)) {
+    bonus += 3;
+  }
+  return bonus;
 }
