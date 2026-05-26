@@ -372,16 +372,6 @@ export default function ClientProfile() {
       </div>
 
       <ChangeLogViewer entityType="client" entityId={client.id} entityName={client.client_name} open={logOpen} onClose={() => setLogOpen(false)} />
-      <DeleteConfirmDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={deleteClient} entityName={client.client_name} entityType="client" />
-      {editOpen && (
-        <EditClientDialog
-          client={client}
-          open={editOpen}
-          onClose={() => setEditOpen(false)}
-          onSaved={(updated) => { setClient(updated); setEditOpen(false); }}
-          pipelineStages={pipelineStages}
-        />
-      )}
       <BlacklistDialog
         open={blacklistOpen}
         onClose={() => setBlacklistOpen(false)}
