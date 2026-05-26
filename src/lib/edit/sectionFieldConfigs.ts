@@ -133,6 +133,10 @@ const contractEndAfterStart: Validator = (v, all) => {
 };
 
 
+/** Shared hour options — mirrors registration WorkTypeHoursSelector. */
+const HOURS_OPTIONS = ["0.5","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","24"]
+  .map((h) => ({ value: h, label: `${h} hrs` }));
+
 export type EditorInputType =
   | "text"
   | "number"
@@ -274,8 +278,8 @@ export const maidWorkSectionConfig: SectionEditConfig = {
     { field: "services", label: "Services", input: "chips", span: 2, hint: "Press Enter to add" },
     { field: "work_type", label: "Primary Work Type", input: "select", vocabSource: "work_types", hint: "Her preferred work arrangement" },
     { field: "acceptable_work_types", label: "Also Accepts (Work Types)", input: "multi_select", vocabSource: "work_types", span: 2, hint: "Other work types she's open to" },
-    { field: "work_hours", label: "Primary Hours / Day", input: "text" },
-    { field: "acceptable_work_hours", label: "Also Accepts (Hours)", input: "chips", span: 2, hint: "Alternate hour shifts she'll consider (e.g. 4, 6, 12)" },
+    { field: "work_hours", label: "Primary Hours / Day", input: "select", options: HOURS_OPTIONS },
+    { field: "acceptable_work_hours", label: "Also Accepts (Hours)", input: "multi_select", options: HOURS_OPTIONS, span: 2, hint: "Other hour shifts she'll also consider" },
     { field: "experience_years", label: "Experience (years)", input: "number",
       validate: (v) => {
         if (v == null || v === "") return null;
@@ -556,7 +560,7 @@ export const clientCommercialSectionConfig: SectionEditConfig = {
   fields: [
     { field: "budget_min", label: "Budget Min (₹)", input: "number" },
     { field: "budget_max", label: "Budget Max (₹)", input: "number", validate: budgetMaxGteMin },
-    { field: "hours_needed", label: "Hours / Day", input: "text" },
+    { field: "hours_needed", label: "Hours / Day", input: "select", options: HOURS_OPTIONS },
     { field: "work_type", label: "Work Type", input: "select", vocabSource: "work_types" },
     { field: "bhk", label: "BHK", input: "text" },
     { field: "timing", label: "Timing", input: "text" },
@@ -691,7 +695,7 @@ export const requirementBasicsSectionConfig: SectionEditConfig = {
   fields: [
     { field: "service_type", label: "Service", input: "select", vocabSource: "service_categories" },
     { field: "work_type", label: "Work Type", input: "select", vocabSource: "work_types" },
-    { field: "hours_needed", label: "Hours / Day", input: "text" },
+    { field: "hours_needed", label: "Hours / Day", input: "select", options: HOURS_OPTIONS },
     { field: "needs_worker_type", label: "Worker Type", input: "select",
       options: [
         { value: "either", label: "Either" },
