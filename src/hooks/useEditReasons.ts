@@ -12,7 +12,7 @@ export interface EditReason {
   sort_order: number;
 }
 
-export type EditReasonCategory = "maid" | "client" | "contract" | "payment" | "general";
+export type EditReasonCategory = "maid" | "client" | "contract" | "payment" | "requirement" | "replacement" | "task" | "general";
 
 /**
  * Reasons for a given category, falling back to "general" if a category-specific

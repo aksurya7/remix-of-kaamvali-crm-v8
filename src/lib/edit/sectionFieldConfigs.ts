@@ -160,7 +160,7 @@ export interface EditorFieldConfig {
 }
 
 export interface SectionEditConfig {
-  entity: "maid" | "client";
+  entity: "maid" | "client" | "contract" | "requirement";
   sectionKey: string;
   /** Display label in the editor UI */
   title: string;
@@ -168,6 +168,7 @@ export interface SectionEditConfig {
   description?: string;
   fields: EditorFieldConfig[];
 }
+
 
 /* ──────────────────────────────────────────────────────────────────────── */
 /* Pilot: Maid → Personal (identity) section                                */
@@ -505,6 +506,148 @@ export const clientPreferencesSectionConfig: SectionEditConfig = {
 /* Registry — future sections plug in here                                  */
 /* ──────────────────────────────────────────────────────────────────────── */
 
+/* ──────────────────────────────────────────────────────────────────────── */
+/* Contract sections                                                        */
+/* ──────────────────────────────────────────────────────────────────────── */
+
+export const contractTermsSectionConfig: SectionEditConfig = {
+  entity: "contract",
+  sectionKey: "terms",
+  title: "Contract Terms",
+  description: "Duration, dates, trial and template.",
+  fields: [
+    { field: "template_type", label: "Template", input: "select",
+      options: [
+        { value: "standard", label: "Standard" },
+        { value: "custom", label: "Custom" },
+        { value: "trial", label: "Trial" },
+      ] },
+    { field: "status", label: "Status", input: "select",
+      options: [
+        { value: "active", label: "Active" },
+        { value: "completed", label: "Completed" },
+        { value: "cancelled", label: "Cancelled" },
+        { value: "replaced", label: "Replaced" },
+      ] },
+    { field: "contract_duration_months", label: "Duration (months)", input: "number" },
+    { field: "custom_duration", label: "Custom Duration", input: "text" },
+    { field: "start_date", label: "Start Date", input: "date" },
+    { field: "end_date", label: "End Date", input: "date",
+      validate: (v, all) => {
+        if (!v || !all.start_date) return null;
+        return new Date(v) >= new Date(all.start_date) ? null : "End date must be after start date";
+      } },
+    { field: "trial_days", label: "Trial Days", input: "number" },
+    { field: "trial_completed", label: "Trial Completed", input: "boolean" },
+    { field: "custom_terms", label: "Custom Terms", input: "textarea", span: 2 },
+    { field: "notes", label: "Internal Notes", input: "textarea", span: 2 },
+  ],
+};
+
+export const contractFinancialSectionConfig: SectionEditConfig = {
+  entity: "contract",
+  sectionKey: "financial",
+  title: "Financial",
+  description: "Fees, advance and payment details.",
+  fields: [
+    { field: "fee_type", label: "Fee Type", input: "select",
+      options: [
+        { value: "salary_based", label: "Salary Based" },
+        { value: "flat", label: "Flat" },
+        { value: "custom", label: "Custom" },
+      ] },
+    { field: "total_fee", label: "Total Fee (₹)", input: "number" },
+    { field: "fee_received", label: "Fee Received", input: "boolean" },
+    { field: "advance_taken", label: "Advance Taken", input: "boolean" },
+    { field: "advance_amount", label: "Advance Amount (₹)", input: "number" },
+    { field: "advance_reason", label: "Advance Reason", input: "text", span: 2 },
+    { field: "payment_mode", label: "Payment Mode", input: "select",
+      options: [
+        { value: "cash", label: "Cash" },
+        { value: "upi", label: "UPI" },
+        { value: "bank", label: "Bank Transfer" },
+        { value: "cheque", label: "Cheque" },
+      ] },
+    { field: "transaction_id", label: "Transaction ID", input: "text" },
+  ],
+};
+
+export const contractReplacementSectionConfig: SectionEditConfig = {
+  entity: "contract",
+  sectionKey: "replacement",
+  title: "Replacement Policy",
+  fields: [
+    { field: "replacements_allowed", label: "Replacements Allowed", input: "number" },
+    { field: "replacements_used", label: "Replacements Used", input: "number" },
+    { field: "cancel_reason", label: "Cancel Reason", input: "textarea", span: 2 },
+  ],
+};
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/* Requirement sections                                                     */
+/* ──────────────────────────────────────────────────────────────────────── */
+
+export const requirementBasicsSectionConfig: SectionEditConfig = {
+  entity: "requirement",
+  sectionKey: "basics",
+  title: "Requirement Basics",
+  description: "Service, schedule, budget and stage.",
+  fields: [
+    { field: "service_type", label: "Service", input: "select", vocabSource: "service_categories" },
+    { field: "work_type", label: "Work Type", input: "select", vocabSource: "work_types" },
+    { field: "hours_needed", label: "Hours / Day", input: "text" },
+    { field: "needs_worker_type", label: "Worker Type", input: "select",
+      options: [
+        { value: "either", label: "Either" },
+        { value: "single", label: "Single" },
+        { value: "couple", label: "Couple" },
+      ] },
+    { field: "budget_min", label: "Budget Min (₹)", input: "number" },
+    { field: "budget_max", label: "Budget Max (₹)", input: "number", validate: budgetMaxGteMin },
+    { field: "urgency", label: "Urgency", input: "select",
+      options: [
+        { value: "low", label: "Low" },
+        { value: "normal", label: "Normal" },
+        { value: "high", label: "High" },
+        { value: "immediate", label: "Immediate" },
+      ] },
+    { field: "need_by_date", label: "Need By", input: "date" },
+    { field: "status", label: "Status", input: "select",
+      options: [
+        { value: "open", label: "Open" },
+        { value: "on_hold", label: "On Hold" },
+        { value: "fulfilled", label: "Fulfilled" },
+        { value: "cancelled", label: "Cancelled" },
+      ] },
+    { field: "pipeline_stage", label: "Pipeline Stage", input: "select", vocabSource: "pipeline_stages" },
+    { field: "lead_heat", label: "Lead Heat", input: "select",
+      options: [
+        { value: "hot", label: "Hot" },
+        { value: "warm", label: "Warm" },
+        { value: "cold", label: "Cold" },
+      ] },
+    { field: "notes", label: "Notes", input: "textarea", span: 2 },
+  ],
+};
+
+export const requirementHouseholdSectionConfig: SectionEditConfig = {
+  entity: "requirement",
+  sectionKey: "household",
+  title: "Household Context",
+  fields: [
+    { field: "family_members", label: "Family Members", input: "number" },
+    { field: "house_type", label: "House Type", input: "text" },
+    { field: "stay_type", label: "Stay Type", input: "text" },
+    { field: "baby_age", label: "Baby Age", input: "text" },
+    { field: "has_pets", label: "Has Pets", input: "boolean" },
+    { field: "pet_count", label: "Pet Count", input: "number" },
+  ],
+};
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/* Registry — future sections plug in here                                  */
+/* ──────────────────────────────────────────────────────────────────────── */
+
 export const SECTION_EDIT_CONFIGS: Record<string, SectionEditConfig> = {
   "maid:identity": maidPersonalSectionConfig,
   "maid:work": maidWorkSectionConfig,
@@ -516,11 +659,17 @@ export const SECTION_EDIT_CONFIGS: Record<string, SectionEditConfig> = {
   "client:lead": clientLeadSectionConfig,
   "client:commercial": clientCommercialSectionConfig,
   "client:preferences": clientPreferencesSectionConfig,
+  "contract:terms": contractTermsSectionConfig,
+  "contract:financial": contractFinancialSectionConfig,
+  "contract:replacement": contractReplacementSectionConfig,
+  "requirement:basics": requirementBasicsSectionConfig,
+  "requirement:household": requirementHouseholdSectionConfig,
 };
 
-export function getSectionConfig(entity: "maid" | "client", sectionKey: string): SectionEditConfig | undefined {
+export function getSectionConfig(entity: "maid" | "client" | "contract" | "requirement", sectionKey: string): SectionEditConfig | undefined {
   return SECTION_EDIT_CONFIGS[`${entity}:${sectionKey}`];
 }
+
 
 
 /* ──────────────────────────────────────────────────────────────────────── */
