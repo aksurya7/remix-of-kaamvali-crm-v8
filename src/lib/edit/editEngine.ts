@@ -154,6 +154,11 @@ export async function saveEntityChanges(
       patch.availability_updated_by = ctx.changedBy || "Admin";
     }
   }
+
+  const { data, error } = await (supabase.from as any)(table)
+    .update(patch)
+    .eq("id", ctx.recordId)
+    .select("id");
   if (error) return { ok: false, changes, error: error.message };
   if (!data || data.length === 0) {
     return {
