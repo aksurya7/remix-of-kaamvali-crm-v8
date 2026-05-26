@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import SectionEditor from "@/components/edit/SectionEditor";
-import ChangeLogViewer from "@/components/ChangeLogViewer";
+import ChangeLogPanel from "@/components/ChangeLogPanel";
 import { generateContractPdf } from "@/lib/contractPdf";
 
 const SELECT_CLAUSE =
@@ -27,7 +27,7 @@ export default function ContractProfile() {
   const navigate = useNavigate();
   const [contract, setContract] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [logOpen, setLogOpen] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -92,7 +92,7 @@ export default function ContractProfile() {
             <ArrowLeft className="mr-1 h-3 w-3" /> Back
           </Button>
           <div className="flex-1" />
-          <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setLogOpen(true)}>
+          <Button size="sm" variant={showHistory ? "default" : "outline"} className="h-7 px-2 text-xs" onClick={() => setShowHistory((s) => !s)}>
             <History className="mr-1 h-3 w-3" /> History
           </Button>
           <Button size="sm" className="h-7 px-2 text-xs" onClick={downloadPdf}>
@@ -146,7 +146,11 @@ export default function ContractProfile() {
           <SectionEditor entity="contract" sectionKey="replacement" recordId={contract.id} record={contract} onSaved={(next) => setContract({ ...contract, ...next })} />
         </div>
 
-        <ChangeLogViewer open={logOpen} onOpenChange={setLogOpen} entityType="contract" entityId={contract.id} />
+        {showHistory && (
+          <div className="mt-2">
+            <ChangeLogPanel entityType="contract" entityId={contract.id} title="Contract Change History" />
+          </div>
+        )}
       </div>
     </AppLayout>
   );
