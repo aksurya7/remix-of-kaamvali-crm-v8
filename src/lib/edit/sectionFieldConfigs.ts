@@ -429,7 +429,7 @@ export const clientCommercialSectionConfig: SectionEditConfig = {
   description: "Budget, work needs and contract dates.",
   fields: [
     { field: "budget_min", label: "Budget Min (₹)", input: "number" },
-    { field: "budget_max", label: "Budget Max (₹)", input: "number" },
+    { field: "budget_max", label: "Budget Max (₹)", input: "number", validate: budgetMaxGteMin },
     { field: "hours_needed", label: "Hours / Day", input: "text" },
     { field: "work_type", label: "Work Type", input: "select", vocabSource: "work_types" },
     { field: "bhk", label: "BHK", input: "text" },
@@ -438,7 +438,7 @@ export const clientCommercialSectionConfig: SectionEditConfig = {
     { field: "contract_offer_amount", label: "Contract Offer (₹)", input: "number" },
     { field: "max_replacements", label: "Max Replacements", input: "number" },
     { field: "contract_start_date", label: "Contract Start", input: "date" },
-    { field: "contract_end_date", label: "Contract End", input: "date" },
+    { field: "contract_end_date", label: "Contract End", input: "date", validate: contractEndAfterStart },
     { field: "payment_mode", label: "Payment Mode", input: "text" },
     { field: "payment_details", label: "Payment Details", input: "textarea", span: 2 },
     { field: "special_requirements", label: "Special Requirements", input: "textarea", span: 2 },
