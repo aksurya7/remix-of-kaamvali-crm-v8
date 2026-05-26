@@ -218,6 +218,14 @@ export default function MaidProfile() {
           <SectionEditor entity="maid" sectionKey="ops" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
         </div>
 
+        {showHistory && (
+          <div className="mb-3">
+            <ChangeLogPanel entityType="maid" entityId={maid.id} title={`Change History — ${maid.name}`} />
+          </div>
+        )}
+
+
+
 
 
 
