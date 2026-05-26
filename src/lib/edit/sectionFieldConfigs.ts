@@ -311,8 +311,8 @@ export const maidOpsSectionConfig: SectionEditConfig = {
   fields: [
     { field: "caller_notes", label: "Caller Notes", input: "textarea", span: 2 },
     { field: "pet_friendly", label: "Pet Friendly", input: "boolean" },
-    { field: "alt_phone", label: "Alternate Phone", input: "text" },
-    { field: "email", label: "Email", input: "text", span: 2 },
+    { field: "alt_phone", label: "Alternate Phone", input: "text", validate: phone10 },
+    { field: "email", label: "Email", input: "text", span: 2, validate: emailFormat },
   ],
 };
 
