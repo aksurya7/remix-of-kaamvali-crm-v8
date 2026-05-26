@@ -19,10 +19,13 @@ interface Props {
   title?: string;
   /** Cap of rows fetched per refresh. Most profiles never need more. */
   limit?: number;
+  /** Page size for inline pagination. */
+  pageSize?: number;
 }
 
-export default function ChangeLogPanel({ entityType, entityId, title, limit = 100 }: Props) {
+export default function ChangeLogPanel({ entityType, entityId, title, limit = 500, pageSize = 10 }: Props) {
   const [logs, setLogs] = useState<any[]>([]);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
 
