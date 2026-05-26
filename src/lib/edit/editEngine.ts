@@ -7,11 +7,14 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type CanonicalEntity = "maid" | "client" | "contract" | "requirement" | "task" | "payment" | "replacement";
 
-/** Table mapping — pilot only includes the two main profile tables. */
+/** Table mapping — engines targets across canonical entities. */
 const TABLE_MAP: Partial<Record<CanonicalEntity, string>> = {
   maid: "maids",
   client: "clients",
+  contract: "contracts",
+  requirement: "client_requirements",
 };
+
 
 
 export interface FieldChange {

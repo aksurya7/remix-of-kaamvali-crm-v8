@@ -11,7 +11,7 @@ import InlineFieldEditor from "./InlineFieldEditor";
 import { Badge } from "@/components/ui/badge";
 
 interface Props {
-  entity: CanonicalEntity & ("maid" | "client");
+  entity: CanonicalEntity;
   sectionKey: string;
   recordId: string;
   record: Record<string, any>;

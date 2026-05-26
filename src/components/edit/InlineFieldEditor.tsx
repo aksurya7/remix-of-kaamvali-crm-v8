@@ -23,7 +23,7 @@ import type { EditorFieldConfig } from "@/lib/edit/sectionFieldConfigs";
 import type { EditReasonCategory } from "@/hooks/useEditReasons";
 
 interface Props {
-  entity: CanonicalEntity & ("maid" | "client");
+  entity: CanonicalEntity;
   sectionKey: string;
   recordId: string;
   value: any;
