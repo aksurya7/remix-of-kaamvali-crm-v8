@@ -27,6 +27,7 @@ import BlacklistDialog from "@/components/shared/BlacklistDialog";
 import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 import DynamicProfile from "@/components/profile/DynamicProfile";
 import SectionEditor from "@/components/edit/SectionEditor";
+import MaidContactsCard from "@/components/edit/MaidContactsCard";
 import AvailabilityTimeline from "@/components/edit/AvailabilityTimeline";
 import AvailabilityCard from "@/components/edit/AvailabilityCard";
 
