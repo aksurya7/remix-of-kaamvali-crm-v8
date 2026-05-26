@@ -340,10 +340,32 @@ export const maidOpsSectionConfig: SectionEditConfig = {
   fields: [
     { field: "caller_notes", label: "Caller Notes", input: "textarea", span: 2 },
     { field: "pet_friendly", label: "Pet Friendly", input: "boolean" },
-    { field: "alt_phone", label: "Alternate Phone", input: "text", validate: phone10 },
-    { field: "email", label: "Email", input: "text", span: 2, validate: emailFormat },
+    { field: "alt_phone", label: "Alternate Phone", input: "text", validate: compose(phone10, altPhoneDuplicate) },
+    { field: "email", label: "Email", input: "text", span: 2, validate: compose(emailFormat, emailDuplicate) },
   ],
 };
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/* Client → Identity & Contact                                              */
+/* ──────────────────────────────────────────────────────────────────────── */
+
+export const clientIdentitySectionConfig: SectionEditConfig = {
+  entity: "client",
+  sectionKey: "identity",
+  title: "Identity & Contact",
+  description: "Client name, phone and personal details.",
+  fields: [
+    { field: "client_name", label: "Client Name", input: "text", span: 2,
+      validate: (v) => (!v || !String(v).trim() ? "Name is required" : null) },
+    { field: "phone", label: "Phone", input: "text",
+      validate: compose(
+        (v) => (!v ? "Phone is required" : null),
+        phone10,
+        phoneDuplicate,
+      ),
+      hint: "10 digits — checked against maids & clients",
+    },
+    { field: "email", label: "Email", input: "text", validate: compose(emailFormat, emailDuplicate) },
 
 /* ──────────────────────────────────────────────────────────────────────── */
 /* Client → Identity & Contact                                              */
