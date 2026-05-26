@@ -560,7 +560,7 @@ export const clientCommercialSectionConfig: SectionEditConfig = {
   fields: [
     { field: "budget_min", label: "Budget Min (₹)", input: "number" },
     { field: "budget_max", label: "Budget Max (₹)", input: "number", validate: budgetMaxGteMin },
-    { field: "hours_needed", label: "Hours / Day", input: "text" },
+    { field: "hours_needed", label: "Hours / Day", input: "select", options: HOURS_OPTIONS },
     { field: "work_type", label: "Work Type", input: "select", vocabSource: "work_types" },
     { field: "bhk", label: "BHK", input: "text" },
     { field: "timing", label: "Timing", input: "text" },
