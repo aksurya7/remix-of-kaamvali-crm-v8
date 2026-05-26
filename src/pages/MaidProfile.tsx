@@ -27,6 +27,7 @@ import BlacklistDialog from "@/components/shared/BlacklistDialog";
 import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 import DynamicProfile from "@/components/profile/DynamicProfile";
 import SectionEditor from "@/components/edit/SectionEditor";
+import AvailabilityTimeline from "@/components/edit/AvailabilityTimeline";
 
 import { useTheme } from "@/components/ThemeProvider";
 import { useUserRole } from "@/hooks/useUserRole";
