@@ -145,13 +145,13 @@ export default function MaidProfile() {
           <Link to="/maids"><Button variant="ghost" size="sm"><ArrowLeft className="mr-1 h-4 w-4" /> Back</Button></Link>
           <div className="flex-1" />
           <Select value={maid.status} onValueChange={(v) => updateStatus(v as MaidStatus)}>
-            <SelectTrigger className="w-[130px] h-8 text-xs">
+            <SelectTrigger className="w-[150px] h-8 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="active">✅ Active</SelectItem>
-              <SelectItem value="inactive">⛔ Inactive</SelectItem>
-              <SelectItem value="on_hold">⏸️ On Hold</SelectItem>
+              <SelectItem value="active">✅ Roster: Active</SelectItem>
+              <SelectItem value="inactive">⛔ Roster: Inactive</SelectItem>
+              <SelectItem value="on_hold">⏸️ Roster: On Hold</SelectItem>
             </SelectContent>
           </Select>
           {/* PHASE B — Legacy maid editor fully decommissioned. Inline canonical editing is the only path. */}
