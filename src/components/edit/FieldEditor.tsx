@@ -177,3 +177,40 @@ function ChipsInput({ value, onChange, className }: { value: any; onChange: (v: 
     </div>
   );
 }
+
+function MultiSelectChips({
+  value, options, onChange, className,
+}: {
+  value: string[];
+  options: { value: string; label: string }[];
+  onChange: (v: string[]) => void;
+  className?: string;
+}) {
+  const toggle = (v: string) =>
+    onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+  return (
+    <div className={cn("rounded-md border bg-background px-2 py-1.5 flex flex-wrap gap-1.5 min-h-9", className)}>
+      {options.length === 0 && (
+        <span className="text-xs text-muted-foreground py-1">Loading options…</span>
+      )}
+      {options.map((o) => {
+        const active = value.includes(o.value);
+        return (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => toggle(o.value)}
+            className={cn(
+              "text-xs px-2 py-1 rounded-md border transition-colors",
+              active
+                ? "bg-primary text-primary-foreground border-primary"
+                : "bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground border-border"
+            )}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
