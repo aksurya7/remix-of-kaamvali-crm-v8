@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { logActivity } from "@/lib/activityLogger";
 import ProfileCompletionBar from "@/components/ProfileCompletionBar";
 import { getClientCompletion } from "@/lib/profileCompletion";
-import ChangeLogViewer from "@/components/ChangeLogViewer";
+import ChangeLogPanel from "@/components/ChangeLogPanel";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import RevenueTracker from "@/components/RevenueTracker";
 import AssignmentManager from "@/components/shared/AssignmentManager";
@@ -35,7 +35,7 @@ export default function ClientProfile() {
   const navigate = useNavigate();
   const [client, setClient] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [logOpen, setLogOpen] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   // legacy edit dialog removed — inline editing via SectionEditor
   const [blacklistOpen, setBlacklistOpen] = useState(false);
