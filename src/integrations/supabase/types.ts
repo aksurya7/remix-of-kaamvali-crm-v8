@@ -1394,6 +1394,51 @@ export type Database = {
         }
         Relationships: []
       }
+      maid_availability_history: {
+        Row: {
+          available_from_snapshot: string | null
+          changed_at: string
+          changed_by: string
+          from_state: string | null
+          id: string
+          maid_id: string
+          next_followup_date_snapshot: string | null
+          note: string | null
+          reason_id: string | null
+          reason_label: string | null
+          source: string
+          to_state: string
+        }
+        Insert: {
+          available_from_snapshot?: string | null
+          changed_at?: string
+          changed_by?: string
+          from_state?: string | null
+          id?: string
+          maid_id: string
+          next_followup_date_snapshot?: string | null
+          note?: string | null
+          reason_id?: string | null
+          reason_label?: string | null
+          source?: string
+          to_state: string
+        }
+        Update: {
+          available_from_snapshot?: string | null
+          changed_at?: string
+          changed_by?: string
+          from_state?: string | null
+          id?: string
+          maid_id?: string
+          next_followup_date_snapshot?: string | null
+          note?: string | null
+          reason_id?: string | null
+          reason_label?: string | null
+          source?: string
+          to_state?: string
+        }
+        Relationships: []
+      }
       maid_profile_shares: {
         Row: {
           client_id: string | null
@@ -1475,6 +1520,11 @@ export type Database = {
           agency_name: string | null
           already_working: boolean | null
           alt_phone: string | null
+          availability_note: string | null
+          availability_reason_id: string | null
+          availability_state: string
+          availability_updated_at: string | null
+          availability_updated_by: string | null
           available_from: string | null
           available_now: boolean | null
           blacklist_notes: string | null
@@ -1507,6 +1557,7 @@ export type Database = {
           marriage_anniversary: string | null
           name: string
           native_place: string | null
+          next_followup_date: string | null
           partner_aadhaar_number: string | null
           partner_age: number | null
           partner_documents: Json | null
@@ -1559,6 +1610,11 @@ export type Database = {
           agency_name?: string | null
           already_working?: boolean | null
           alt_phone?: string | null
+          availability_note?: string | null
+          availability_reason_id?: string | null
+          availability_state?: string
+          availability_updated_at?: string | null
+          availability_updated_by?: string | null
           available_from?: string | null
           available_now?: boolean | null
           blacklist_notes?: string | null
@@ -1591,6 +1647,7 @@ export type Database = {
           marriage_anniversary?: string | null
           name: string
           native_place?: string | null
+          next_followup_date?: string | null
           partner_aadhaar_number?: string | null
           partner_age?: number | null
           partner_documents?: Json | null
@@ -1643,6 +1700,11 @@ export type Database = {
           agency_name?: string | null
           already_working?: boolean | null
           alt_phone?: string | null
+          availability_note?: string | null
+          availability_reason_id?: string | null
+          availability_state?: string
+          availability_updated_at?: string | null
+          availability_updated_by?: string | null
           available_from?: string | null
           available_now?: boolean | null
           blacklist_notes?: string | null
@@ -1675,6 +1737,7 @@ export type Database = {
           marriage_anniversary?: string | null
           name?: string
           native_place?: string | null
+          next_followup_date?: string | null
           partner_aadhaar_number?: string | null
           partner_age?: number | null
           partner_documents?: Json | null
