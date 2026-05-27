@@ -100,44 +100,48 @@ export default function ContractProfile() {
           </Button>
         </div>
 
-        {/* Header card */}
-        <Card className="mb-2 overflow-hidden">
-          <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-4 py-3">
-            <div className="flex items-start gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/20 text-primary">
-                <FileText className="h-6 w-6" />
+        {/* Header card — matches Maid/Client hero look */}
+        <Card className="mb-3 overflow-hidden">
+          <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-5 py-5">
+            <div className="flex gap-4">
+              <div className="h-20 w-20 shrink-0 rounded-xl bg-primary/20 flex items-center justify-center text-primary">
+                <FileText className="h-9 w-9" />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <h1 className="text-lg font-bold text-foreground">
-                    {contract.client?.client_name || "—"} ↔ {contract.maid?.name || "—"}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-xl font-bold text-foreground leading-tight">
+                    {contract.client?.client_name || "—"} <span className="text-muted-foreground">↔</span> {contract.maid?.name || "—"}
                   </h1>
-                  <Badge className={`text-[10px] h-4 ${STATUS_COLORS[contract.status] || ""}`}>{contract.status}</Badge>
+                  <Badge className={`text-[10px] h-5 ${STATUS_COLORS[contract.status] || ""}`}>{contract.status}</Badge>
                   {contract.fee_received && (
-                    <Badge className="bg-green-100 text-[10px] h-4 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+                    <Badge className="bg-green-100 text-[10px] h-5 text-green-700 dark:bg-green-900/30 dark:text-green-400">
                       ✓ Paid
                     </Badge>
                   )}
                 </div>
-                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
+                {contract.requirement?.service_type && (
+                  <p className="mt-1 text-sm text-muted-foreground">{contract.requirement.service_type}</p>
+                )}
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   {contract.client_id && (
-                    <Link to={`/client/${contract.client_id}`} className="hover:text-primary underline">
+                    <Link to={`/client/${contract.client_id}`} className="hover:text-primary underline text-foreground">
                       View Client
                     </Link>
                   )}
                   {contract.maid_id && (
-                    <Link to={`/maid/${contract.maid_id}`} className="hover:text-primary underline">
+                    <Link to={`/maid/${contract.maid_id}`} className="hover:text-primary underline text-foreground">
                       View Maid
                     </Link>
                   )}
-                  {contract.start_date && <span>Start: {new Date(contract.start_date).toLocaleDateString()}</span>}
-                  {contract.end_date && <span>End: {new Date(contract.end_date).toLocaleDateString()}</span>}
-                  {contract.total_fee > 0 && <span>₹{contract.total_fee.toLocaleString()}</span>}
+                  {contract.start_date && <span className="text-foreground">Start: {new Date(contract.start_date).toLocaleDateString()}</span>}
+                  {contract.end_date && <span className="text-foreground">End: {new Date(contract.end_date).toLocaleDateString()}</span>}
+                  {contract.total_fee > 0 && <span className="text-foreground">₹{contract.total_fee.toLocaleString()}</span>}
                 </div>
               </div>
             </div>
           </div>
         </Card>
+
 
         {/* Inline-editable sections */}
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
