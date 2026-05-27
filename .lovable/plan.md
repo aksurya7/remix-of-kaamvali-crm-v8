@@ -1,74 +1,78 @@
-# Availability Lifecycle — Cleanup Plan
+# Plan — Horizontal Profile Layout (Maid + Client + Public)
 
-## Problems today
-1. **3 disconnected fields, 3 save buttons** — State, Available From, Reason all save independently though they belong together. User can save State without From/Reason, hitting the DB validator and getting a red error.
-2. **"Active" status vs "Available Now" state** — two separate concepts that look identical to the caller and cause confusion.
-3. **Next Follow-up Date** — auto-computed silently; caller can't easily turn it into an actual reminder/task.
-4. **Reason field shows UUID**, not the label (vocab not resolved in read mode).
+## Problem
+Current profile is a long vertical stack: hero → personal → work → address → ops → skills → contacts → availability → history. Too much scrolling. Sections feel disconnected.
 
-## Proposed UX
+## Goal
+A **compact, horizontal, dashboard-style** profile that fits most key info above the fold, matching the visual language already in the hero (orange accents, soft cards, chip badges, pill toggles).
 
-Replace the 5 inline rows with **one orange "Update Availability" button** that opens a single guided dialog:
+---
+
+## Target Layout
 
 ```text
-┌─ Update Availability ─────────────────────┐
-│ State:  [ Available Now ▾ ]               │
-│                                            │
-│ ── if state ≠ Available Now ──            │
-│ Available From*:  [ 27/05/2026 ]          │
-│ Reason*:          [ Gaon visit ▾ ]        │
-│ Note:             [ ............... ]     │
-│                                            │
-│ ── Follow-up ──                           │
-│ ☑ Create reminder task                    │
-│   Date/Time: [ 24/05/2026  10:00 ]        │
-│   Assign to: [ Last editor (auto) ▾ ]     │
-│                                            │
-│ Edit reason*: [ pick from edit_reasons ▾ ]│
-│              [ Cancel ]  [ Save All ]     │
-└────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│  HERO (full width, unchanged)                                    │
+│  Avatar │ Name + ID + Status │ Services │ Loc/Salary/Hours/Exp   │
+│  Profile completion bar                                          │
+└──────────────────────────────────────────────────────────────────┘
+
+┌─────────── LEFT (8 cols) ────────────┐  ┌──── RIGHT (4 cols) ───┐
+│  Tabs: Overview │ Skills │ Work │    │  │  Availability Card    │
+│        Contacts │ Documents │ Notes  │  │  (current state +     │
+│  ───────────────────────────────     │  │   next follow-up)     │
+│                                       │  ├───────────────────────┤
+│  [Active tab content in 2-col grid]  │  │  Quick Contacts       │
+│   - KV pairs in dense grid           │  │  (primary + relatives)│
+│   - Skills in chip clusters          │  │  📞 WhatsApp buttons  │
+│                                       │  ├───────────────────────┤
+│                                       │  │  Assignments (mini)   │
+└───────────────────────────────────────┘  └───────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────┐
+│  CHANGE HISTORY (collapsible, paginated, at bottom)              │
+└──────────────────────────────────────────────────────────────────┘
 ```
 
-One atomic save → updates maid row + inserts `manual_tasks` row if toggle on. History trigger fires once.
+### Why tabs (not all expanded)
+Current "show everything" approach is why it's vertical. Tabs collapse 6+ sections into one viewport. Default tab = **Overview** (Personal + Work + Address KV grid). Power users still get everything one click away.
 
-## Status vs State — disambiguation
+### Skills tab — horizontal
+Instead of one service per row, render service skill groups side-by-side in a **responsive 2-col grid** on desktop. Each service = compact card with checked items only (uncheck hidden by default, "show all" toggle).
 
-| Concept | Field | Who sets it | Meaning |
-|---|---|---|---|
-| **Operational Status** | `maids.status` (active / inactive / on_hold) | Admin/Manager | Is this profile in our active roster? Inactive = archived, on_hold = paused by us |
-| **Availability State** | `maids.availability_state` | Caller (daily ops) | Can she start work right now? When? |
+---
 
-**Fix**: Rename hero badge "Status" → **"Roster"** (Active/Inactive/On Hold). The "Available now" chip in hero stays — it reflects availability_state. Two different concerns, two different labels.
+## Suggestions (recommended)
 
-## Field-level changes
-- **Read mode**: show Reason **label** (resolve via `edit_reasons` vocab), not UUID.
-- Hide individual Available From / Reason / Follow-up rows from the inline grid — they only appear inside the dialog (and read-only summary card).
-- Keep a compact **read-only summary**: `State · From DD/MM · Reason · Next f/u DD/MM` with single edit pencil.
+1. **Sticky hero on scroll** — when user scrolls past the hero, collapse it into a slim sticky bar (avatar + name + status + quick actions). Keeps context without bloat.
+2. **Right rail = "operational" widgets** — Availability, Contacts, Assignments. These are the things callers actually act on; keep them always visible.
+3. **Inline edit preserved** — all click-to-edit behavior from EDIT.1/1A keeps working; only layout changes.
+4. **Public share = same shell, fewer tabs** — Overview + Skills + Documents only. No Contacts/Notes/History. No inline edit. Same hero, same right-rail (just Availability, no internal contacts).
+5. **Responsive** — tabs stay; right rail drops below main on `<lg` screens.
 
-## Reminder task creation
-- When toggle on: insert into `manual_tasks` with `task_type='availability_followup'`, `due_at = picked datetime`, `entity_type='maid'`, `entity_id=maid.id`, `assigned_to_user_id` = explicit pick (default: last editor → creator → current user).
-- Default datetime = `next_followup_date` (auto-computed) at 10:00 IST.
-- Toggle defaults **on** for future/notice_period/gaav/unreachable; **off** for available_now/not_interested.
+---
 
-## Implementation steps
-1. **New component** `AvailabilityLifecycleDialog.tsx` — single form, zod validation (From + Reason required when state demands), conditional follow-up block.
-2. **Replace** the `SectionEditor entity="maid" sectionKey="availability"` card in `MaidProfile.tsx` with a new `AvailabilityCard.tsx` (read-only summary + "Update" button → dialog).
-3. **Remove** `availability` from `sectionFieldConfigs.ts` (or mark hidden) so it no longer renders the 5-field grid.
-4. **Resolve reason label** in summary card via existing `useEditReasons` hook (filter by category='availability').
-5. **Save handler**: single transaction-like flow — `editEngine.updateRecord` for maid fields, then `supabase.from('manual_tasks').insert(...)` if toggle on. Pass one edit_reason for the whole change.
-6. **Rename UI label** "Status" → "Roster" in MaidProfile header Select + hero badge (data unchanged).
-7. **Keep** existing DB triggers (`validate_maid_availability`, `log_maid_availability_change`) — they already enforce From+Reason and write history. Dialog just prevents the user from ever hitting the error.
+## Scope of Changes (technical)
 
-## Files touched
-- create `src/components/edit/AvailabilityLifecycleDialog.tsx`
-- create `src/components/edit/AvailabilityCard.tsx`
-- edit `src/pages/MaidProfile.tsx` (swap section, rename Status→Roster)
-- edit `src/lib/edit/sectionFieldConfigs.ts` (remove availability section)
-- no DB migration needed
+| File | Change |
+|---|---|
+| `src/pages/MaidProfile.tsx` | Wrap content in 8/4 grid + Tabs shell; move ChangeLogPanel to bottom collapsible |
+| `src/pages/ClientProfile.tsx` | Same shell (tabs vary: Overview / Requirements / Contacts / History) |
+| `src/pages/PublicMaidProfile.tsx` + `PublicShareProfile.tsx` | Same hero + tabs (Overview / Skills / Documents) |
+| `src/components/profile/DynamicProfile.tsx` | Add `layout="tabs"` mode + grouping by section_key |
+| New: `src/components/profile/ProfileTabsShell.tsx` | Reusable tabs + right-rail layout |
+| New: `src/components/profile/StickyHeroBar.tsx` | Collapsed scroll header |
+| `src/components/profile/SkillGroups.tsx` | Add `compact` variant (2-col, hide unchecked by default) |
 
-## Out of scope
-- Auto-flip cron (already deployed Phase 1)
-- Bulk availability updates
-- Reminder snooze/reschedule UI (existing Tasks page handles this)
+No DB changes. No backend changes. No edit-engine changes.
 
-Approve to build.
+---
+
+## Open Questions (quick)
+
+1. **Tabs vs Accordion** — I recommend tabs (cleaner, faster). OK?
+2. **Sticky hero on scroll** — yes/no?
+3. **Default tab** — Overview (Personal + Work + Address)?
+4. **Public link tabs** — Overview / Skills / Documents only?
+
+Reply with answers (or "go with defaults") and I'll execute.
