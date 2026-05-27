@@ -52,9 +52,8 @@ export default function ClientProfile() {
   useEffect(() => {
     const fetch = async () => {
       try {
-        const [{ data: c }, { data: ps }, { data: rr }, { data: rh }, { data: ct }] = await Promise.all([
+        const [{ data: c }, { data: rr }, { data: rh }, { data: ct }] = await Promise.all([
           supabase.from("clients").select("*").eq("id", id!).maybeSingle(),
-          supabase.from("pipeline_stages").select("*").order("sort_order"),
           supabase.from("replacement_requests").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
           supabase.from("client_replacements").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
           supabase.from("contracts").select("id, maid_id, status, replacements_used, replacements_allowed, start_date, end_date").eq("client_id", id!),
