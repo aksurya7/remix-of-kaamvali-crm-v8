@@ -30,6 +30,7 @@ import SectionEditor from "@/components/edit/SectionEditor";
 import MaidContactsCard from "@/components/edit/MaidContactsCard";
 import AvailabilityTimeline from "@/components/edit/AvailabilityTimeline";
 import AvailabilityCard from "@/components/edit/AvailabilityCard";
+import ProfileTabsShell from "@/components/profile/ProfileTabsShell";
 
 import { useTheme } from "@/components/ThemeProvider";
 import { useUserRole } from "@/hooks/useUserRole";
