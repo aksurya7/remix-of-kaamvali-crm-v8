@@ -4,9 +4,8 @@ import type { User, Session } from "@supabase/supabase-js";
 
 const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
 const DEV_BYPASS_AUTH = false;
-const DEV_AUTO_LOGIN = true;
-const DEV_ADMIN_EMAIL = "admin@kaamvali.test";
-const DEV_ADMIN_PASSWORD = "Test@1234";
+const DEV_AUTO_LOGIN = false;
+
 
 interface AuthContextType {
   user: User | null;
@@ -72,25 +71,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     );
 
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session && DEV_AUTO_LOGIN) {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: DEV_ADMIN_EMAIL,
-          password: DEV_ADMIN_PASSWORD,
-        });
-
-        if (error) {
-          console.error("DEV auto-login failed:", error.message);
-        }
-
-        session = data.session ?? null;
-      }
+    supabase.auth.getSession().then(({ data: { session } }) => {
       bootstrapping = false;
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
       checkSessionAge(session);
     });
+
 
     // Check session age every minute
     const interval = setInterval(() => {

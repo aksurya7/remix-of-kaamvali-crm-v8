@@ -47,13 +47,11 @@ export default function UserManagement() {
     const headers: Record<string, string> = {};
     if (session?.access_token) {
       headers.Authorization = `Bearer ${session.access_token}`;
-    } else {
-      // Dev bypass: no real session (DEV_BYPASS_AUTH = true)
-      headers["x-dev-bypass"] = "true";
     }
     const res = await supabase.functions.invoke("admin-users", { body, headers });
     return res;
   };
+
 
   const fetchUsers = async () => {
     setLoading(true);
