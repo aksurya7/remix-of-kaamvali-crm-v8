@@ -116,7 +116,7 @@ export function resolveField(
   switch (field_key) {
     // ---------- Identity / display ----------
     case "name":
-      return displayName(entity) || entity.name || null;
+      return displayName(entity) || entity.name || entity.client_name || null;
 
     case "display_name":
       return displayName(entity) || null;
