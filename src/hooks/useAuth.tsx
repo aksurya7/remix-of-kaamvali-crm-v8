@@ -71,25 +71,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     );
 
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session && DEV_AUTO_LOGIN) {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: DEV_ADMIN_EMAIL,
-          password: DEV_ADMIN_PASSWORD,
-        });
-
-        if (error) {
-          console.error("DEV auto-login failed:", error.message);
-        }
-
-        session = data.session ?? null;
-      }
+    supabase.auth.getSession().then(({ data: { session } }) => {
       bootstrapping = false;
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
       checkSessionAge(session);
     });
+
 
     // Check session age every minute
     const interval = setInterval(() => {
