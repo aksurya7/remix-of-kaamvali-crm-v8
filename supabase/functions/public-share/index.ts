@@ -56,16 +56,27 @@ Deno.serve(async (req) => {
     const token = handle.includes("-") ? handle.split("-").pop()! : handle;
     if (!token || token.length < 16) return json({ status: "not_found" }, 404);
 
-    const admin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+    const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    if (!SERVICE_KEY) {
+      console.error("public-share: SUPABASE_SERVICE_ROLE_KEY missing");
+      return json({ status: "error", message: "Service key missing" }, 500);
+    }
+    const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: { headers: { Authorization: `Bearer ${SERVICE_KEY}` } },
+    });
 
     const { data: share, error } = await admin
       .from("maid_profile_shares")
       .select("*")
       .eq("token", token)
       .maybeSingle();
+    if (error) {
+      console.error("public-share: shares query failed", error);
+      return json({ status: "error", message: error.message }, 500);
+    }
+
 
     if (error || !share) return json({ status: "not_found" }, 404);
 
