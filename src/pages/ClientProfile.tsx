@@ -164,169 +164,164 @@ export default function ClientProfile() {
           </CardContent>
         </Card>
 
-        <div className="mb-3">
-          <DynamicProfile
-            entity={client}
-            entityType="client"
-            viewer="internal"
-            excludeSections={["identity", "address", "lead", "commercial", "preferences"]}
-          />
-        </div>
-
-
-        {/* Inline editable sections — canonical edit engine */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2 mb-2">
-          <SectionEditor entity="client" sectionKey="identity" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
-          <SectionEditor entity="client" sectionKey="address" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
-          <SectionEditor entity="client" sectionKey="lead" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
-          <SectionEditor entity="client" sectionKey="commercial" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
-          <SectionEditor entity="client" sectionKey="preferences" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
-        </div>
-
-        {/* Two-column layout on desktop */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-          {/* Left column */}
-          <div className="space-y-2">
-            {/* Requirements */}
-            <Card>
-              <CardContent className="p-3">
-                <button className="w-full flex items-center justify-between" onClick={() => setReqExpanded(!reqExpanded)}>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-sm">📌</span>
-                    <h3 className="text-xs font-semibold text-foreground">Requirements</h3>
-                  </div>
-                  {reqExpanded ? <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" /> : <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />}
-                </button>
-                {reqExpanded && (
-                  <div className="mt-2">
-                    <ClientRequirementsManager clientId={client.id} />
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Contract Info (enrolled only) */}
-            {client.enrolled_status === "enrolled" && (
-              <CollapsibleSection title="📄 Contract" sectionKey="contract" open={sectionsOpen.contract} onToggle={toggleSection}>
-                <div className="grid grid-cols-3 gap-2 text-xs">
-                  {client.contract_start_date && <Detail label="Start" value={new Date(client.contract_start_date).toLocaleDateString()} />}
-                  {client.contract_end_date && <Detail label="End" value={new Date(client.contract_end_date).toLocaleDateString()} />}
-                  {daysLeft !== null && (
-                    <div>
-                      <p className="text-[10px] text-muted-foreground">Days Left</p>
-                      <p className={`text-sm font-bold ${daysLeft <= 7 ? "text-destructive" : daysLeft <= 30 ? "text-warning" : "text-primary"}`}>{daysLeft}</p>
-                    </div>
+        <ProfileTabsShell
+          hero={
+            <DynamicProfile
+              entity={client}
+              entityType="client"
+              viewer="internal"
+              excludeSections={["identity", "address", "lead", "commercial", "preferences"]}
+            />
+          }
+          defaultTab="overview"
+          tabs={[
+            {
+              key: "overview",
+              label: "Overview",
+              content: (
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
+                  <SectionEditor entity="client" sectionKey="identity" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
+                  <SectionEditor entity="client" sectionKey="address" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
+                  <SectionEditor entity="client" sectionKey="lead" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
+                  <SectionEditor entity="client" sectionKey="commercial" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
+                  <SectionEditor entity="client" sectionKey="preferences" recordId={client.id} record={client} onSaved={(next) => setClient(next)} />
+                </div>
+              ),
+            },
+            {
+              key: "requirements",
+              label: "Requirements",
+              content: (
+                <Card><CardContent className="p-3"><ClientRequirementsManager clientId={client.id} /></CardContent></Card>
+              ),
+            },
+            {
+              key: "contracts",
+              label: "Contracts",
+              content: (
+                <div className="space-y-2">
+                  {client.enrolled_status === "enrolled" && (
+                    <Card><CardContent className="p-3">
+                      <h3 className="text-xs font-semibold mb-2">📄 Active Contract</h3>
+                      <div className="grid grid-cols-3 gap-2 text-xs">
+                        {client.contract_start_date && <Detail label="Start" value={new Date(client.contract_start_date).toLocaleDateString()} />}
+                        {client.contract_end_date && <Detail label="End" value={new Date(client.contract_end_date).toLocaleDateString()} />}
+                        {daysLeft !== null && (
+                          <div>
+                            <p className="text-[10px] text-muted-foreground">Days Left</p>
+                            <p className={`text-sm font-bold ${daysLeft <= 7 ? "text-destructive" : daysLeft <= 30 ? "text-warning" : "text-primary"}`}>{daysLeft}</p>
+                          </div>
+                        )}
+                        {client.payment_mode && <Detail label="Payment" value={client.payment_mode} />}
+                        {client.contract_offer_amount > 0 && <Detail label="Amount" value={`₹${client.contract_offer_amount.toLocaleString()}`} />}
+                      </div>
+                    </CardContent></Card>
                   )}
-                  {client.payment_mode && <Detail label="Payment" value={client.payment_mode} />}
-                  {client.contract_offer_amount > 0 && <Detail label="Amount" value={`₹${client.contract_offer_amount.toLocaleString()}`} />}
+                  <Card><CardContent className="p-3"><ContractsList clientId={client.id} /></CardContent></Card>
                 </div>
-              </CollapsibleSection>
-            )}
-
-            {/* Contracts */}
-            <CollapsibleSection title="📋 Contracts" sectionKey="contracts" open={sectionsOpen.contracts} onToggle={toggleSection}>
-              <ContractsList clientId={client.id} />
-            </CollapsibleSection>
-
-            {/* Assignments */}
-            {client.enrolled_status === "enrolled" && (
-              <CollapsibleSection title="👤 Assignments" sectionKey="assignments" open={sectionsOpen.assignments} onToggle={toggleSection}>
-                <AssignmentManager entityType="client" entityId={client.id} />
-              </CollapsibleSection>
-            )}
-
-            {/* Profiles received via share */}
-            <CollapsibleSection title="📤 Profiles Received" sectionKey="shares" open={sectionsOpen.shares ?? true} onToggle={toggleSection}>
-              <ShareHistoryPanel scope="client" entityId={client.id} />
-            </CollapsibleSection>
-          </div>
-
-
-          {/* Right column */}
-          <div className="space-y-2">
-            {/* Replacements */}
-            <Card>
-              <CardContent className="p-3">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-1.5">
-                    <RefreshCw className="h-3.5 w-3.5 text-primary" />
-                    <h3 className="text-xs font-semibold text-foreground">Replacements</h3>
-                  </div>
-                  <Link to="/replacements">
-                    <Button variant="ghost" size="sm" className="h-5 px-1.5 text-[10px]">View All</Button>
-                  </Link>
-                </div>
-                {replacementRequests.filter(r => r.status !== "closed").length > 0 ? (
-                  <div className="space-y-1 mb-2">
-                    {replacementRequests.filter(r => r.status !== "closed").map(r => (
-                      <div key={r.id} className="rounded border border-border p-1.5 text-[11px]">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium text-foreground">{r.reason}</span>
-                          <Badge variant={r.priority === "urgent" ? "destructive" : "secondary"} className="text-[9px] h-4">
-                            {r.status?.replace(/_/g, " ")}
-                          </Badge>
-                        </div>
-                        <div className="text-muted-foreground">
-                          {r.current_maid_id && maidNames[r.current_maid_id] && <>Current: {maidNames[r.current_maid_id]}</>}
-                          {r.new_maid_id && maidNames[r.new_maid_id] && <> → {maidNames[r.new_maid_id]}</>}
-                        </div>
+              ),
+            },
+            {
+              key: "replacements",
+              label: "Replacements",
+              content: (
+                <div className="space-y-2">
+                  <Card><CardContent className="p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-1.5">
+                        <RefreshCw className="h-3.5 w-3.5 text-primary" />
+                        <h3 className="text-xs font-semibold">Replacement Requests</h3>
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-[10px] text-muted-foreground mb-2">No active requests</p>
-                )}
-                <div className="grid grid-cols-2 gap-2 text-center">
-                  <div className="rounded border border-border p-1.5">
-                    <div className="text-sm font-bold text-foreground">{replacementHistory.length}</div>
-                    <div className="text-[9px] text-muted-foreground">Total</div>
-                  </div>
-                  <div className="rounded border border-border p-1.5">
-                    <div className="text-sm font-bold text-foreground">{replacementRequests.filter(r => r.status !== "closed").length}</div>
-                    <div className="text-[9px] text-muted-foreground">Active</div>
-                  </div>
-                </div>
-                {replacementHistory.length > 0 && (
-                  <div className="mt-2 space-y-1">
-                    {replacementHistory.slice(0, 3).map(r => (
-                      <div key={r.id} className="text-[11px] rounded border border-border px-1.5 py-1">
-                        <div className="flex justify-between">
-                          <span>{maidNames[r.old_maid_id] || "—"} → {maidNames[r.new_maid_id] || "—"}</span>
-                          <span className="text-muted-foreground">{r.replacement_date ? format(new Date(r.replacement_date), "dd MMM yy") : "—"}</span>
-                        </div>
-                        {r.reason && <div className="text-muted-foreground">Reason: {r.reason}</div>}
+                      <Link to="/replacements"><Button variant="ghost" size="sm" className="h-5 px-1.5 text-[10px]">View All</Button></Link>
+                    </div>
+                    {replacementRequests.filter(r => r.status !== "closed").length > 0 ? (
+                      <div className="space-y-1 mb-2">
+                        {replacementRequests.filter(r => r.status !== "closed").map(r => (
+                          <div key={r.id} className="rounded border border-border p-1.5 text-[11px]">
+                            <div className="flex items-center justify-between">
+                              <span className="font-medium">{r.reason}</span>
+                              <Badge variant={r.priority === "urgent" ? "destructive" : "secondary"} className="text-[9px] h-4">{r.status?.replace(/_/g, " ")}</Badge>
+                            </div>
+                            <div className="text-muted-foreground">
+                              {r.current_maid_id && maidNames[r.current_maid_id] && <>Current: {maidNames[r.current_maid_id]}</>}
+                              {r.new_maid_id && maidNames[r.new_maid_id] && <> → {maidNames[r.new_maid_id]}</>}
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Replacement Tracker */}
-            {client.enrolled_status === "enrolled" && (
-              <CollapsibleSection title="🔄 Replacement Tracker" sectionKey="replacementTracker" open={sectionsOpen.replacementTracker} onToggle={toggleSection}>
-                <ReplacementTracker clientId={client.id} maxReplacements={client.max_replacements || 3} />
-              </CollapsibleSection>
-            )}
-
-            {/* Pipeline */}
-            <CollapsibleSection title="📊 Profile Activity" sectionKey="pipeline" open={sectionsOpen.pipeline} onToggle={toggleSection}>
-              <SharePipelineView entityType="client" entityId={client.id} />
-            </CollapsibleSection>
-
-            {/* Revenue */}
-            <CollapsibleSection title="💰 Revenue" sectionKey="revenue" open={sectionsOpen.revenue} onToggle={toggleSection}>
-              <RevenueTracker entityType="client" entityId={client.id} />
-            </CollapsibleSection>
-          </div>
-        </div>
-
-        {/* History at very bottom, paginated. */}
-        {showHistory && (
-          <div className="mt-4 pb-6">
-            <ChangeLogPanel entityType="client" entityId={client.id} title={`Change History — ${client.client_name}`} />
-          </div>
-        )}
+                    ) : <p className="text-[10px] text-muted-foreground mb-2">No active requests</p>}
+                    {replacementHistory.length > 0 && (
+                      <div className="mt-2 space-y-1">
+                        {replacementHistory.slice(0, 5).map(r => (
+                          <div key={r.id} className="text-[11px] rounded border border-border px-1.5 py-1">
+                            <div className="flex justify-between">
+                              <span>{maidNames[r.old_maid_id] || "—"} → {maidNames[r.new_maid_id] || "—"}</span>
+                              <span className="text-muted-foreground">{r.replacement_date ? format(new Date(r.replacement_date), "dd MMM yy") : "—"}</span>
+                            </div>
+                            {r.reason && <div className="text-muted-foreground">Reason: {r.reason}</div>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent></Card>
+                  {client.enrolled_status === "enrolled" && (
+                    <Card><CardContent className="p-3">
+                      <h3 className="text-xs font-semibold mb-2">🔄 Replacement Tracker</h3>
+                      <ReplacementTracker clientId={client.id} maxReplacements={client.max_replacements || 3} />
+                    </CardContent></Card>
+                  )}
+                </div>
+              ),
+            },
+            {
+              key: "activity",
+              label: "Activity",
+              content: (
+                <div className="space-y-2">
+                  {client.enrolled_status === "enrolled" && (
+                    <Card><CardContent className="p-3"><AssignmentManager entityType="client" entityId={client.id} /></CardContent></Card>
+                  )}
+                  <Card><CardContent className="p-3"><h3 className="text-xs font-semibold mb-2">📤 Profiles Received</h3><ShareHistoryPanel scope="client" entityId={client.id} /></CardContent></Card>
+                  <Card><CardContent className="p-3"><SharePipelineView entityType="client" entityId={client.id} /></CardContent></Card>
+                  <Card><CardContent className="p-3"><RevenueTracker entityType="client" entityId={client.id} /></CardContent></Card>
+                </div>
+              ),
+            },
+          ]}
+          rail={[
+            <div key="status" className="space-y-2">
+              <h3 className="text-[11px] font-semibold text-primary uppercase tracking-wide">Status</h3>
+              <div className="grid grid-cols-2 gap-2 text-center">
+                <div className="rounded border border-border p-2">
+                  <div className="text-lg font-bold">{replacementHistory.length}</div>
+                  <div className="text-[10px] text-muted-foreground">Replacements</div>
+                </div>
+                <div className="rounded border border-border p-2">
+                  <div className="text-lg font-bold">{replacementRequests.filter(r => r.status !== "closed").length}</div>
+                  <div className="text-[10px] text-muted-foreground">Active Req</div>
+                </div>
+              </div>
+              {daysLeft !== null && (
+                <div className="rounded border border-border p-2 text-center">
+                  <div className={`text-lg font-bold ${daysLeft <= 7 ? "text-destructive" : daysLeft <= 30 ? "text-warning" : "text-primary"}`}>{daysLeft}</div>
+                  <div className="text-[10px] text-muted-foreground">Days Left on Contract</div>
+                </div>
+              )}
+            </div>,
+            <div key="actions" className="flex flex-col gap-1.5">
+              <Button size="sm" variant="outline" onClick={() => window.open(`tel:${client.phone}`)}><Phone className="mr-1 h-3.5 w-3.5" /> Call</Button>
+              <Button size="sm" onClick={() => window.open(`https://wa.me/91${client.phone.replace(/\D/g, "")}`, "_blank")}><MessageCircle className="mr-1 h-3.5 w-3.5" /> WhatsApp</Button>
+              <Button size="sm" variant="default" onClick={() => setContractPickerOpen(true)}><FileText className="mr-1 h-3.5 w-3.5" /> New Contract</Button>
+            </div>,
+          ]}
+          footer={
+            showHistory ? (
+              <div className="mt-4 pb-6">
+                <ChangeLogPanel entityType="client" entityId={client.id} title={`Change History — ${client.client_name}`} />
+              </div>
+            ) : null
+          }
+        />
       </div>
 
 
