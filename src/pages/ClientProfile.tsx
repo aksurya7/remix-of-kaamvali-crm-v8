@@ -175,16 +175,60 @@ export default function ClientProfile() {
           </CardContent>
         </Card>
 
-        {/* Hero + read-only details rendered by DynamicProfile — same look as MaidProfile */}
-        <div className="mb-3">
-          <DynamicProfile
-            entity={{ ...client, name: client.client_name }}
-            entityType="client"
-            viewer="internal"
-            canDownloadDocs={false}
-            excludeSections={["identity", "address", "lead", "commercial", "preferences"]}
-          />
-        </div>
+        {/* Client hero — aligned with maid/contract profile header style */}
+        <Card className="mb-3 overflow-hidden">
+          <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-5 py-5">
+            <div className="flex gap-4">
+              <div className="h-20 w-20 shrink-0 rounded-xl bg-primary/20 flex items-center justify-center text-3xl font-bold text-primary overflow-hidden">
+                {client.photo_url ? (
+                  <img src={client.photo_url} alt={client.client_name || "Client"} className="h-full w-full object-cover" />
+                ) : (
+                  (client.client_name || "?").charAt(0).toUpperCase()
+                )}
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-xl font-bold text-foreground leading-tight">
+                    {client.client_name || "Unknown Client"}
+                  </h1>
+                  {client.pipeline_stage && <Badge variant="outline">{client.pipeline_stage}</Badge>}
+                  <Badge variant={client.status === "open" ? "default" : "secondary"}>{client.status}</Badge>
+                </div>
+
+                {services.length > 0 && (
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {services.map((service) => labelMap[service] || service).join(" · ")}
+                  </p>
+                )}
+
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  {client.location && (
+                    <span className="inline-flex items-center gap-1 min-w-0">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" />
+                      <span className="text-foreground truncate">{client.location}</span>
+                    </span>
+                  )}
+                  {(client.budget_min || client.budget_max) && (
+                    <span className="inline-flex items-center gap-1">
+                      <IndianRupee className="h-3.5 w-3.5" />
+                      <span className="text-foreground">
+                        {client.budget_min && client.budget_max
+                          ? `₹${client.budget_min.toLocaleString()} – ₹${client.budget_max.toLocaleString()}`
+                          : client.budget_min
+                            ? `₹${client.budget_min.toLocaleString()}`
+                            : `₹${client.budget_max.toLocaleString()}`}
+                      </span>
+                    </span>
+                  )}
+                  {client.enrolled_status && (
+                    <span className="text-foreground">Enrollment: {client.enrolled_status}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </Card>
 
 
         {/* Inline editable sections — canonical edit engine */}
