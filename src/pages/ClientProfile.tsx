@@ -149,88 +149,42 @@ export default function ClientProfile() {
           </Button>
         </div>
 
-        {/* Header card - compact */}
-        <Card className="mb-2 overflow-hidden">
-          <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-4 py-3">
-            <div className="flex gap-3 items-start">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/20 text-xl font-bold text-primary">
-                {client.client_name.charAt(0).toUpperCase()}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <h1 className="text-lg font-bold text-foreground">{client.client_name}</h1>
-                  {client.client_id && (
-                    <Badge
-                      variant="outline"
-                      className="text-[9px] font-mono cursor-pointer hover:bg-muted h-4"
-                      onClick={() => { navigator.clipboard.writeText(client.client_id); sonnerToast("Copied", { description: client.client_id }); }}
-                    >
-                      {client.client_id} 📋
-                    </Badge>
-                  )}
-                  <Badge variant={client.status === "open" ? "default" : "secondary"} className="text-[10px] h-4">{client.status}</Badge>
-                   {client.pipeline_stage && <Badge variant="outline" className="text-[9px] h-4">{client.pipeline_stage}</Badge>}
-                   {client.is_blacklisted && (
-                     <Badge variant="destructive" className="text-[9px] h-4 gap-1"><ShieldBan className="h-2.5 w-2.5" /> 🚫 Blacklisted</Badge>
-                   )}
-                </div>
-                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {client.phone}</span>
-                  <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {client.location || "—"}</span>
-                  <span className="flex items-center gap-1"><IndianRupee className="h-3 w-3" /> ₹{(client.budget_min / 1000).toFixed(0)}-{(client.budget_max / 1000).toFixed(0)}K</span>
-                  <span className="flex items-center gap-1"><User className="h-3 w-3" /> {client.assigned_to || "Unassigned"}</span>
-                  {client.email && <span className="flex items-center gap-1"><Mail className="h-3 w-3" /> {client.email}</span>}
-                </div>
-              </div>
-            </div>
-            <div className="mt-2">
-              <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} />
-            </div>
-          </div>
+        {/* Status / ID badges row */}
+        <div className="mb-2 flex items-center gap-2 flex-wrap">
+          {client.client_id && (
+            <Badge
+              variant="outline"
+              className="text-[10px] font-mono cursor-pointer hover:bg-muted"
+              onClick={() => { navigator.clipboard.writeText(client.client_id); sonnerToast("Copied", { description: client.client_id }); }}
+            >
+              {client.client_id} 📋
+            </Badge>
+          )}
+          <Badge variant={client.status === "open" ? "default" : "secondary"}>{client.status}</Badge>
+          {client.pipeline_stage && <Badge variant="outline">{client.pipeline_stage}</Badge>}
+          {client.is_blacklisted && (
+            <Badge variant="destructive" className="gap-1"><ShieldBan className="h-3 w-3" /> 🚫 Blacklisted</Badge>
+          )}
+        </div>
 
-          <CardContent className="px-4 py-2 space-y-2">
-            {/* Services */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] font-semibold text-muted-foreground">Services:</span>
-              {editingServices ? (
-                <>
-                  <ServiceSelector selected={tempServices} onChange={setTempServices} variant="badges" />
-                  <Button variant="ghost" size="sm" className="h-5 px-1.5 text-[10px]" onClick={saveServices}><Check className="h-3 w-3" /></Button>
-                  <Button variant="ghost" size="sm" className="h-5 px-1.5 text-[10px]" onClick={() => setEditingServices(false)}><X className="h-3 w-3" /></Button>
-                </>
-              ) : (
-                <>
-                  {services.length > 0 ? services.map((s) => (
-                    <Badge key={s} className="text-[10px] h-5">{iconMap[s]} {labelMap[s] || s}</Badge>
-                  )) : (
-                    <span className="text-[10px] text-muted-foreground">None</span>
-                  )}
-                  <Button variant="ghost" size="sm" className="h-5 px-1.5 text-[10px]" onClick={() => { setEditingServices(true); setTempServices([...services]); }}>
-                    <Pencil className="h-2.5 w-2.5" />
-                  </Button>
-                </>
-              )}
-            </div>
-
-            {/* Details grid - 4 cols on desktop */}
-            <div className="grid grid-cols-3 gap-x-4 gap-y-1 text-xs sm:grid-cols-4 lg:grid-cols-6">
-              <Detail label="Work Type" value={(client.work_type || "full_time").replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())} />
-              <Detail label="Hours" value={`${client.hours_needed || 8} hrs`} />
-              {client.timing && <Detail label="Timing" value={client.timing} />}
-              {client.bhk && <Detail label="BHK" value={client.bhk} />}
-              {client.num_persons && <Detail label="Family" value={`${client.num_persons} persons`} />}
-              <Detail label="Lead Type" value={(client.lead_type || "unknown").replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())} />
-              {client.lead_score > 0 && <Detail label="Score" value={`${client.lead_score}/10`} />}
-              {client.ready_to_pay_status && <Detail label="Ready to Pay" value={client.ready_to_pay_status.replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())} />}
-              {client.max_replacements && <Detail label="Replacements" value={`${client.replacements_used || 0}/${client.max_replacements}`} />}
-              {client.date_of_birth && <Detail label="Birthday" value={new Date(client.date_of_birth).toLocaleDateString()} />}
-              {client.marriage_anniversary && <Detail label="Anniversary" value={new Date(client.marriage_anniversary).toLocaleDateString()} />}
-            </div>
-            {client.special_requirements && (
-              <p className="text-[10px] text-muted-foreground"><span className="font-semibold">Notes:</span> {client.special_requirements}</p>
-            )}
+        {/* Profile completion */}
+        <Card className="mb-3">
+          <CardContent className="p-4">
+            <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} />
           </CardContent>
         </Card>
+
+        {/* Hero + read-only details rendered by DynamicProfile — same look as MaidProfile */}
+        <div className="mb-3">
+          <DynamicProfile
+            entity={{ ...client, name: client.client_name }}
+            entityType="client"
+            viewer="internal"
+            canDownloadDocs={false}
+            excludeSections={["identity", "address", "lead", "commercial", "preferences"]}
+          />
+        </div>
+
 
         {/* Inline editable sections — canonical edit engine */}
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2 mb-2">
