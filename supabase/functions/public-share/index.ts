@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
     }
 
 
-    if (error || !share) return json({ status: "not_found" }, 404);
+    if (!share) return json({ status: "not_found" }, 404);
 
     const { data: settings } = await admin
       .from("company_settings")
