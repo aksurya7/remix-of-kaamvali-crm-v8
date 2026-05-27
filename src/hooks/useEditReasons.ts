@@ -14,26 +14,65 @@ export interface EditReason {
 
 export type EditReasonCategory = "maid" | "client" | "contract" | "payment" | "requirement" | "replacement" | "task" | "general";
 
+let cachedReasons: EditReason[] | null = null;
+let inFlightReasonsPromise: Promise<EditReason[]> | null = null;
+
+async function fetchAllReasons(force = false): Promise<EditReason[]> {
+  if (!force && cachedReasons) return cachedReasons;
+  if (!force && inFlightReasonsPromise) return inFlightReasonsPromise;
+
+  inFlightReasonsPromise = (supabase.from as any)("edit_reasons")
+    .select("*")
+    .eq("is_active", true)
+    .order("category", { ascending: true })
+    .order("sort_order", { ascending: true })
+    .then(({ data }: { data: EditReason[] | null }) => {
+      cachedReasons = data || [];
+      inFlightReasonsPromise = null;
+      return cachedReasons;
+    })
+    .catch((error: unknown) => {
+      inFlightReasonsPromise = null;
+      throw error;
+    });
+
+  return inFlightReasonsPromise;
+}
+
 /**
  * Reasons for a given category, falling back to "general" if a category-specific
  * vocabulary is not configured. Always include "general" as a secondary pool.
  */
 export function useEditReasons(category: EditReasonCategory = "general") {
-  const [all, setAll] = useState<EditReason[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [all, setAll] = useState<EditReason[]>(cachedReasons || []);
+  const [loading, setLoading] = useState(!cachedReasons);
 
   const refetch = useCallback(async () => {
     setLoading(true);
-    const { data } = await (supabase.from as any)("edit_reasons")
-      .select("*")
-      .eq("is_active", true)
-      .order("category", { ascending: true })
-      .order("sort_order", { ascending: true });
-    setAll((data as EditReason[]) || []);
+    const data = await fetchAllReasons(true);
+    setAll(data);
     setLoading(false);
   }, []);
 
-  useEffect(() => { refetch(); }, [refetch]);
+  useEffect(() => {
+    let active = true;
+
+    fetchAllReasons()
+      .then((data) => {
+        if (!active) return;
+        setAll(data);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setAll([]);
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const scoped = all.filter((r) => r.category === category);
   const general = all.filter((r) => r.category === "general");
