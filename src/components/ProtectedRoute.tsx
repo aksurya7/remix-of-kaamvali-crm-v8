@@ -12,6 +12,8 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
   const [checkingStatus, setCheckingStatus] = useState(true);
 
   useEffect(() => {
+    let active = true;
+
     // In dev bypass mode, skip all auth checks
     if (DEV_BYPASS_AUTH) {
       setCheckingStatus(false);
@@ -19,18 +21,33 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
     }
 
     if (user) {
-      supabase
-        .from("profiles")
-        .select("status")
-        .eq("id", user.id)
-        .single()
-        .then(({ data }) => {
+      (async () => {
+        try {
+          const { data, error } = await supabase
+            .from("profiles")
+            .select("status")
+            .eq("id", user.id)
+            .maybeSingle();
+
+          if (!active) return;
+
+          if (error) {
+            setProfileStatus("active");
+            return;
+          }
+
           setProfileStatus(data?.status || "pending");
-          setCheckingStatus(false);
-        });
+        } finally {
+          if (active) setCheckingStatus(false);
+        }
+      })();
     } else if (!loading) {
       setCheckingStatus(false);
     }
+
+    return () => {
+      active = false;
+    };
   }, [user, loading]);
 
   // Dev bypass — keep login screen hidden, but wait for the dev admin session

@@ -23,7 +23,6 @@ import SharePipelineView from "@/components/shared/SharePipelineView";
 import ClientRequirementsManager from "@/components/shared/ClientRequirementsManager";
 import ReplacementTracker from "@/components/shared/ReplacementTracker";
 import SectionEditor from "@/components/edit/SectionEditor";
-import DynamicProfile from "@/components/profile/DynamicProfile";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import ContractsList from "@/components/shared/ContractsList";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
@@ -60,33 +59,42 @@ export default function ClientProfile() {
 
   useEffect(() => {
     const fetch = async () => {
-      const [{ data: c }, { data: ps }, { data: rr }, { data: rh }, { data: ct }] = await Promise.all([
-        supabase.from("clients").select("*").eq("id", id!).maybeSingle(),
-        supabase.from("pipeline_stages").select("*").order("sort_order"),
-        supabase.from("replacement_requests").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
-        supabase.from("client_replacements").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
-        supabase.from("contracts").select("id, maid_id, status, replacements_used, replacements_allowed, start_date, end_date").eq("client_id", id!),
-      ]);
-      if (c) {
-        setClient(c);
-        if ((c as any).is_blacklisted) setBlacklistWarningOpen(true);
+      try {
+        const [{ data: c }, { data: ps }, { data: rr }, { data: rh }, { data: ct }] = await Promise.all([
+          supabase.from("clients").select("*").eq("id", id!).maybeSingle(),
+          supabase.from("pipeline_stages").select("*").order("sort_order"),
+          supabase.from("replacement_requests").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
+          supabase.from("client_replacements").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
+          supabase.from("contracts").select("id, maid_id, status, replacements_used, replacements_allowed, start_date, end_date").eq("client_id", id!),
+        ]);
+
+        if (c) {
+          setClient(c);
+          if ((c as any).is_blacklisted) setBlacklistWarningOpen(true);
+        }
+        if (ps) setPipelineStages(ps);
+        setReplacementRequests(rr || []);
+        setReplacementHistory(rh || []);
+        setClientContracts(ct || []);
+
+        const maidIds = new Set<string>();
+        (rr || []).forEach((r: any) => { if (r.current_maid_id) maidIds.add(r.current_maid_id); if (r.new_maid_id) maidIds.add(r.new_maid_id); });
+        (rh || []).forEach((r: any) => { if (r.old_maid_id) maidIds.add(r.old_maid_id); if (r.new_maid_id) maidIds.add(r.new_maid_id); });
+        (ct || []).forEach((c: any) => { if (c.maid_id) maidIds.add(c.maid_id); });
+
+        if (maidIds.size > 0) {
+          const { data: maids } = await supabase.from("maids").select("id, name").in("id", Array.from(maidIds));
+          if (maids) setMaidNames(Object.fromEntries(maids.map((m: any) => [m.id, m.name])));
+        }
+      } catch (error) {
+        console.error("Failed to load client profile", error);
+        toast({ title: "Could not load client profile", variant: "destructive" });
+      } finally {
+        setLoading(false);
       }
-      if (ps) setPipelineStages(ps);
-      setReplacementRequests(rr || []);
-      setReplacementHistory(rh || []);
-      setClientContracts(ct || []);
-      const maidIds = new Set<string>();
-      (rr || []).forEach((r: any) => { if (r.current_maid_id) maidIds.add(r.current_maid_id); if (r.new_maid_id) maidIds.add(r.new_maid_id); });
-      (rh || []).forEach((r: any) => { if (r.old_maid_id) maidIds.add(r.old_maid_id); if (r.new_maid_id) maidIds.add(r.new_maid_id); });
-      (ct || []).forEach((c: any) => { if (c.maid_id) maidIds.add(c.maid_id); });
-      if (maidIds.size > 0) {
-        const { data: maids } = await supabase.from("maids").select("id, name").in("id", Array.from(maidIds));
-        if (maids) setMaidNames(Object.fromEntries(maids.map((m: any) => [m.id, m.name])));
-      }
-      setLoading(false);
     };
     fetch();
-  }, [id]);
+  }, [id, toast]);
 
   const deleteClient = async () => {
     await supabase.from("clients").update({ deleted_at: new Date().toISOString() } as any).eq("id", id!);
@@ -175,16 +183,60 @@ export default function ClientProfile() {
           </CardContent>
         </Card>
 
-        {/* Hero + read-only details rendered by DynamicProfile — same look as MaidProfile */}
-        <div className="mb-3">
-          <DynamicProfile
-            entity={{ ...client, name: client.client_name }}
-            entityType="client"
-            viewer="internal"
-            canDownloadDocs={false}
-            excludeSections={["identity", "address", "lead", "commercial", "preferences"]}
-          />
-        </div>
+        {/* Client hero — aligned with maid/contract profile header style */}
+        <Card className="mb-3 overflow-hidden">
+          <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-5 py-5">
+            <div className="flex gap-4">
+              <div className="h-20 w-20 shrink-0 rounded-xl bg-primary/20 flex items-center justify-center text-3xl font-bold text-primary overflow-hidden">
+                {client.photo_url ? (
+                  <img src={client.photo_url} alt={client.client_name || "Client"} className="h-full w-full object-cover" />
+                ) : (
+                  (client.client_name || "?").charAt(0).toUpperCase()
+                )}
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-xl font-bold text-foreground leading-tight">
+                    {client.client_name || "Unknown Client"}
+                  </h1>
+                  {client.pipeline_stage && <Badge variant="outline">{client.pipeline_stage}</Badge>}
+                  <Badge variant={client.status === "open" ? "default" : "secondary"}>{client.status}</Badge>
+                </div>
+
+                {services.length > 0 && (
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {services.map((service) => labelMap[service] || service).join(" · ")}
+                  </p>
+                )}
+
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  {client.location && (
+                    <span className="inline-flex items-center gap-1 min-w-0">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" />
+                      <span className="text-foreground truncate">{client.location}</span>
+                    </span>
+                  )}
+                  {(client.budget_min || client.budget_max) && (
+                    <span className="inline-flex items-center gap-1">
+                      <IndianRupee className="h-3.5 w-3.5" />
+                      <span className="text-foreground">
+                        {client.budget_min && client.budget_max
+                          ? `₹${client.budget_min.toLocaleString()} – ₹${client.budget_max.toLocaleString()}`
+                          : client.budget_min
+                            ? `₹${client.budget_min.toLocaleString()}`
+                            : `₹${client.budget_max.toLocaleString()}`}
+                      </span>
+                    </span>
+                  )}
+                  {client.enrolled_status && (
+                    <span className="text-foreground">Enrollment: {client.enrolled_status}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </Card>
 
 
         {/* Inline editable sections — canonical edit engine */}
