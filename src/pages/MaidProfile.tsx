@@ -200,145 +200,134 @@ export default function MaidProfile() {
           </CardContent>
         </Card>
 
-        {/* Hero + skills + documents (DynamicProfile only renders hero/couple since
-            profile_sections is empty; canonical KV blocks below handle the rest inline). */}
-        <div className="mb-3">
-          <DynamicProfile
-            entity={maid}
-            entityType="maid"
-            viewer="internal"
-            canDownloadDocs={canDownloadDocs}
-            excludeSections={["identity", "work", "address", "lead", "ops"]}
-          />
-        </div>
-
-        {/* Canonical inline-editable sections — every field edit captures a reason + audit log. */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2 mb-3">
-          <SectionEditor entity="maid" sectionKey="identity" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
-          <AvailabilityCard maidId={maid.id} maidName={maid.name} record={maid as any} onSaved={(next) => setMaid((prev) => prev ? { ...prev, ...next } as any : prev)} />
-          <SectionEditor entity="maid" sectionKey="work" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
-          <SectionEditor entity="maid" sectionKey="address" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
-          <SectionEditor entity="maid" sectionKey="lead" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
-          <SectionEditor entity="maid" sectionKey="ops" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
-          <MaidContactsCard maidId={maid.id} maidName={maid.name} maidPhone={maid.phone} />
-        </div>
-
-        {/* Availability lifecycle history — live, separate from generic change log. */}
-        <div className="mb-3">
-          <AvailabilityTimeline maidId={maid.id} />
-        </div>
-
-
-
-
-
-
-
-        <Card className="mb-3">
-          <CardContent className="p-4">
-            <h3 className="mb-2 text-sm font-semibold text-primary">Performance</h3>
-            <div className="grid grid-cols-3 gap-4 text-center">
-              <div>
-                <p className="text-2xl font-bold text-foreground">{maid.times_shared}</p>
-                <p className="text-[10px] text-muted-foreground">Times Shared</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-foreground">{maid.times_shortlisted}</p>
-                <p className="text-[10px] text-muted-foreground">Shortlisted</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-foreground">{maid.times_hired}</p>
-                <p className="text-[10px] text-muted-foreground">Hired</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Replacement History — past only */}
-        {replacementData.length > 0 && (
-          <Card className="mb-3">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <RefreshCw className="h-4 w-4 text-primary" />
-                <h3 className="text-sm font-semibold text-foreground">Replacement History</h3>
-              </div>
-              <div className="space-y-2">
-                {replacementData.map((r, i) => {
-                  const startDate = r.replacement_date || r.created_at;
-                  const endDate = r.end_date || r.created_at;
-                  const daysWorked = startDate && endDate
-                    ? differenceInDays(new Date(endDate), new Date(startDate))
-                    : null;
-
-                  return (
-                    <div key={r.id + i} className="rounded-md border border-border p-2.5 text-xs">
-                      <div className="font-medium text-foreground">
-                        {clientNames[r.client_id] || "Unknown Client"}
-                      </div>
-                      <div className="text-muted-foreground mt-1 space-y-0.5">
-                        <div className="flex flex-wrap gap-x-3">
-                          <span>📅 {startDate ? format(new Date(startDate), "dd MMM yyyy") : "—"} → {endDate ? format(new Date(endDate), "dd MMM yyyy") : "—"}</span>
-                          {daysWorked !== null && daysWorked > 0 && (
-                            <span className="text-foreground font-medium">({daysWorked} days)</span>
-                          )}
+        {/* Horizontal tabbed layout — Hero + 8/4 split (tabs + right rail). */}
+        <ProfileTabsShell
+          hero={
+            <DynamicProfile
+              entity={maid}
+              entityType="maid"
+              viewer="internal"
+              canDownloadDocs={canDownloadDocs}
+              excludeSections={["identity", "work", "address", "lead", "ops", "skills", "documents"]}
+            />
+          }
+          defaultTab="overview"
+          tabs={[
+            {
+              key: "overview",
+              label: "Overview",
+              content: (
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
+                  <SectionEditor entity="maid" sectionKey="identity" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+                  <SectionEditor entity="maid" sectionKey="address" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+                  <SectionEditor entity="maid" sectionKey="lead" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+                  <SectionEditor entity="maid" sectionKey="ops" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+                </div>
+              ),
+            },
+            {
+              key: "work",
+              label: "Work",
+              content: (
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
+                  <SectionEditor entity="maid" sectionKey="work" recordId={maid.id} record={maid as any} onSaved={(next) => setMaid(next as any)} />
+                </div>
+              ),
+            },
+            {
+              key: "skills",
+              label: "Skills & Docs",
+              content: (
+                <DynamicProfile
+                  entity={maid}
+                  entityType="maid"
+                  viewer="internal"
+                  canDownloadDocs={canDownloadDocs}
+                  excludeSections={["identity", "work", "address", "lead", "ops"]}
+                />
+              ),
+            },
+            {
+              key: "contacts",
+              label: "Contacts",
+              content: <MaidContactsCard maidId={maid.id} maidName={maid.name} maidPhone={maid.phone} />,
+            },
+            {
+              key: "activity",
+              label: "Activity",
+              content: (
+                <div className="space-y-2">
+                  <Card><CardContent className="p-4"><AssignmentManager entityType="maid" entityId={maid.id} /></CardContent></Card>
+                  <Card><CardContent className="p-4 space-y-2"><h3 className="text-sm font-semibold">Shared With</h3><ShareHistoryPanel scope="maid" entityId={maid.id} /></CardContent></Card>
+                  <Card><CardContent className="p-4"><SharePipelineView entityType="maid" entityId={maid.id} /></CardContent></Card>
+                  {replacementData.length > 0 && (
+                    <Card>
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-2 mb-3">
+                          <RefreshCw className="h-4 w-4 text-primary" />
+                          <h3 className="text-sm font-semibold text-foreground">Replacement History</h3>
                         </div>
-                        {r.reason && (
-                          <div>Reason: <span className="text-foreground">{r.reason}</span></div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+                        <div className="space-y-2">
+                          {replacementData.map((r, i) => {
+                            const startDate = r.replacement_date || r.created_at;
+                            const endDate = r.end_date || r.created_at;
+                            const daysWorked = startDate && endDate ? differenceInDays(new Date(endDate), new Date(startDate)) : null;
+                            return (
+                              <div key={r.id + i} className="rounded-md border border-border p-2.5 text-xs">
+                                <div className="font-medium text-foreground">{clientNames[r.client_id] || "Unknown Client"}</div>
+                                <div className="text-muted-foreground mt-1 space-y-0.5">
+                                  <div className="flex flex-wrap gap-x-3">
+                                    <span>📅 {startDate ? format(new Date(startDate), "dd MMM yyyy") : "—"} → {endDate ? format(new Date(endDate), "dd MMM yyyy") : "—"}</span>
+                                    {daysWorked !== null && daysWorked > 0 && <span className="text-foreground font-medium">({daysWorked} days)</span>}
+                                  </div>
+                                  {r.reason && <div>Reason: <span className="text-foreground">{r.reason}</span></div>}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                  <Card><CardContent className="p-4"><RevenueTracker entityType="maid" entityId={maid.id} /></CardContent></Card>
+                </div>
+              ),
+            },
+          ]}
+          rail={[
+            <AvailabilityCard
+              key="avail"
+              maidId={maid.id}
+              maidName={maid.name}
+              record={maid as any}
+              onSaved={(next) => setMaid((prev) => prev ? { ...prev, ...next } as any : prev)}
+            />,
+            <div key="perf" className="space-y-2">
+              <h3 className="text-[11px] font-semibold text-primary uppercase tracking-wide">Performance</h3>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div><p className="text-xl font-bold">{maid.times_shared}</p><p className="text-[10px] text-muted-foreground">Shared</p></div>
+                <div><p className="text-xl font-bold">{maid.times_shortlisted}</p><p className="text-[10px] text-muted-foreground">Shortlisted</p></div>
+                <div><p className="text-xl font-bold">{maid.times_hired}</p><p className="text-[10px] text-muted-foreground">Hired</p></div>
               </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Current Assignment */}
-        <Card className="mb-3">
-          <CardContent className="p-4">
-            <AssignmentManager entityType="maid" entityId={maid.id} />
-          </CardContent>
-        </Card>
-
-        {/* Share History */}
-        <Card className="mb-3">
-          <CardContent className="p-4 space-y-2">
-            <h3 className="text-sm font-semibold">Shared With</h3>
-            <ShareHistoryPanel scope="maid" entityId={maid.id} />
-          </CardContent>
-        </Card>
-
-
-        {/* Profile Activity */}
-        <Card className="mb-3">
-          <CardContent className="p-4">
-            <SharePipelineView entityType="maid" entityId={maid.id} />
-          </CardContent>
-        </Card>
-
-        {/* Revenue (Admin Only) */}
-        <Card className="mb-3">
-          <CardContent className="p-4">
-            <RevenueTracker entityType="maid" entityId={maid.id} />
-          </CardContent>
-        </Card>
-
-        <div className="flex gap-3 pb-6">
-          <Button variant="outline" className="flex-1" onClick={callCompany}>
-            <Phone className="mr-1 h-4 w-4" /> Call Kaamvali
-          </Button>
-          <Button className="flex-1" onClick={whatsappHire}>
-            <MessageCircle className="mr-1 h-4 w-4" /> Hire via WhatsApp
-          </Button>
-        </div>
-
-        {/* History — kept at the very bottom so it never pushes profile content. Paginated. */}
-        {showHistory && (
-          <div className="pb-6">
-            <ChangeLogPanel entityType="maid" entityId={maid.id} title={`Change History — ${maid.name}`} />
-          </div>
-        )}
+            </div>,
+            <AvailabilityTimeline key="timeline" maidId={maid.id} />,
+            <div key="actions" className="flex gap-2">
+              <Button variant="outline" size="sm" className="flex-1" onClick={callCompany}>
+                <Phone className="mr-1 h-3.5 w-3.5" /> Call
+              </Button>
+              <Button size="sm" className="flex-1" onClick={whatsappHire}>
+                <MessageCircle className="mr-1 h-3.5 w-3.5" /> Hire
+              </Button>
+            </div>,
+          ]}
+          footer={
+            showHistory ? (
+              <div className="pb-6 pt-2">
+                <ChangeLogPanel entityType="maid" entityId={maid.id} title={`Change History — ${maid.name}`} />
+              </div>
+            ) : null
+          }
+        />
       </div>
 
       
