@@ -23,7 +23,6 @@ import SharePipelineView from "@/components/shared/SharePipelineView";
 import ClientRequirementsManager from "@/components/shared/ClientRequirementsManager";
 import ReplacementTracker from "@/components/shared/ReplacementTracker";
 import SectionEditor from "@/components/edit/SectionEditor";
-import DynamicProfile from "@/components/profile/DynamicProfile";
 import ServiceSelector from "@/components/shared/ServiceSelector";
 import ContractsList from "@/components/shared/ContractsList";
 import { useServiceCategories } from "@/hooks/useServiceCategories";
