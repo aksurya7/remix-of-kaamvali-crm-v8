@@ -124,15 +124,18 @@ Deno.serve(async (req) => {
     const projected = project(maid, allowlist);
 
     // Best-effort view tracking (don't fail the response if logging fails)
-    await admin.rpc("increment_share_view", { _share_id: share.id }).catch(() => {});
+    try { await admin.rpc("increment_share_view", { _share_id: share.id }); } catch (_) {}
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
     const ipHash = ip ? await hash(ip + token) : null;
-    await admin.from("public_share_views").insert({
-      share_id: share.id,
-      ip_hash: ipHash,
-      user_agent: req.headers.get("user-agent")?.slice(0, 256) ?? null,
-      referrer: req.headers.get("referer")?.slice(0, 256) ?? null,
-    }).then(() => {}, () => {});
+    try {
+      await admin.from("public_share_views").insert({
+        share_id: share.id,
+        ip_hash: ipHash,
+        user_agent: req.headers.get("user-agent")?.slice(0, 256) ?? null,
+        referrer: req.headers.get("referer")?.slice(0, 256) ?? null,
+      });
+    } catch (_) {}
+
 
     return json({
       status: "active",
