@@ -1,12 +1,10 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
-import { SERVICE_LABELS, SERVICE_ICONS, ServiceType } from "@/types/maid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Phone, MapPin, IndianRupee, Loader2, Edit, Trash2, MessageCircle, History, User, Calendar, Mail, ChevronDown, ChevronUp, Pencil, Check, X, Copy, RefreshCw, ShieldBan, FileText } from "lucide-react";
+import { ArrowLeft, Phone, Loader2, Trash2, MessageCircle, History, ChevronDown, ChevronUp, RefreshCw, ShieldBan, FileText } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import { format, differenceInDays } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,12 +21,11 @@ import SharePipelineView from "@/components/shared/SharePipelineView";
 import ClientRequirementsManager from "@/components/shared/ClientRequirementsManager";
 import ReplacementTracker from "@/components/shared/ReplacementTracker";
 import SectionEditor from "@/components/edit/SectionEditor";
-import ServiceSelector from "@/components/shared/ServiceSelector";
 import ContractsList from "@/components/shared/ContractsList";
-import { useServiceCategories } from "@/hooks/useServiceCategories";
 import BlacklistDialog from "@/components/shared/BlacklistDialog";
 import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 import ContractTriggerPicker from "@/components/shared/ContractTriggerPicker";
+import DynamicProfile from "@/components/profile/DynamicProfile";
 
 export default function ClientProfile() {
   const { id } = useParams();
@@ -41,19 +38,14 @@ export default function ClientProfile() {
   const [blacklistOpen, setBlacklistOpen] = useState(false);
   const [blacklistWarningOpen, setBlacklistWarningOpen] = useState(false);
   const [contractPickerOpen, setContractPickerOpen] = useState(false);
-  const [pipelineStages, setPipelineStages] = useState<any[]>([]);
-  const [editingServices, setEditingServices] = useState(false);
-  const [tempServices, setTempServices] = useState<string[]>([]);
   const [reqExpanded, setReqExpanded] = useState(true);
   const [replacementRequests, setReplacementRequests] = useState<any[]>([]);
   const [replacementHistory, setReplacementHistory] = useState<any[]>([]);
-  const [clientContracts, setClientContracts] = useState<any[]>([]);
   const [maidNames, setMaidNames] = useState<Record<string, string>>({});
   const [sectionsOpen, setSectionsOpen] = useState<Record<string, boolean>>({
     contract: true, assignments: true, replacementTracker: true, replacements: true, contracts: true, pipeline: false, revenue: false,
   });
   const { toast } = useToast();
-  const { labelMap, iconMap } = useServiceCategories();
 
   const toggleSection = (key: string) => setSectionsOpen(p => ({ ...p, [key]: !p[key] }));
 
@@ -72,10 +64,8 @@ export default function ClientProfile() {
           setClient(c);
           if ((c as any).is_blacklisted) setBlacklistWarningOpen(true);
         }
-        if (ps) setPipelineStages(ps);
         setReplacementRequests(rr || []);
         setReplacementHistory(rh || []);
-        setClientContracts(ct || []);
 
         const maidIds = new Set<string>();
         (rr || []).forEach((r: any) => { if (r.current_maid_id) maidIds.add(r.current_maid_id); if (r.new_maid_id) maidIds.add(r.new_maid_id); });
@@ -103,14 +93,6 @@ export default function ClientProfile() {
     navigate("/clients");
   };
 
-  const saveServices = async () => {
-    const { error } = await supabase.from("clients").update({ services_needed: tempServices }).eq("id", id!);
-    if (error) { toast({ title: "Error", variant: "destructive" }); return; }
-    setClient({ ...client, services_needed: tempServices });
-    setEditingServices(false);
-    toast({ title: "Services updated ✅" });
-  };
-
   if (loading) return <AppLayout><div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div></AppLayout>;
 
   if (!client) {
@@ -125,14 +107,13 @@ export default function ClientProfile() {
   }
 
   const completion = getClientCompletion(client);
-  const services = (client.services_needed || []) as string[];
   const daysLeft = client.contract_end_date
     ? Math.max(0, Math.ceil((new Date(client.contract_end_date).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
     : null;
 
   return (
     <AppLayout>
-      <div className="max-w-full">
+      <div className="mx-auto max-w-[110rem]">
         {/* Top bar */}
         <div className="mb-2 flex items-center gap-1.5 flex-wrap">
           <Link to="/clients"><Button variant="ghost" size="sm" className="h-7 px-2 text-xs"><ArrowLeft className="mr-1 h-3 w-3" /> Back</Button></Link>
@@ -183,60 +164,14 @@ export default function ClientProfile() {
           </CardContent>
         </Card>
 
-        {/* Client hero — aligned with maid/contract profile header style */}
-        <Card className="mb-3 overflow-hidden">
-          <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-5 py-5">
-            <div className="flex gap-4">
-              <div className="h-20 w-20 shrink-0 rounded-xl bg-primary/20 flex items-center justify-center text-3xl font-bold text-primary overflow-hidden">
-                {client.photo_url ? (
-                  <img src={client.photo_url} alt={client.client_name || "Client"} className="h-full w-full object-cover" />
-                ) : (
-                  (client.client_name || "?").charAt(0).toUpperCase()
-                )}
-              </div>
-
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-xl font-bold text-foreground leading-tight">
-                    {client.client_name || "Unknown Client"}
-                  </h1>
-                  {client.pipeline_stage && <Badge variant="outline">{client.pipeline_stage}</Badge>}
-                  <Badge variant={client.status === "open" ? "default" : "secondary"}>{client.status}</Badge>
-                </div>
-
-                {services.length > 0 && (
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {services.map((service) => labelMap[service] || service).join(" · ")}
-                  </p>
-                )}
-
-                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                  {client.location && (
-                    <span className="inline-flex items-center gap-1 min-w-0">
-                      <MapPin className="h-3.5 w-3.5 shrink-0" />
-                      <span className="text-foreground truncate">{client.location}</span>
-                    </span>
-                  )}
-                  {(client.budget_min || client.budget_max) && (
-                    <span className="inline-flex items-center gap-1">
-                      <IndianRupee className="h-3.5 w-3.5" />
-                      <span className="text-foreground">
-                        {client.budget_min && client.budget_max
-                          ? `₹${client.budget_min.toLocaleString()} – ₹${client.budget_max.toLocaleString()}`
-                          : client.budget_min
-                            ? `₹${client.budget_min.toLocaleString()}`
-                            : `₹${client.budget_max.toLocaleString()}`}
-                      </span>
-                    </span>
-                  )}
-                  {client.enrolled_status && (
-                    <span className="text-foreground">Enrollment: {client.enrolled_status}</span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </Card>
+        <div className="mb-3">
+          <DynamicProfile
+            entity={client}
+            entityType="client"
+            viewer="internal"
+            excludeSections={["identity", "address", "lead", "commercial", "preferences"]}
+          />
+        </div>
 
 
         {/* Inline editable sections — canonical edit engine */}
@@ -425,7 +360,7 @@ export default function ClientProfile() {
               .from("contracts")
               .select("id, maid_id, status, replacements_used, replacements_allowed, start_date, end_date")
               .eq("client_id", client.id)
-              .then(({ data }) => setClientContracts(data || []));
+              .then(() => undefined);
             toast({ title: "Contract created ✅" });
           }}
         />
