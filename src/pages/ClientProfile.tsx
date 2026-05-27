@@ -26,6 +26,7 @@ import BlacklistDialog from "@/components/shared/BlacklistDialog";
 import BlacklistWarningDialog from "@/components/shared/BlacklistWarningDialog";
 import ContractTriggerPicker from "@/components/shared/ContractTriggerPicker";
 import DynamicProfile from "@/components/profile/DynamicProfile";
+import ProfileTabsShell from "@/components/profile/ProfileTabsShell";
 
 export default function ClientProfile() {
   const { id } = useParams();
