@@ -59,33 +59,42 @@ export default function ClientProfile() {
 
   useEffect(() => {
     const fetch = async () => {
-      const [{ data: c }, { data: ps }, { data: rr }, { data: rh }, { data: ct }] = await Promise.all([
-        supabase.from("clients").select("*").eq("id", id!).maybeSingle(),
-        supabase.from("pipeline_stages").select("*").order("sort_order"),
-        supabase.from("replacement_requests").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
-        supabase.from("client_replacements").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
-        supabase.from("contracts").select("id, maid_id, status, replacements_used, replacements_allowed, start_date, end_date").eq("client_id", id!),
-      ]);
-      if (c) {
-        setClient(c);
-        if ((c as any).is_blacklisted) setBlacklistWarningOpen(true);
+      try {
+        const [{ data: c }, { data: ps }, { data: rr }, { data: rh }, { data: ct }] = await Promise.all([
+          supabase.from("clients").select("*").eq("id", id!).maybeSingle(),
+          supabase.from("pipeline_stages").select("*").order("sort_order"),
+          supabase.from("replacement_requests").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
+          supabase.from("client_replacements").select("*").eq("client_id", id!).order("created_at", { ascending: false }),
+          supabase.from("contracts").select("id, maid_id, status, replacements_used, replacements_allowed, start_date, end_date").eq("client_id", id!),
+        ]);
+
+        if (c) {
+          setClient(c);
+          if ((c as any).is_blacklisted) setBlacklistWarningOpen(true);
+        }
+        if (ps) setPipelineStages(ps);
+        setReplacementRequests(rr || []);
+        setReplacementHistory(rh || []);
+        setClientContracts(ct || []);
+
+        const maidIds = new Set<string>();
+        (rr || []).forEach((r: any) => { if (r.current_maid_id) maidIds.add(r.current_maid_id); if (r.new_maid_id) maidIds.add(r.new_maid_id); });
+        (rh || []).forEach((r: any) => { if (r.old_maid_id) maidIds.add(r.old_maid_id); if (r.new_maid_id) maidIds.add(r.new_maid_id); });
+        (ct || []).forEach((c: any) => { if (c.maid_id) maidIds.add(c.maid_id); });
+
+        if (maidIds.size > 0) {
+          const { data: maids } = await supabase.from("maids").select("id, name").in("id", Array.from(maidIds));
+          if (maids) setMaidNames(Object.fromEntries(maids.map((m: any) => [m.id, m.name])));
+        }
+      } catch (error) {
+        console.error("Failed to load client profile", error);
+        toast({ title: "Could not load client profile", variant: "destructive" });
+      } finally {
+        setLoading(false);
       }
-      if (ps) setPipelineStages(ps);
-      setReplacementRequests(rr || []);
-      setReplacementHistory(rh || []);
-      setClientContracts(ct || []);
-      const maidIds = new Set<string>();
-      (rr || []).forEach((r: any) => { if (r.current_maid_id) maidIds.add(r.current_maid_id); if (r.new_maid_id) maidIds.add(r.new_maid_id); });
-      (rh || []).forEach((r: any) => { if (r.old_maid_id) maidIds.add(r.old_maid_id); if (r.new_maid_id) maidIds.add(r.new_maid_id); });
-      (ct || []).forEach((c: any) => { if (c.maid_id) maidIds.add(c.maid_id); });
-      if (maidIds.size > 0) {
-        const { data: maids } = await supabase.from("maids").select("id, name").in("id", Array.from(maidIds));
-        if (maids) setMaidNames(Object.fromEntries(maids.map((m: any) => [m.id, m.name])));
-      }
-      setLoading(false);
     };
     fetch();
-  }, [id]);
+  }, [id, toast]);
 
   const deleteClient = async () => {
     await supabase.from("clients").update({ deleted_at: new Date().toISOString() } as any).eq("id", id!);
