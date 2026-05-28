@@ -143,63 +143,54 @@ export default function MaidProfile() {
   return (
     <AppLayout>
       <div className="mx-auto max-w-[110rem]">
-        <div className="mb-4 flex items-center gap-2 flex-wrap">
-          <Link to="/maids"><Button variant="ghost" size="sm"><ArrowLeft className="mr-1 h-4 w-4" /> Back</Button></Link>
-          <div className="flex-1" />
-          <Select value={maid.status} onValueChange={(v) => updateStatus(v as MaidStatus)}>
-            <SelectTrigger className="w-[150px] h-8 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="active">✅ Roster: Active</SelectItem>
-              <SelectItem value="inactive">⛔ Roster: Inactive</SelectItem>
-              <SelectItem value="on_hold">⏸️ Roster: On Hold</SelectItem>
-            </SelectContent>
-          </Select>
-          {/* PHASE B — Legacy maid editor fully decommissioned. Inline canonical editing is the only path. */}
-          <Button size="sm" variant={showHistory ? "default" : "outline"} onClick={() => setShowHistory((s) => !s)}>
-            <History className="mr-1 h-3 w-3" /> History
-          </Button>
-          <Button size="sm" variant="outline" onClick={copyShareLink}>
-            <Copy className="mr-1 h-3 w-3" /> Share
-          </Button>
-          <Button size="sm" variant="outline" onClick={shareWhatsApp}>
-            <Share2 className="mr-1 h-3 w-3" /> WhatsApp
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => generateMaidPDF(maid, getTemplate())}>
-            <FileText className="mr-1 h-3 w-3" /> PDF
-          </Button>
-          <Button size="sm" variant={!(maid as any).is_blacklisted ? "outline" : "destructive"} onClick={() => setBlacklistOpen(true)}>
-            <ShieldBan className="mr-1 h-3 w-3" /> {(maid as any).is_blacklisted ? "Blacklisted" : "Blacklist"}
-          </Button>
-          <Button size="sm" variant="destructive" onClick={() => setDeleteOpen(true)}>
-            <Trash2 className="h-3 w-3" />
-          </Button>
-        </div>
-
-        {/* Status / ID badges row (preserved from old hero) */}
-        <div className="mb-2 flex items-center gap-2 flex-wrap">
+        {/* Compact top bar — back + status + actions in one line */}
+        <div className="mb-2 flex items-center gap-1.5 flex-wrap">
+          <Link to="/maids"><Button variant="ghost" size="sm" className="h-7 px-2 text-xs"><ArrowLeft className="mr-1 h-3 w-3" /> Back</Button></Link>
           {(maid as any).maid_id && (
             <Badge
               variant="outline"
-              className="text-[10px] font-mono cursor-pointer hover:bg-muted"
+              className="text-[10px] font-mono cursor-pointer hover:bg-muted h-6"
               onClick={() => { navigator.clipboard.writeText((maid as any).maid_id); sonnerToast("Copied", { description: (maid as any).maid_id }); }}
             >
               {(maid as any).maid_id} 📋
             </Badge>
           )}
-          <Badge variant={maid.status === "active" ? "default" : maid.status === "on_hold" ? "secondary" : "destructive"}>{maid.status}</Badge>
           {(maid as any).is_blacklisted && (
-            <Badge variant="destructive" className="gap-1"><ShieldBan className="h-3 w-3" /> 🚫 Blacklisted</Badge>
+            <Badge variant="destructive" className="gap-1 h-6"><ShieldBan className="h-3 w-3" /> Blacklisted</Badge>
           )}
+          <div className="flex-1" />
+          <span className="text-[10px] text-muted-foreground hidden sm:inline">{completion.percentage}% complete</span>
+          <Select value={maid.status} onValueChange={(v) => updateStatus(v as MaidStatus)}>
+            <SelectTrigger className="w-[130px] h-7 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="active">✅ Active</SelectItem>
+              <SelectItem value="inactive">⛔ Inactive</SelectItem>
+              <SelectItem value="on_hold">⏸️ On Hold</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={copyShareLink}>
+            <Copy className="mr-1 h-3 w-3" /> Share
+          </Button>
+          <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={shareWhatsApp}>
+            <Share2 className="mr-1 h-3 w-3" /> WhatsApp
+          </Button>
+          <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => generateMaidPDF(maid, getTemplate())}>
+            <FileText className="mr-1 h-3 w-3" /> PDF
+          </Button>
+          <Button size="sm" variant={!(maid as any).is_blacklisted ? "outline" : "destructive"} className="h-7 px-2 text-xs" onClick={() => setBlacklistOpen(true)}>
+            <ShieldBan className="mr-1 h-3 w-3" /> {(maid as any).is_blacklisted ? "Blacklisted" : "Blacklist"}
+          </Button>
+          <Button size="sm" variant="destructive" className="h-7 w-7 p-0" onClick={() => setDeleteOpen(true)}>
+            <Trash2 className="h-3 w-3" />
+          </Button>
         </div>
 
-        {/* Profile completion (just below hero/badges) */}
-        <Card className="mb-3">
-          <CardContent className="p-4">
-            <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} />
-          </CardContent>
-        </Card>
+        {/* Slim completion bar (replaces the separate completion card) */}
+        <div className="mb-2">
+          <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} />
+        </div>
 
         {/* Horizontal tabbed layout — Hero + 8/4 split (tabs + right rail). */}
         <ProfileTabsShell
@@ -294,6 +285,12 @@ export default function MaidProfile() {
                 </div>
               ),
             },
+            {
+              key: "history",
+              label: "History",
+              icon: <History className="h-3 w-3" />,
+              content: <ChangeLogPanel entityType="maid" entityId={maid.id} title={`Change History — ${maid.name}`} />,
+            },
           ]}
           rail={[
             <AvailabilityCard
@@ -321,15 +318,9 @@ export default function MaidProfile() {
               </Button>
             </div>,
           ]}
-          footer={
-            showHistory ? (
-              <div className="pb-6 pt-2">
-                <ChangeLogPanel entityType="maid" entityId={maid.id} title={`Change History — ${maid.name}`} />
-              </div>
-            ) : null
-          }
         />
       </div>
+
 
       
       {/* History panel moved inline below — see render above */}
