@@ -540,35 +540,8 @@ export default function AdminSettings() {
         )}
       </div>
 
-      <Tabs defaultValue="branding">
-        <TabsList className="mb-4 flex-wrap">
-          <TabsTrigger value="branding"><Building2 className="mr-1 h-3 w-3" /> Branding</TabsTrigger>
-          <TabsTrigger value="sharing"><Share2 className="mr-1 h-3 w-3" /> Sharing</TabsTrigger>
-          
-          <TabsTrigger value="options"><Shield className="mr-1 h-3 w-3" /> Options</TabsTrigger>
-          <TabsTrigger value="suggestions"><AlertTriangle className="mr-1 h-3 w-3" /> Suggestions</TabsTrigger>
-          <TabsTrigger value="template"><FileText className="mr-1 h-3 w-3" /> PDF Template</TabsTrigger>
-          <TabsTrigger value="knowledge"><BookOpen className="mr-1 h-3 w-3" /> Knowledge Base</TabsTrigger>
-          <TabsTrigger value="whatsapp"><MessageCircle className="mr-1 h-3 w-3" /> WhatsApp</TabsTrigger>
-          <TabsTrigger value="docs"><HelpCircle className="mr-1 h-3 w-3" /> Docs</TabsTrigger>
-          <TabsTrigger value="users"><Users className="mr-1 h-3 w-3" /> Users</TabsTrigger>
-          <TabsTrigger value="global"><Globe className="mr-1 h-3 w-3" /> Global Modules</TabsTrigger>
-          <TabsTrigger value="pipeline"><GitBranch className="mr-1 h-3 w-3" /> Pipeline</TabsTrigger>
-          <TabsTrigger value="reasons">🔍 Reasons</TabsTrigger>
-          <TabsTrigger value="formpack">📝 Form Pack</TabsTrigger>
-          <TabsTrigger value="export"><Download className="mr-1 h-3 w-3" /> Export Fields</TabsTrigger>
-          <TabsTrigger value="permissions"><Shield className="mr-1 h-3 w-3" /> Role Permissions</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="export">
-          <ExportFieldsManager />
-        </TabsContent>
-
-        <TabsContent value="permissions">
-          <RolePermissionsManager />
-        </TabsContent>
-
-        <TabsContent value="branding">
+      <SettingsShell
+        branding={
           <Card>
             <CardHeader><CardTitle className="text-sm">Company Branding & Access</CardTitle></CardHeader>
             <CardContent className="space-y-4">
@@ -606,9 +579,8 @@ export default function AdminSettings() {
               <Button onClick={saveSettings}><Save className="mr-2 h-4 w-4" /> Save Settings</Button>
             </CardContent>
           </Card>
-        </TabsContent>
-
-        <TabsContent value="sharing">
+        }
+        sharing={
           <Card>
             <CardHeader><CardTitle className="text-sm flex items-center gap-2"><Shield className="h-4 w-4" /> Public Profile Sharing</CardTitle></CardHeader>
             <CardContent className="space-y-4">
@@ -629,18 +601,24 @@ export default function AdminSettings() {
               <Button onClick={saveSettings}><Save className="mr-2 h-4 w-4" /> Save Settings</Button>
             </CardContent>
           </Card>
-        </TabsContent>
-
-
-        <TabsContent value="suggestions">
-          <SuggestionsManager />
-        </TabsContent>
-
-        <TabsContent value="template">
-          <ProfileTemplateSettings />
-        </TabsContent>
-
-        <TabsContent value="knowledge">
+        }
+        whatsapp={
+          <div className="space-y-4">
+            <Card>
+              <CardHeader><CardTitle className="text-sm">WhatsApp Settings</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label>Daily Message Limit</Label>
+                  <Input type="number" value={dailyWhatsappLimit} onChange={(e) => setDailyWhatsappLimit(parseInt(e.target.value) || 50)} />
+                  <p className="text-[10px] text-muted-foreground">Maximum messages per day to prevent WhatsApp restrictions</p>
+                </div>
+                <Button onClick={saveSettings}><Save className="mr-2 h-4 w-4" /> Save Settings</Button>
+              </CardContent>
+            </Card>
+            <WhatsAppTemplatesManager />
+          </div>
+        }
+        knowledge={
           <div className="space-y-4">
             <Card>
               <CardHeader><CardTitle className="text-sm">Add Knowledge Base Article</CardTitle></CardHeader>
@@ -686,59 +664,155 @@ export default function AdminSettings() {
               )}
             </div>
           </div>
-        </TabsContent>
-
-        <TabsContent value="whatsapp">
-          <div className="space-y-4">
-            <Card>
-              <CardHeader><CardTitle className="text-sm">WhatsApp Settings</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label>Daily Message Limit</Label>
-                  <Input type="number" value={dailyWhatsappLimit} onChange={(e) => setDailyWhatsappLimit(parseInt(e.target.value) || 50)} />
-                  <p className="text-[10px] text-muted-foreground">Maximum messages per day to prevent WhatsApp restrictions</p>
-                </div>
-                <Button onClick={saveSettings}><Save className="mr-2 h-4 w-4" /> Save Settings</Button>
-              </CardContent>
-            </Card>
-            <WhatsAppTemplatesManager />
-          </div>
-        </TabsContent>
-
-        <TabsContent value="options">
-          <OptionsManager />
-        </TabsContent>
-
-        <TabsContent value="docs">
-          <DocumentationSection />
-        </TabsContent>
-
-        <TabsContent value="users">
-          <UserManagement />
-        </TabsContent>
-
-        <TabsContent value="global">
-          <GlobalModulesManager />
-        </TabsContent>
-
-        <TabsContent value="pipeline">
-          <PipelineStagesManager />
-        </TabsContent>
-
-        <TabsContent value="reasons">
+        }
+        options={<OptionsManager />}
+        suggestions={<SuggestionsManager />}
+        template={<ProfileTemplateSettings />}
+        docs={<DocumentationSection />}
+        users={<UserManagement />}
+        global={<GlobalModulesManager />}
+        pipeline={<PipelineStagesManager />}
+        reasons={
           <div className="space-y-4">
             <ReasonsManager table="lost_reasons" title="Lost Reasons" />
             <ReasonsManager table="hold_reasons" title="On Hold Reasons" />
           </div>
-        </TabsContent>
-
-        <TabsContent value="formpack">
+        }
+        formpack={
           <div className="space-y-4">
             <SalaryPresetsManager />
             <LeadSourcesManager />
           </div>
-        </TabsContent>
-      </Tabs>
+        }
+        exportFields={<ExportFieldsManager />}
+        permissions={<RolePermissionsManager />}
+      />
     </AppLayout>
+  );
+}
+
+// ── Grouped sidebar shell ──────────────────────────────────────────────────
+type PanelKey =
+  | "branding" | "sharing" | "whatsapp"
+  | "options" | "suggestions" | "global" | "formpack" | "reasons"
+  | "pipeline" | "template" | "exportFields"
+  | "users" | "permissions"
+  | "knowledge" | "docs";
+
+const NAV_GROUPS: { label: string; items: { key: PanelKey; label: string; icon: any }[] }[] = [
+  {
+    label: "Company",
+    items: [
+      { key: "branding", label: "Branding", icon: Building2 },
+      { key: "sharing", label: "Sharing", icon: Share2 },
+      { key: "whatsapp", label: "WhatsApp", icon: MessageCircle },
+    ],
+  },
+  {
+    label: "Data & Fields",
+    items: [
+      { key: "options", label: "Options", icon: Shield },
+      { key: "suggestions", label: "Suggestions", icon: AlertTriangle },
+      { key: "global", label: "Global Modules", icon: Globe },
+      { key: "formpack", label: "Form Pack", icon: FileText },
+      { key: "reasons", label: "Reasons", icon: AlertTriangle },
+    ],
+  },
+  {
+    label: "Workflow",
+    items: [
+      { key: "pipeline", label: "Pipeline", icon: GitBranch },
+      { key: "template", label: "PDF Template", icon: FileText },
+      { key: "exportFields", label: "Export Fields", icon: Download },
+    ],
+  },
+  {
+    label: "Access",
+    items: [
+      { key: "users", label: "Users", icon: Users },
+      { key: "permissions", label: "Role Permissions", icon: Shield },
+    ],
+  },
+  {
+    label: "Help",
+    items: [
+      { key: "knowledge", label: "Knowledge Base", icon: BookOpen },
+      { key: "docs", label: "Docs", icon: HelpCircle },
+    ],
+  },
+];
+
+function SettingsShell(panels: Record<PanelKey, React.ReactNode>) {
+  const initial = (typeof window !== "undefined" && (window.location.hash.replace("#", "") as PanelKey)) || "branding";
+  const [active, setActive] = useState<PanelKey>(
+    NAV_GROUPS.some(g => g.items.some(i => i.key === initial)) ? initial : "branding"
+  );
+
+  useEffect(() => {
+    if (window.location.hash.replace("#", "") !== active) {
+      window.history.replaceState(null, "", `#${active}`);
+    }
+  }, [active]);
+
+  const activeGroup = NAV_GROUPS.find(g => g.items.some(i => i.key === active));
+  const activeItem = activeGroup?.items.find(i => i.key === active);
+
+  return (
+    <div className="grid gap-4 md:grid-cols-[220px_1fr]">
+      {/* Mobile dropdown */}
+      <div className="md:hidden">
+        <select
+          value={active}
+          onChange={(e) => setActive(e.target.value as PanelKey)}
+          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+        >
+          {NAV_GROUPS.map(g => (
+            <optgroup key={g.label} label={g.label}>
+              {g.items.map(i => <option key={i.key} value={i.key}>{i.label}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </div>
+
+      {/* Sidebar */}
+      <nav className="hidden md:block rounded-lg border bg-card p-2 h-fit sticky top-4">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label} className="mb-3 last:mb-0">
+            <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {group.label}
+            </p>
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const isActive = active === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    onClick={() => setActive(item.key)}
+                    className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs text-left transition-colors border-l-2 ${
+                      isActive
+                        ? "bg-primary/10 text-primary border-primary font-medium"
+                        : "text-foreground/80 border-transparent hover:bg-muted hover:text-foreground"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* Panel */}
+      <div className="min-w-0">
+        <div className="mb-3 text-xs text-muted-foreground">
+          {activeGroup?.label} <span className="mx-1">›</span>
+          <span className="text-foreground font-medium">{activeItem?.label}</span>
+        </div>
+        {panels[active]}
+      </div>
+    </div>
   );
 }
