@@ -313,10 +313,9 @@ export default function ClientProfile() {
               <Button size="sm" variant="default" onClick={() => setContractPickerOpen(true)}><FileText className="mr-1 h-3.5 w-3.5" /> New Contract</Button>
             </div>,
           ]}
-
-          }
         />
       </div>
+
 
 
       <DeleteConfirmDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={deleteClient} entityName={client.client_name} entityType="client" />
