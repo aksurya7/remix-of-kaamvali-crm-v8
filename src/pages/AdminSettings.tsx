@@ -816,7 +816,3 @@ function SettingsShell(panels: Record<PanelKey, React.ReactNode>) {
     </div>
   );
 }
-
-    </AppLayout>
-  );
-}
