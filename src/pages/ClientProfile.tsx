@@ -33,7 +33,7 @@ export default function ClientProfile() {
   const navigate = useNavigate();
   const [client, setClient] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [showHistory, setShowHistory] = useState(false);
+  // History is rendered as a tab in ProfileTabsShell (no toggle state needed)
   const [deleteOpen, setDeleteOpen] = useState(false);
   // legacy edit dialog removed — inline editing via SectionEditor
   const [blacklistOpen, setBlacklistOpen] = useState(false);
