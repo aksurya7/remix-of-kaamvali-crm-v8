@@ -41,7 +41,7 @@ export default function MaidProfile() {
   const [maid, setMaid] = useState<MaidProfileType | null>(null);
   const [loading, setLoading] = useState(true);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
+
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [blacklistOpen, setBlacklistOpen] = useState(false);
   const [blacklistWarningOpen, setBlacklistWarningOpen] = useState(false);
