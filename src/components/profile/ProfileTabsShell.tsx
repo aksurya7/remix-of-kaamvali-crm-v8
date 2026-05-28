@@ -37,7 +37,7 @@ export default function ProfileTabsShell({ hero, tabs, defaultTab, rail, footer 
         {/* Main */}
         <div className="lg:col-span-8 min-w-0">
           <Tabs defaultValue={initial} className="w-full">
-            <TabsList className="w-full justify-start overflow-x-auto h-9">
+            <TabsList className="w-full justify-start overflow-x-auto h-9 sticky top-0 z-20 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/70 border-b border-border rounded-none">
               {tabs.map((t) => (
                 <TabsTrigger key={t.key} value={t.key} className="text-xs gap-1.5">
                   {t.icon}

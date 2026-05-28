@@ -33,7 +33,7 @@ export default function ClientProfile() {
   const navigate = useNavigate();
   const [client, setClient] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [showHistory, setShowHistory] = useState(false);
+  // History is rendered as a tab in ProfileTabsShell (no toggle state needed)
   const [deleteOpen, setDeleteOpen] = useState(false);
   // legacy edit dialog removed — inline editing via SectionEditor
   const [blacklistOpen, setBlacklistOpen] = useState(false);
@@ -114,14 +114,25 @@ export default function ClientProfile() {
   return (
     <AppLayout>
       <div className="mx-auto max-w-[110rem]">
-        {/* Top bar */}
+        {/* Compact top bar — back + IDs + status + actions in one line */}
         <div className="mb-2 flex items-center gap-1.5 flex-wrap">
           <Link to="/clients"><Button variant="ghost" size="sm" className="h-7 px-2 text-xs"><ArrowLeft className="mr-1 h-3 w-3" /> Back</Button></Link>
+          {client.client_id && (
+            <Badge
+              variant="outline"
+              className="text-[10px] font-mono cursor-pointer hover:bg-muted h-6"
+              onClick={() => { navigator.clipboard.writeText(client.client_id); sonnerToast("Copied", { description: client.client_id }); }}
+            >
+              {client.client_id} 📋
+            </Badge>
+          )}
+          <Badge variant={client.status === "open" ? "default" : "secondary"} className="h-6">{client.status}</Badge>
+          {client.pipeline_stage && <Badge variant="outline" className="h-6">{client.pipeline_stage}</Badge>}
+          {client.is_blacklisted && (
+            <Badge variant="destructive" className="gap-1 h-6"><ShieldBan className="h-3 w-3" /> Blacklisted</Badge>
+          )}
           <div className="flex-1" />
-          {/* Inline editing — Edit button removed. Use field-level pencil icons in sections below. */}
-          <Button size="sm" className="h-7 px-2 text-xs" variant={showHistory ? "default" : "outline"} onClick={() => setShowHistory((s) => !s)}>
-            <History className="mr-1 h-3 w-3" /> History
-          </Button>
+          <span className="text-[10px] text-muted-foreground hidden sm:inline">{completion.percentage}% complete</span>
           <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => window.open(`tel:${client.phone}`)}>
             <Phone className="mr-1 h-3 w-3" /> Call
           </Button>
@@ -129,7 +140,7 @@ export default function ClientProfile() {
             <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp
           </Button>
           <Button size="sm" className="h-7 px-2 text-xs" variant="default" onClick={() => setContractPickerOpen(true)}>
-            <FileText className="mr-1 h-3 w-3" /> Create Contract
+            <FileText className="mr-1 h-3 w-3" /> Contract
           </Button>
           <Button size="sm" className="h-7 px-2 text-xs" variant={!client.is_blacklisted ? "outline" : "destructive"} onClick={() => setBlacklistOpen(true)}>
             <ShieldBan className="mr-1 h-3 w-3" /> {client.is_blacklisted ? "Blacklisted" : "Blacklist"}
@@ -139,30 +150,12 @@ export default function ClientProfile() {
           </Button>
         </div>
 
-        {/* Status / ID badges row */}
-        <div className="mb-2 flex items-center gap-2 flex-wrap">
-          {client.client_id && (
-            <Badge
-              variant="outline"
-              className="text-[10px] font-mono cursor-pointer hover:bg-muted"
-              onClick={() => { navigator.clipboard.writeText(client.client_id); sonnerToast("Copied", { description: client.client_id }); }}
-            >
-              {client.client_id} 📋
-            </Badge>
-          )}
-          <Badge variant={client.status === "open" ? "default" : "secondary"}>{client.status}</Badge>
-          {client.pipeline_stage && <Badge variant="outline">{client.pipeline_stage}</Badge>}
-          {client.is_blacklisted && (
-            <Badge variant="destructive" className="gap-1"><ShieldBan className="h-3 w-3" /> 🚫 Blacklisted</Badge>
-          )}
+        {/* Slim completion bar */}
+        <div className="mb-2">
+          <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} />
         </div>
 
-        {/* Profile completion */}
-        <Card className="mb-3">
-          <CardContent className="p-4">
-            <ProfileCompletionBar percentage={completion.percentage} missing={completion.missing} />
-          </CardContent>
-        </Card>
+
 
         <ProfileTabsShell
           hero={
@@ -287,6 +280,12 @@ export default function ClientProfile() {
                 </div>
               ),
             },
+            {
+              key: "history",
+              label: "History",
+              icon: <History className="h-3 w-3" />,
+              content: <ChangeLogPanel entityType="client" entityId={client.id} title={`Change History — ${client.client_name}`} />,
+            },
           ]}
           rail={[
             <div key="status" className="space-y-2">
@@ -314,15 +313,9 @@ export default function ClientProfile() {
               <Button size="sm" variant="default" onClick={() => setContractPickerOpen(true)}><FileText className="mr-1 h-3.5 w-3.5" /> New Contract</Button>
             </div>,
           ]}
-          footer={
-            showHistory ? (
-              <div className="mt-4 pb-6">
-                <ChangeLogPanel entityType="client" entityId={client.id} title={`Change History — ${client.client_name}`} />
-              </div>
-            ) : null
-          }
         />
       </div>
+
 
 
       <DeleteConfirmDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={deleteClient} entityName={client.client_name} entityType="client" />
