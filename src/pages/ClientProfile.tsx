@@ -280,6 +280,12 @@ export default function ClientProfile() {
                 </div>
               ),
             },
+            {
+              key: "history",
+              label: "History",
+              icon: <History className="h-3 w-3" />,
+              content: <ChangeLogPanel entityType="client" entityId={client.id} title={`Change History — ${client.client_name}`} />,
+            },
           ]}
           rail={[
             <div key="status" className="space-y-2">
@@ -307,12 +313,7 @@ export default function ClientProfile() {
               <Button size="sm" variant="default" onClick={() => setContractPickerOpen(true)}><FileText className="mr-1 h-3.5 w-3.5" /> New Contract</Button>
             </div>,
           ]}
-          footer={
-            showHistory ? (
-              <div className="mt-4 pb-6">
-                <ChangeLogPanel entityType="client" entityId={client.id} title={`Change History — ${client.client_name}`} />
-              </div>
-            ) : null
+
           }
         />
       </div>
