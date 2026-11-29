@@ -2756,7 +2756,9 @@ export type Database = {
     Functions: {
       increment_maid_shared: { Args: { _maid_id: string }; Returns: undefined }
       increment_share_view: { Args: { _share_id: string }; Returns: undefined }
+      is_active_staff: { Args: { _user_id: string }; Returns: boolean }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_manager_or_admin: { Args: { _user_id: string }; Returns: boolean }
       sweep_expired_shares: { Args: never; Returns: number }
     }
     Enums: {

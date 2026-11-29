@@ -100,8 +100,13 @@ function flattenRow(row: Record<string, any>): Record<string, any> {
   return out;
 }
 
+function neutralizeFormula(v: any) {
+  return typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
+}
+
 function downloadCSV(rows: Record<string, any>[], filename: string) {
-  const ws = XLSX.utils.json_to_sheet(rows);
+  const safe = rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, neutralizeFormula(v)])));
+  const ws = XLSX.utils.json_to_sheet(safe);
   const csv = XLSX.utils.sheet_to_csv(ws);
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);

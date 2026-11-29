@@ -272,8 +272,16 @@ export default function ProfileTemplateSettings() {
     Object.entries(sample).forEach(([k, v]) => {
       rendered = rendered.split(k).join(v);
     });
+    // Render in a sandboxed (script-less, opaque-origin) frame so stored HTML cannot run code
     const win = window.open("", "_blank");
-    if (win) { win.document.write(rendered); win.document.close(); }
+    if (win) {
+      const frame = win.document.createElement("iframe");
+      frame.setAttribute("sandbox", "");
+      frame.style.cssText = "border:0;width:100vw;height:100vh;position:fixed;inset:0";
+      frame.srcdoc = rendered;
+      win.document.body.style.margin = "0";
+      win.document.body.appendChild(frame);
+    }
   };
 
   const loadPremade = (index: number) => {

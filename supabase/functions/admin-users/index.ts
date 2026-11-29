@@ -43,11 +43,11 @@ Deno.serve(async (req) => {
 
     const { data: callerProfile } = await adminClient
       .from("profiles")
-      .select("role")
+      .select("role, status")
       .eq("id", caller.id)
       .single();
 
-    if (callerProfile?.role !== "admin") {
+    if (callerProfile?.role !== "admin" || !["approved", "active"].includes(callerProfile?.status ?? "")) {
       return new Response(
         JSON.stringify({ error: "Admin access required" }),
         {

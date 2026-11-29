@@ -31,7 +31,8 @@ function rowsToCSV(rows: Record<string, any>[]): string {
   );
   const escape = (v: any): string => {
     if (v === null || v === undefined) return "";
-    const s = String(v);
+    let s = String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
     if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
     return s;
   };
@@ -90,7 +91,7 @@ Deno.serve(async (req) => {
   // Verify the job belongs to the caller
   const { data: job } = await supabase
     .from("export_jobs").select("created_by_id").eq("id", job_id).maybeSingle();
-  if (!job || (job.created_by_id && job.created_by_id !== user.id)) {
+  if (!job || job.created_by_id !== user.id) {
     return new Response(JSON.stringify({ error: "Forbidden" }), {
       status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

@@ -230,7 +230,7 @@ async function executeTool(name: string, args: any, supabase: any): Promise<stri
       case "search_clients": {
         let query = supabase.from("clients").select("id, client_id, client_name, phone, location, services_needed, budget_min, budget_max, pipeline_stage, status, created_at, last_activity_at").is("deleted_at", null);
         if (args.query) {
-          const q = `%${args.query}%`;
+          const q = `%${String(args.query).replace(/[,()*%\\:"]/g, " ").slice(0, 100)}%`;
           query = query.or(`client_name.ilike.${q},phone.ilike.${q},location.ilike.${q}`);
         }
         if (args.service) query = query.contains("services_needed", [args.service]);
@@ -243,7 +243,7 @@ async function executeTool(name: string, args: any, supabase: any): Promise<stri
       case "search_maids": {
         let query = supabase.from("maids").select("id, maid_id, name, phone, work_area, services, salary_expectation, experience_years, work_type, work_hours, status, languages").is("deleted_at", null).eq("status", "active");
         if (args.query) {
-          const q = `%${args.query}%`;
+          const q = `%${String(args.query).replace(/[,()*%\\:"]/g, " ").slice(0, 100)}%`;
           query = query.or(`name.ilike.${q},phone.ilike.${q},work_area.ilike.${q}`);
         }
         if (args.service) query = query.contains("services", [args.service]);
@@ -453,7 +453,10 @@ serve(async (req) => {
 
     const aiMessages = [
       { role: "system", content: systemMsg },
-      ...messages,
+      ...(Array.isArray(messages) ? messages : [])
+        .filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+        .slice(-30)
+        .map((m: any) => ({ role: m.role, content: m.content.slice(0, 8000) })),
     ];
 
     // Call AI with tools — loop for multi-step tool calls
